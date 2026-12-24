@@ -12,6 +12,9 @@ extends "res://tests/check.gd"
 ## scales are measured from the start's year, its issue NHS and its taboos say what their figures are
 ## of, the Cabinet's costs stand in one column, a billion is never said in millions, the causes shown add up as shown, and the month's news on
 ## the strip ends in a whole figure.
+## A card's "More" names the settings under it, as many as its line takes, and counts the rest. The
+## wheel over a setting's slider scrolls the card and leaves the setting alone. No card, sheet or
+## report gives a figure of a million or more in full.
 
 const PopupCard := preload("res://scripts/popup.gd")
 const CUT := "\u2026"
@@ -57,6 +60,11 @@ func _initialize() -> void:
 						return _fail("%s cuts \"%s\"" % [key, c.text])
 				if str(c.text).ends_with(CUT):
 					return _fail("%s says \"%s\"" % [key, c.text])
+			fault = _more_faults(key, card)
+			if fault == "":
+				fault = _long_figure(key)
+			if fault != "":
+				return _fail(fault)
 			fault = await _off_faults(key, policy, card)
 			if fault != "":
 				return _fail(fault)
@@ -73,6 +81,9 @@ func _initialize() -> void:
 				sums += 1
 			main.close_popup()
 			await _settle()
+	fault = await _wheel_faults()
+	if fault != "":
+		return _fail(fault)
 	# A level is named, an amount is an amount.
 	var relief: Dictionary = main.entries["first_time_buyer_relief"]
 	if str(main.fmt.value(relief, 1)) == "" or main.fmt.change(main.entries["student_nurses"], 584.13).contains("."):
@@ -139,6 +150,69 @@ func _initialize() -> void:
 	quit(0)
 
 
+## The fold of a card's further settings names them in order, as many as its line takes, and counts the
+## rest. "" when all is well.
+func _more_faults(key: String, card: Control) -> String:
+	var names: Array = card._rest.map(func(e: Dictionary) -> String: return str(e.get("label", e["name"])))
+	if names.is_empty():
+		return ""
+	var more: Button = card.find_child("more", true, false)
+	var said := more.text.trim_prefix("▶  ")
+	var between := "; " if names.any(func(n: String) -> bool: return "," in n) else ", "
+	for n in range(names.size(), 0, -1):
+		var words := "More: " + between.join(names.slice(0, n)) + ("" if n == names.size() else " and %d more" % (names.size() - n))
+		if said == words:
+			return ""
+		var wide: float = more.get_theme_font("font").get_string_size("▶  " + words, HORIZONTAL_ALIGNMENT_LEFT, -1, more.get_theme_font_size("font_size")).x
+		if wide <= card.size.x:
+			return "%s's fold says \"%s\", with room for \"%s\"" % [key, said, words]
+	return "%s's further settings are %s and its fold says \"%s\"" % [key, names, said]
+
+
+## The wheel turned over a setting's slider scrolls the card, and the setting stays. "" when all is well.
+func _wheel_faults() -> String:
+	main.open_node("policy:income_tax")
+	await _open()
+	(main.policy_card().find_child("more", true, false) as Button).pressed.emit()
+	await _open()
+	var scroll: ScrollContainer = main.popup._scroll
+	var slider: HSlider = main.policy_card()._rows["basic_rate"]["slider"]
+	var was := slider.value
+	var at := slider.get_global_rect().get_center()
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move, true)
+	await process_frame
+	for pressed in [true, false]:
+		var turn := InputEventMouseButton.new()
+		turn.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		turn.pressed = pressed
+		turn.factor = 1.0
+		turn.position = at
+		turn.global_position = at
+		root.push_input(turn, true)
+		await process_frame
+	await _frames(3)
+	var fault := ""
+	if slider.value != was or not main.game.pending().is_empty():
+		fault = "the wheel over the basic rate's slider moved it from %s to %s" % [was, slider.value]
+	elif scroll.scroll_vertical <= 0:
+		fault = "the wheel over the basic rate's slider does not scroll the card"
+	main.close_popup()
+	await _settle()
+	return fault
+
+
+## A figure of a million or more given in full ("11,040,029") in anything in view: where, or "".
+func _long_figure(where: String) -> String:
+	var long := RegEx.create_from_string("[0-9]{1,3}(,[0-9]{3}){2,}|[0-9]{7,}")
+	for control: Control in main.find_children("*", "Control", true, false):
+		if (control is Label or control is Button) and control.is_visible_in_tree() and long.search(control.text) != null:
+			return "%s gives a figure in full: \"%s\"" % [where, control.text]
+	return ""
+
+
 ## The first large figure in `words` with more than three figures that mean something, or "". One below a
 ## thousand may have its decimals ("£9.90").
 func _too_exact(words: String) -> String:
@@ -187,6 +261,8 @@ func _money_faults() -> String:
 			break
 		main.advance(1)
 		await _settle()
+		if _long_figure("the month's report") != "":
+			return _long_figure("the month's report")
 		await _close_all()
 	var moves: Dictionary = main._law_table().get("policy:nhs", {})
 	if moves.is_empty():
@@ -241,6 +317,9 @@ func _statistics_faults() -> String:
 				var exact := _too_exact(Format.apart(words)[0])
 				if exact != "":
 					return "%s reads %s, more exact than three figures" % [key, exact]
+		var full := _long_figure(key)
+		if full != "":
+			return full
 		for words in shown:
 			if number.sub(words, "").strip_edges() == "":
 				return "%s is a bare number: %s" % [key, words]
@@ -285,9 +364,17 @@ func _words_faults(start: String) -> String:
 		return "the issue NHS does not say what its figure is of: %s" % [_words(main.politics._issues)]
 	if main.politics.taboos_shown.is_empty():
 		return "Parliament shows no taboos"
+	if _long_figure("Parliament") != "":
+		return _long_figure("Parliament")
 	for label in main.politics.taboos_shown:
 		if str(main.politics.taboos_shown[label]).replace(",", "").trim_suffix("%").is_valid_float():
 			return "the taboo %s shows a bare %s" % [label, main.politics.taboos_shown[label]]
+	main.close_overlay()
+	await _settle()
+	main.open_overlay("budget")
+	await _open()
+	if _long_figure("the Budget") != "":
+		return _long_figure("the Budget")
 	main.close_overlay()
 	await _settle()
 	# What bills cost stands in one column down the Cabinet, whatever the words beside it.

@@ -52,6 +52,8 @@ Do not set one thing against another for effect.
   Copy no helper.
 - New engine tests use `crates/core/tests/common/mod.rs`; client scripts make boxes, grids, labels,
   buttons and gaps with the makers in `client/scripts/palette.gd`.
+- Words that search finds a policy, setting, statistic or group by are data: `also = [...]` in the
+  scenario's `[play.web]`, not in a script (`docs/spec/05-game-client.md`).
 - CI runs on a pull request and on main, not on a bare branch push.
 - CI is the full gate. Run the fast checks (format, lints, Rust tests, Python tests, goldens) and
   only the client checks your change touches (`check_client.py --only NAME`).

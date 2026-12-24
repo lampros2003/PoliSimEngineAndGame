@@ -132,6 +132,9 @@ var start_screen: StartScreen
 var started := false
 ## True while a new game's opening month runs.
 var _opening := false
+## True from a game's start until its first month, or the save it goes on from, is in: the board
+## is shown once, with those figures.
+var _board_waits := false
 ## The month's report and what the screen stood at before the months it covers.
 var report: MonthReport
 var _report_from := {}
@@ -446,6 +449,7 @@ func start_from_screen(path: String, mods: PackedStringArray, resume: bool, lang
 	# board is laid out, which leaves the pledges' box its place.
 	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
 	_pledges_wanted = pledges_in_scripts or not scripted
+	_board_waits = true
 	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
 	_pledges_wanted = _pledges_wanted and started and not offered_pledges().is_empty()
 	if resume and started:
@@ -455,6 +459,8 @@ func start_from_screen(path: String, mods: PackedStringArray, resume: bool, lang
 	elif started:
 		_offer_pledges = _pledges_wanted
 		open_first_month()
+	else:
+		_board_waits = false
 
 
 ## A new game from the start screen opens with the scenario's base month
@@ -1474,6 +1480,7 @@ func _model_changed() -> void:
 	fmt.configure(catalogue, play)
 	entries.clear()
 	rows.clear()
+	_rate_rows.clear()
 	var lever_entries := []
 	for entry in catalogue.get("entries", []):
 		entries[entry["name"]] = entry
@@ -1490,6 +1497,7 @@ func _model_changed() -> void:
 	close_popup()
 	budget.build(catalogue, entries, str(play.get("government", "government")))
 	politics.build(play)
+	board.held = true  # it is laid out by the refresh that follows, with its figures
 	board.build(entries, play, lever_entries, _key_label, func(l: String) -> Variant: return game.latest(l), game.pending())
 	politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
 	_build_headline()
@@ -1695,6 +1703,8 @@ func _refresh(stepped := false) -> void:
 	_note_falls()
 	var capital := _show_capital()
 	_show_centre(capital)
+	if board.held and not _board_waits:
+		board.held = false
 	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
 	# The lines from laws moved to the groups, in points; handed over only when the table
 	# changes (handed on every refresh, it redrew the links while the effects table arrived).
@@ -4308,6 +4318,9 @@ func _hover_first() -> void:
 		_ask_effects(first)
 
 
+var _rate_rows := {}  # row -> whether it is a rate: a saved table brings every setting's rows at once
+
+
 ## An effects event: each row's change, as a share of where it would be otherwise (for a
 ## rate, ten times the change in points), signed.
 func _take_effects(event: Dictionary) -> void:
@@ -4331,8 +4344,9 @@ func _take_effects(event: Dictionary) -> void:
 			base = maxf(absf(float(pair[0])), 1e-9)
 		else:
 			d = float(pair)
-		var entry: Dictionary = rows.get(row, {})
-		strengths[row] = up * (d * 10.0 if fmt.is_rate(entry) else d / base)
+		if not _rate_rows.has(row):
+			_rate_rows[row] = fmt.is_rate(rows.get(row, {}))
+		strengths[row] = up * (d * 10.0 if _rate_rows[row] else d / base)
 	board.effects[lever] = strengths
 	board.effects_changed()
 
@@ -6019,9 +6033,12 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 	var opening := _start_params.duplicate()
 	for row in chosen:
 		opening["pledge_" + row] = true
+	_board_waits = true
 	start(_opened_with[0], _opened_with[1], _opened_with[2], _opened_with[3], opening)
 	if started:
 		open_first_month()
+	else:
+		_board_waits = false
 	Sound.play("month")
 
 
@@ -6589,6 +6606,7 @@ func _process(_delta: float) -> void:
 	if _stepped_waiting or whole:
 		var stepped := _stepped_waiting
 		_stepped_waiting = false
+		_board_waits = false
 		_month_out = false
 		_note_situations()
 		_refresh(stepped)

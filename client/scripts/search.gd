@@ -51,6 +51,7 @@ var _scroll: ScrollContainer
 var results: PanelContainer
 var _rows: VBoxContainer
 var _buttons: Array = []
+var _said: Array = []  # what the rows say: each match's key and the words it was found by, and how many more
 ## `narrow` the bar is short of room; `compact` it has asked the field to be its
 ## button, which it is except while it holds the keyboard or any words.
 var narrow := false
@@ -95,6 +96,7 @@ func _ready() -> void:
 ## The index: `items` as above, the words lowercased once here.
 func set_index(items: Array) -> void:
 	index = items
+	_said = []  # the rows are of the old index
 	for item in index:
 		var words: Array = item["words"]
 		item["said"] = words.map(func(w): return str(w))
@@ -284,14 +286,9 @@ func _query(words: String) -> void:
 
 
 func _fill() -> void:
-	Palette.clear(_rows)
-	_buttons.clear()
 	results.visible = text.strip_edges() != ""
 	if not results.visible:
 		return
-	if found.is_empty():
-		var none := Palette.label("No match.", "Muted")
-		_rows.add_child(none)
 	# The matches shown, grouped by kind in the order they rank: all of them when the rest
 	# were asked for, or when they are only a few more than the list's length.
 	listed = found.size() if _all or found.size() <= SHOWN + SPARE else SHOWN
@@ -302,14 +299,27 @@ func _fill() -> void:
 			heads.append(KINDS[item["kind"]])
 	var order: Array = []
 	for head in heads:
-		_rows.add_child(Palette.caps(head))
-		for item in shown:
-			if KINDS[item["kind"]] == head:
-				order.append(item)
-				_rows.add_child(_row(item, found.find(item)))
+		order.append_array(shown.filter(func(item: Dictionary) -> bool: return KINDS[item["kind"]] == head))
 	# The list's order is the arrows' order.
 	var rest: Array = found.slice(listed)
 	found = order + rest
+	# The rows are made again only when they would say something else: most keys of a word leave
+	# the same few matches.
+	var said := [order.map(func(item: Dictionary) -> Array: return [item["key"], found_by(item)]), rest.size()]
+	if said == _said:
+		_mark()
+		_size_list()
+		return
+	_said = said
+	Palette.clear(_rows)
+	_buttons.clear()
+	if found.is_empty():
+		_rows.add_child(Palette.label("No match.", "Muted"))
+	for head in heads:
+		_rows.add_child(Palette.caps(head))
+		for item in order:
+			if KINDS[item["kind"]] == head:
+				_rows.add_child(_row(item))
 	if not rest.is_empty():
 		# The rest are a press away (or the down arrow past the last row).
 		var more := Palette.button("%d more" % rest.size(), "ReportLine")
@@ -350,7 +360,7 @@ func _size_list() -> void:
 	results.reset_size()
 
 
-func _row(item: Dictionary, _at: int) -> Button:
+func _row(item: Dictionary) -> Button:
 	var button := Palette.button(str(item["label"]), "ReportLine")
 	button.icon = Palette.sized(item["icon"], 20)
 	button.expand_icon = false

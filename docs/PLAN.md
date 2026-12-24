@@ -1,10 +1,11 @@
 # Plan from here
 
-Written 2026-11-14, after stage S1. This is the working plan: what gets built next, in
-what order, how each piece is checked, and what is needed from the project owner and
-when. The long-range roadmap and the evidence behind it are in
-`reports/PoliSim engine architecture pathways.md`; the current state of each exit test is
-in `README.md`. Update the status column here as milestones close.
+This file holds the stages up to S52, the owner's standing rules, how we work and stage S2's plan.
+Stages from S53 on have one line each in `docs/CHANGELOG.md` and no plan here. What waits for the
+owner is in `docs/DECISIONS.md`. The long-range roadmap and the evidence behind it are in
+`reports/PoliSim engine architecture pathways.md`.
+
+Each row says what its stage built, as it was then. Later stages changed some of the figures.
 
 ## Where we are
 
@@ -49,12 +50,12 @@ in `README.md`. Update the status column here as milestones close.
 | S40 Polish: a term with everything on | Done on 2026-12-18 (`docs/S40-PLAN.md`). A term was played with the pledges, cabinet, party and events on, and what it showed was fixed. At the owner's word the opposition was removed, questions come about 17 a term, and reckless borrowing can cost about 16 points of approval. The answers were sized so that random play costs little and careful play gains |
 | S41 Polish: borrowing warning, quiet months | Done on 2026-12-18 (`docs/S41-PLAN.md`). A "Borrowing rising" pennant warns at a rise of 1.5 points of GDP, about a year before "Debt rising fast". Next month runs on through months with nothing to tell and shows them in one report. The Windows test build keeps its `.godot` folder |
 | S42 Sound, arrows, wording | Done on 2026-12-18 (`docs/S42-PLAN.md`). Recorded desk sounds at one loudness in place of synthetic clicks; trend marks and joining lines redrawn as assets; political terms such as "Most affected", "Driven by" and "Core constituency" |
-| S43 The UK from June 2017 | Planned (`docs/S43-PLAN.md`), ten sub-stages. A second model tree for 2017, a choice of Conservatives or Labour and a wing, and Brexit as the centre of the term. First playable after S43.3. S43.1 done on 2026-12-18: `models/uk2017/`, the 2017 economy and people, every macro total within 0.01% of 2017 and 2018 to 2019 inside the hindcast's bands. S43.2 done on 2026-12-18: the start screen offers the UK in 2017 as Conservatives or Labour; the June 2017 election is played in the second month with a set result (the real seats for the Conservatives, Labour largest with 300 on the Labour side); real party names; 322 to win. S43.3 done on 2026-12-18: Brexit as dated questions with an exit clock, a Commons vote on the deal, and four endings (deal, no deal, extension, Brexit stopped); an early election can follow a lost vote; the first playable Brexit term. S43.4 done on 2026-12-19: a Brexit aim the player sets by a bill, Leave and Remain voters sized from the 2016 result, and a deal vote counted wing by wing and party by party. S43.5 done on 2026-12-19: three wings a side to pick at the start, each with its own aim, core vote and trust; an invented cabinet of 15 for each side. S43.6 done on 2026-12-19: each Brexit ending moves trade, investment, prices and the budget, and the questions show GDP and prices in the end; Bank Rate now rises as it did. S43.7 done on 2026-12-19: household records, spending, industry tables, trade, duties, emissions and jobs from 2017's own published figures; lever start values checked against 2017-18. S43.8 done on 2026-12-19: pledges for each side and wing, the terms of supply as a question with a figure for the partners' support, an NHS winter crisis, rail strikes and the party conference from the state of the country, ten 2025 questions turned off, about 90 texts reworded to 2017, and a term down from about 30 questions to about 22; the 2017 game has its own copy of the map. S43.9 on 2026-12-19: the pandemic, the gas price jump, the invasion of Ukraine and the shifted dates are built as a skeleton and switched off (`world_events = 0`), at the owner's word; the base game is unchanged. S43.10 done on 2026-12-19: a term played and read on each side; a sheet's figures are measured once and for the state the answer meets; at most 26 questions a game; a careful player passes a deal on every wing; a fair deficit pledge; the crime figure corrected; a line in Credits on invented ministers. S43.11 done on 2026-12-19: the election was measured again with pledges made, as the game requires: three kept wins on every wing and three broken loses; capital is earned on 2017's scale; a promise to MPs is charged once. Open with the owner: how much pledges decide the election |
+| S43 The UK from June 2017 | Done on 2026-12-19 (`docs/S43-PLAN.md`), in eleven sub-stages. A second model tree for 2017, a choice of Conservatives or Labour and a wing, and Brexit as the centre of the term. First playable after S43.3. S43.1 done on 2026-12-18: `models/uk2017/`, the 2017 economy and people, every macro total within 0.01% of 2017 and 2018 to 2019 inside the hindcast's bands. S43.2 done on 2026-12-18: the start screen offers the UK in 2017 as Conservatives or Labour; the June 2017 election is played in the second month with a set result (the real seats for the Conservatives, Labour largest with 300 on the Labour side); real party names; 322 to win. S43.3 done on 2026-12-18: Brexit as dated questions with an exit clock, a Commons vote on the deal, and four endings (deal, no deal, extension, Brexit stopped); an early election can follow a lost vote; the first playable Brexit term. S43.4 done on 2026-12-19: a Brexit aim the player sets by a bill, Leave and Remain voters sized from the 2016 result, and a deal vote counted wing by wing and party by party. S43.5 done on 2026-12-19: three wings a side to pick at the start, each with its own aim, core vote and trust; an invented cabinet of 15 for each side. S43.6 done on 2026-12-19: each Brexit ending moves trade, investment, prices and the budget, and the questions show GDP and prices in the end; Bank Rate now rises as it did. S43.7 done on 2026-12-19: household records, spending, industry tables, trade, duties, emissions and jobs from 2017's own published figures; lever start values checked against 2017-18. S43.8 done on 2026-12-19: pledges for each side and wing, the terms of supply as a question with a figure for the partners' support, an NHS winter crisis, rail strikes and the party conference from the state of the country, ten 2025 questions turned off, about 90 texts reworded to 2017, and a term down from about 30 questions to about 22; the 2017 game has its own copy of the map. S43.9 on 2026-12-19: the pandemic, the gas price jump, the invasion of Ukraine and the shifted dates are built as a skeleton and switched off (`world_events = 0`), at the owner's word; the base game is unchanged. S43.10 done on 2026-12-19: a term played and read on each side; a sheet's figures are measured once and for the state the answer meets; at most 26 questions a game; a careful player passes a deal on every wing; a fair deficit pledge; the crime figure corrected; a line in Credits on invented ministers. S43.11 done on 2026-12-19: the election was measured again with pledges made, as the game requires: three kept wins on every wing and three broken loses; capital is earned on 2017's scale; a promise to MPs is charged once. Open with the owner: how much pledges decide the election |
 | S44 Arrows as chart marks | Done on 2026-12-18 (`docs/S44-PLAN.md`). Trend marks and link heads drawn as exact shapes at the screen's own pixels |
 | S45 The game in a web browser | Done on 2026-12-19 (`docs/S45-PLAN.md`). The engine as WebAssembly with threads, the game files unpacked into the browser's memory, saves kept in the browser, a Licences sheet from Credits, `tools/build_web.py` and a CI job that uploads `PoliSim-web` for itch.io. The same state hashes as the desktop game for 12 months of both UK games |
 | S46 Builds fit to hand to players | Done on 2026-12-19 (`docs/S46-PLAN.md`). In the browser a save counts as done only once the browser's storage holds it; the strip says when storage is off or full; one tab plays at a time; a stopped engine shows a Reload button and the month last saved; the game saves at each month's end on the web. Windows and Linux builds from Godot's release templates (`tools/build_desktop.py`): the game, its pack, the engine library, the UK models and the notices, nothing else. CI uploads `PoliSim-windows` and `PoliSim-linux`. The Linux build plays 12 months of each UK game with the development project's state hashes; the Windows build is checked the same way by CI. macOS is not built |
 | S47 The board answers from the start; figures and links that make sense | Done on 2026-12-19 (`docs/S47-PLAN.md`). The board took no clicks after the pledges until a card was opened and shut: the pledges sheet was freed without telling the board. Fixed, with a check that plays from the start screen to a click on the board by mouse and keys. The pledges sheet shakes when put away without choosing. Every 2017 figure has a unit (output per hour in pounds, counts with what they count, rates with of what, Bank Rate to two places, 2017 rates for duties). Links from shared formula terms are gone (exit day has no driver); each 2017 policy lists what it moves; the tuition fee cap moves university funding, graduate debt, numbers and the budget at the IFS's sizes |
-| S49.3 to S49.5 Votes by the state of the country | Done on 2026-12-19 (`docs/S49-PLAN.md`). In the 2017 game seven issues move the vote: NHS waits, schools, crime, immigration, housing, poverty and emissions, each one statistic, weighted by Ipsos's 2017 Issues Index and tilted by age, income, region, the referendum and renting. A pledge makes its issue count half again; a broken one costs trust with every voter. Three kept pledges add about 1 point. The causes of approval, the group cards and election night name the issues. A careful term still wins every time |
+| S49.3 to S49.5 Votes by the state of the country | Done on 2026-12-19 (`docs/S49-PLAN.md`). In the 2017 game seven issues move the vote: the NHS, schools, crime, immigration, housing, poverty and emissions, each one statistic, weighted by Ipsos's 2017 Issues Index and tilted by age, income, region, the referendum and renting. A pledge makes its issue count half again; a broken one costs trust with every voter. Three kept pledges add about 1 point. The causes of approval, the group cards and election night name the issues. A careful term still wins every time |
 | S49.2, S49.6 and S49.7 The cuts and the National Taboos | Done on 2026-12-20 (`docs/S49-PLAN.md`). Congestion charging and the sugar levy leave the 2017 game; identity cards, the drinking age and help with energy bills stay with checked sizes. Five National Taboos: the NHS, the pensions promise, fuel duty, care and the family home, the green belt. Each counts more with voters; four have a line, and a bill across it costs twice the capital and a blow to approval that fades over 24 months. The board marks them, the card shows the cost before crossing, and Parliament lists them. A careful Conservative term no longer always wins |
 | S49.8 New policies, first batch | Done on 2026-12-20 (`docs/S49-PLAN.md`). In the 2017 game: inheritance tax, air passenger duty, vehicle excise duty, VAT on home energy, State Pension uprating and aid as a share of national income, each with a yield checked against HMRC's ready reckoner or a named source; the carbon price floor starts at £18. Fixed: unemployment benefit now raises unemployment, spending adds to debt to GDP at once, rents follow migration as population and rise a point below prices, and each defeat of the Brexit deal costs the government votes. Pension Credit and the two-child limit were left out for want of evidence. The board holds about forty policies at 1366x768 |
 | S49.9 New policies, second batch | Built on 2026-12-20 (`docs/S49-PLAN.md`). In the 2017 game: capital gains tax, the dividend allowance and police officers are new, each sized from HMRC, GOV.UK or the NAO; employee, employer and self-employed National Insurance, VAT on home energy, vehicle excise duty, State Pension uprating and the Universal Credit taper are entries of their own. Pensioner poverty starts at 16.4% (published 17% before housing costs), and the records' National Insurance is 6% to 11% above HMRC's receipts, from 23% and 60%. Working-age uprating, roads, Pension Credit and the two-child limit were left out for want of evidence. The 2017 board fails `board_check` with the new entries (`docs/S49-PLAN.md`) |
@@ -66,7 +67,7 @@ in `README.md`. Update the status column here as milestones close.
 
 ## Decisions this plan rests on
 
-**Standing rules of the owner's**, to be kept in every stage (and the rules of one design that follow from them, twenty-nine, are in `docs/DESIGN.md`):
+**Standing rules of the owner's**, to be kept in every stage (and the rules of one design that follow from them are in `docs/DESIGN.md`):
 
 | Rule | Said |
 |---|---|
@@ -110,8 +111,9 @@ Earlier decisions (the 22-question ballot) are in
   run (the trace view, charts, history) must not change a state hash.
 - **Benchmarks before optimisation.** Nothing is tuned without a measurement that says it
   matters.
-- **This file is the memory.** Cloud sessions start with nothing but the repository, so
-  each session begins by reading this file and the README, and ends by updating them.
+- **The repository is the memory.** Cloud sessions start with nothing else, so each session begins
+  with `docs/AGENT_NOTES.md`, the README and the top of `docs/CHANGELOG.md`, and ends by adding its
+  line there.
 
 ## Stage S2: the playable shell
 
@@ -210,58 +212,18 @@ therefore the first item of S4, when households make "who gains and who loses" v
 
 ## What I need from the owner
 
-**The open decisions are kept in one place: `docs/DECISIONS.md`**, which is also a page he can
-answer by clicking (its address is at the head of that file). The table below is the same
-list with the asks that are not decisions (play the build, say what confused).
-
-As it stands on 2026-12-17, after S32 and S30 (`docs/DECISIONS.md` is the list that is kept up to date; the rows below are from S29 and are kept for the record. Since then he has answered twelve on the page, which S32 built: the rings, the centre, the seed and the finish among them. Open now: the colour scheme and the first-game guide from S31, the size of the core vote and the music from S30 and S32, the size of the dilemmas' costs, the licence pages, and outside players):
+The open decisions are in `docs/DECISIONS.md`. These asks are not decisions:
 
 | When | What | Why |
 |---|---|---|
-| Now | Play the newest Windows build (the `PoliSim-windows` download on the latest CI run) at the window size you use, once with the keyboard (Tab through a popup, Esc out of it) and once on the whole screen (F11). Open Parliament and a question, and say what you think of the map and the plates | S17's checks measure contrast, spacing, fit and focus, and S18's that pictures are sharp and the map is right. How it looks and feels on a real screen is yours to say |
-| Now | Say whether you want more of S18's kind: a paper texture under the board, motion when a month turns, music. Each was looked at and left for you to ask for (`docs/S18-PLAN.md`, Decisions) | They are matters of taste, and a texture sits under text whose contrast S17 measured |
-| Now | Choose how a statistic's ring is coloured. Today it says what kind of thing the statistic is: red where less is better (unemployment, crime), green where more is. Three reviewers shown the board cold, each on his own, read red as "in trouble", so on the first day half the country looks to be failing. The other way is built and waiting: every ring in one ink, with green and red kept for the small badge that says it rose or fell for the better or the worse. To switch, add `rings = "plain"` under `[play.web]` in `models/uk/scenarios/2025.toml` | It is your S14 choice ("colours by what a thing is"), so it is yours to change. Two pictures of the same board, one each way, were sent with the S20 report |
-| Now | Say whether the top bar's buttons should keep their words (Budget, Parliament) before the headline figures give way, and whether the board's centre should go on repeating the approval and capital that the top bar shows | Both are as you asked in S16 and S17; the same reviewer found the bare pictograms unclear and the repetition a waste of the largest type |
-| Now | Say whether each new game should have a seed of its own | Today every game of a scenario meets its chance events in the same months |
-| Now | Say whether the dilemmas' political costs are the right size, and whether the S11 effect curves feel right in play | Open since S9 and S11 |
-| Before any release | Open the licence pages in `docs/data/first-country-licences.md` (the Open Parliament Licence among them) and confirm them | I could only read search summaries of those pages |
-| When you want outside eyes | Name one or two people to play it cold | Every playtest so far has been yours, and you know the model |
-
-The list as it was written after S1, kept for the record (the first-country and election-study
-rows were settled on 2026-11-14):
-
-| When | What | Why |
-|---|---|---|
-| Now | In GitHub: Settings, General, Default branch, switch to `main` | So new sessions and pull requests start from the trunk |
-| M2.0 | Download the Windows build from the CI run, start it, send a screenshot | Confirms the bridge and the build on a real machine |
-| M2.0 | Run the bundled benchmark program and paste its output | Stage S0 still lacks numbers from real hardware |
-| Each milestone | Ten minutes with the new build; say what confused you | The only feedback on feel I can get |
-| End of S2 | Play a full term; explain one chain; read and merge the pull request | The exit test |
-| Before S3 | Choose the first country | Everything in S3 depends on it |
-| Before S3 | Open the licence pages listed in `docs/data/first-country-licences.md` for that country and confirm them, or tell me to proceed on the summaries at your risk | I could only read search summaries of those pages |
-| Before S5 | Decide whether to ask the British Election Study (or its equivalent elsewhere) for permission | Without it the voter model uses published results only |
-
-## After S2, in outline
-
-Each stage gets a plan like the one above when it starts. Order and exit tests follow the
-roadmap; the notes here record what has changed since it was written.
-
-| Stage | Builds | Changed by what we now know |
-|---|---|---|
-| S3 National books | A real country's sector accounts, budget by function, cohort table, 10 to 15 industries, one rest-of-world sector, and a one-command data pipeline | Needs regions, industries and cohort ageing in the model format, so it opens with a format 1 proposal. The Python module is built here, for calibration |
-| S4 Households | A synthetic population of 20,000 then 100,000 households; real tax and benefit rules; alignment to the cohort table | Opens with outside testers. The engine already steps 100,000 households in 12 ms on toy rules; the open question is rule depth, which S0 put at 55 to 71 ms for a deep system |
-| S5 Politics | Voters, parties as blocs, a legislature, bills that can fail | Voter data needs a licence decision first. The icon web belongs here or in S6 |
-| S6 Depth and calibration | Full industry detail, regions, trading blocs, low, central and high presets, sensitivity screening | Threads and other optimisation only if measurements ask for them |
-| S7 Content and public surface | Interface depth, mod documentation, save migration, Workshop, Early Access, a second country, opening the engine's source | Business decisions (price, store page, timing) arrive here |
+| Now | Play the newest Windows build (`PoliSim-windows` on the latest CI run) and say what confused you | Checks measure fit, contrast and speed. How the game feels on a real screen is yours to say |
+| Before any release | Open the licence pages in `docs/data/first-country-licences.md` and confirm them | I could only read search summaries of those pages |
+| When you want outside eyes | Name one or two people to play it cold | Every playtest so far has been yours |
 
 ## Loose ends carried forward
 
 | Item | From | Plan |
 |---|---|---|
-| Data licences not confirmed | S0 | Owner's check before S3; see the table above |
-| No benchmark on real hardware | S0 | Owner runs the bundled benchmark at M2.0 |
-| Python module not built | S1 | Built in S3, when calibration needs it |
-| No overflow checks in the S0 benchmark | S0 | Done in S4.4: with overflow checks and the 2024-25 rules, 100,000 households take 68 ms a month (`models/uk/households/README.md`) |
-| Saves break when any model file changes | S1 | Done in S7.0: save format 1 follows the model when its files change (`docs/spec/04-save-format-v0.md`) |
-| A loaded game has no household figures for the month it was saved in: a group's Households fold is empty until a month has run (the save keeps the simulation's lasting values, not each month's per-household results) | S13, found in review of the pull request on 2026-11-22 | Done in S21: a save (version 6) also holds the state of the month before, and a load runs that month again, taking the result only if its state hash matches the saved one; older saves load as before (`docs/S21-PLAN.md`) |
-| Engine timings are for shallow rules only | S1 | Done in S4.4: the UK model with 20,000 households takes about 15 ms a month, with 100,000 about 68 ms, on a four-core server |
+| Data licences not confirmed | S0 | The owner's check before any release |
+| No benchmark on real hardware | S0 | The owner runs the bundled benchmark. On a four-core server the engine takes 30 to 55 ms a month for the 2017 game |
+| The later world shocks of the 2017 game are a skeleton | S43.9 | Switched off, at the owner's word (`models/uk2017/README.md`) |

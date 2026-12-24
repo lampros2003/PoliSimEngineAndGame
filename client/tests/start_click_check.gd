@@ -7,7 +7,7 @@ extends "res://tests/check.gd"
 ## board dead after the pledges were made: the sheet was freed while still shown, and the board
 ## was told it was covered.
 ## Also: a click outside the pledges sheet and Esc leave it open (three pledges are needed) and
-## make it nudge, and the board under it takes no click.
+## make it nudge, and the board under it takes no click. The board is laid out once in all.
 ## --scenario-title=TITLE (default the 2017 Conservatives) and --wing=N (default 1).
 
 const TITLE := "The United Kingdom, 2017: Conservatives"
@@ -90,6 +90,10 @@ func _initialize() -> void:
 			return _fail("after the pledges the sheet %s is still shown" % s.name)
 	if not board.input_enabled:
 		return _fail("after the pledges the board does not take the mouse (the owner's fault)")
+	# The board is laid out once in all this: with the first month's figures, not before them, nor
+	# again for the game opened with its pledges.
+	if board.layouts != 1:
+		return _fail("the board was laid out %d times from New game to the pledges made" % board.layouts)
 	# A policy, a statistic and a group: each clicked on the board opens its card.
 	var opened := PackedStringArray()
 	for kind in ["policy", "indicator", "group"]:

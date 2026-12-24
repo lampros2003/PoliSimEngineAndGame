@@ -30,6 +30,7 @@ const Bar := preload("res://scripts/bar.gd")
 const Format := preload("res://scripts/format.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")  # a minister's roundel beside their saving
 const Sound := preload("res://scripts/sound.gd")
+const PopupCard := preload("res://scripts/popup.gd")  # how narrow a card can be
 
 signal lever_changed(name: String, raw: String)
 signal lever_cancelled(name: String)
@@ -585,19 +586,22 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		more.name = "more"
 		more.theme_type_variation = "Link"
 		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var words := "More: %s" % ", ".join(rest.map(func(e): return str(e.get("label", e["name"]))))
-		more.text = "▶  " + (words if words.length() <= 70 else "%d more settings" % rest.size())
-		more.accessibility_name = more.text.trim_prefix("▶  ") + ", collapsed"  # its state in words
+		var names := PackedStringArray(rest.map(func(e: Dictionary) -> String: return str(e.get("label", e["name"]))))
 		_controls.add_child(more)
 		_more = Palette.vbox(12, "more_controls")
 		_more.visible = false
 		_controls.add_child(_more)
-		var shown_words := more.text.trim_prefix("▶  ")
+		var say := func() -> void:
+			var words := more_words(names, size.x)
+			var open := _more.visible
+			more.text = ("▼  " if open else "▶  ") + words  # the folds' own triangles
+			more.accessibility_name = words + (", expanded" if open else ", collapsed")  # its state in words
+		say.call()
+		resized.connect(say)
 		_turn_more = func(open: bool) -> void:
 			_build_more()
 			_more.visible = open
-			more.text = ("▼  " if open else "▶  ") + shown_words  # the folds' own triangles
-			more.accessibility_name = shown_words + (", expanded" if open else ", collapsed")
+			say.call()
 			more_toggled.emit()
 		more.pressed.connect(func() -> void: _turn_more.call(not _more.visible))
 		# The rows themselves are built when first needed (_build_more): they were
@@ -1066,6 +1070,21 @@ func show_setting(name: String) -> void:
 	await get_tree().process_frame  # the card has laid itself out, and has the keyboard
 	if is_instance_valid(at) and at.is_visible_in_tree():
 		at.grab_focus()
+
+
+## The words of "More": the settings by name, as many as one line `wide` takes, then how many are
+## left ("More: Personal allowance, Higher rate threshold and 2 more").
+static func more_words(names: PackedStringArray, wide: float) -> String:
+	var font := Palette.text(600)
+	var px := Palette.type_size("caption")
+	var room := maxf(wide, Palette.em(PopupCard.NARROWEST) - 48.0)
+	var between := "; " if ",".join(names).get_slice_count(",") > names.size() else ", "  # a name can hold a comma
+	var out := ""
+	for n in range(names.size(), 0, -1):
+		out = "More: " + between.join(names.slice(0, n)) + (" and %d more" % (names.size() - n) if n < names.size() else "")
+		if font.get_string_size("▶  " + out, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room:
+			break
+	return out
 
 
 ## Builds the rows under "More", once, and shows in them what the card was last told.

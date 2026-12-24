@@ -12,6 +12,8 @@ extends SceneTree
 ## 50 ms pause before it is asked, and a few frames. The plan's 250 ms is below the engine's own.
 ## A key typed into search (its matches, the list, the board dimmed) within 4 ms,
 ## with no engine call.
+## A saved game loaded, to its board shown: within 1.5 s, with the board not laid out afresh
+## (it is the board of the game that was saved, and finding its places takes a second or more).
 ##
 ## The budgets are for the machine they were set on, and what they hold to account
 ## is the client; a slower machine is not a slower client (a shared Windows runner took
@@ -24,11 +26,11 @@ extends SceneTree
 ## written. Opening and closing a popup are timed animations and an idle redraw is a count:
 ## those never stretch. A forecast over its budget is measured once more, as a popup is.
 
-const BUDGET := {"open": 120.0, "close": 80.0, "month": 150.0, "year": 1000.0, "hover": 16.0, "idle_redraws": 0.0, "forecast": 600.0, "keystroke": 4.0}
+const BUDGET := {"open": 120.0, "close": 80.0, "month": 150.0, "year": 1000.0, "hover": 16.0, "idle_redraws": 0.0, "forecast": 600.0, "keystroke": 4.0, "load": 1500.0, "load_layouts": 0.0}
 ## What the reference machine (four cores, where the budgets were set) takes over the two
 ## yardsticks, in milliseconds, best of three; and the budgets that stretch with them.
 const REFERENCE := {"look_ahead": 255.0, "script": 85.0}
-const SCALED := ["month", "year", "hover", "forecast", "keystroke"]
+const SCALED := ["month", "year", "hover", "forecast", "keystroke", "load"]
 
 var main: Control
 var _draws := {}
@@ -117,6 +119,21 @@ func _initialize() -> void:
 		got["forecast"] = minf(got["forecast"], await _forecasts([20.5, 22.5, 21.0]))
 	main.game.cancel_lever("basic_rate")
 	main.close_popup()
+	await _settle()
+	# The game saved and loaded: from Load to its board shown.
+	main.save_game()
+	while main._saved_at < main.game.steps_done():
+		await process_frame
+	await _quiet()
+	var laid: int = board.layouts
+	var game: int = main._game_serial
+	var loading := Time.get_ticks_usec()
+	main.load_game()
+	while main._game_serial == game and Time.get_ticks_usec() - loading < 60_000_000:
+		await process_frame
+	await process_frame
+	got["load"] = (Time.get_ticks_usec() - loading) / 1000.0
+	got["load_layouts"] = float(board.layouts - laid)
 	await _settle()
 	var words := PackedStringArray()
 	var over := PackedStringArray()
