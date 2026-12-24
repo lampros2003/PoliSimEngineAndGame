@@ -252,6 +252,12 @@ type = "real"
 unit = "1"
 value = 0.06
 
+[param.events_no_deal_house_prices]
+doc = "How much lower house prices are heading after leaving with no deal, at its full barriers, beside what lower incomes do"
+type = "real"
+unit = "1"
+value = 0.12
+
 [param.events_sterling_months]
 doc = "Months over which the pound follows events, exponentially"
 type = "real"
@@ -7082,6 +7088,9 @@ expr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"
 
 [patch.var.policy_migration_factor]
 expr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"
+
+[patch.var.house_price_target]
+expr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"
 
 [patch.var.policy_labour_force_growth]
 expr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"

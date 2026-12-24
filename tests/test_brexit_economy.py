@@ -88,6 +88,19 @@ class Endings(unittest.TestCase):
                     d = effect(self.rows[ending], stay, name, first)
                     self.assertTrue(low <= d <= high, f"{ending} {name} after {first} months: {d:+.2f}% not in {low} to {high}")
 
+    def test_house_prices_fall_after_no_deal_as_the_obr_has_it(self):
+        # The OBR's stress test (Fiscal risks report, July 2019, paragraph 10.15): almost 10% down from the start
+        # of 2019 to mid-2021, about 14% below its forecast with a deal, and almost 13% below by early 2024. The
+        # Bank of England's worst cases (November 2018) are 14% and 30%.
+        none, deal = (self.rows[e] for e in ("no_deal", "middle"))
+        start, mid_2021 = 20, 49
+        fall = 100.0 * (none[mid_2021]["house_prices"] / none[start]["house_prices"] - 1.0)
+        self.assertTrue(-14.0 <= fall <= -6.0, fall)
+        for month in (mid_2021, 60, 72):
+            below = 100.0 * (none[month]["house_prices"] / deal[month]["house_prices"] - 1.0)
+            self.assertTrue(-18.0 <= below <= -10.0, (month, below))
+        self.assertGreater(deal[mid_2021]["house_prices"], deal[start]["house_prices"])
+
     def test_a_harder_ending_costs_more(self):
         stay = self.rows["stay"]
         gdp = [effect(self.rows[e], stay, "real_gdp", FIFTEEN_YEARS) for e in ("close", "middle", "trade_deal", "no_deal")]

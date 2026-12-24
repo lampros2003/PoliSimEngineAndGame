@@ -7,6 +7,8 @@ extends "res://tests/check.gd"
 var answers_given := 0
 var parts_checked := 0
 var went_wrong := 0
+## The answers' parts read in a term with a bill of the same months.
+var bills_beside := 0
 ## The answers another beats, by question.
 var dominated := PackedStringArray()
 ## Whether the capital can stand at its most whatever an answer costs: then a month may have no
@@ -184,8 +186,13 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 	var part: Dictionary = main._answer_part.duplicate(true)
 	if part.is_empty():
 		return "%s, answer %d: the answer's part was not kept for the report" % [name, answer]
+	# A bill of the same months is no part of the answer: every fourth answer has one put after it.
+	var with_bill := parts_checked % 4 == 3 and int(part["at"]) > int(part["step"]) + 1
+	var billed := false
 	while int(main.game.steps_done()) < int(part["at"]):
 		main.report.dismiss()
+		if with_bill and not billed and int(main.game.steps_done()) > int(part["step"]):
+			billed = main.game.set_lever("basic_rate", 0.25) == ""
 		await _next_month()
 	var key := "answer:%s:%d" % [name, answer]
 	var lines := _report_lines("Your decisions").filter(func(line): return str(line["key"]) == key)
@@ -210,6 +217,7 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 		if str(own.get(label, "")) != want:
 			return "%s, answer %d: the sheet promised %s %s by its month, the report shows %s (%s)" % [name, answer, label, want, own.get(label, ""), own]
 	parts_checked += 1
+	bills_beside += int(billed)
 	return ""
 
 

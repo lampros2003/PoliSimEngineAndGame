@@ -5614,7 +5614,7 @@ func _keep_answer_part(name: String, answer: int) -> void:
 			or str(_answers_kept.get("tag", "")) != _answers_tag(name) or answer_figures.paths.is_empty():
 		return
 	_answer_part = {"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
-		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done()}
+		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done(), "changes": game.changes().size()}
 
 
 ## The answers' lines with, under the answer whose sheet's month this is, its own
@@ -5647,11 +5647,12 @@ func _with_answer_part(decisions: Array) -> Array:
 
 
 ## The report's lines for an answer's own part, once the month its sheet's figures
-## reached has run: each figure the game has then less where it would be with no answer, in the
-## sheet's unit ("Budget balance  −£2.24bn"); none for a part too small to show.
-## A look ahead never lets a chance go wrong, so the sheet showed the answer
-## when it works. When it went wrong in play, the answer's lines are the sheet's own, and under
-## a line of their own ("It backfired  33% chance") what going wrong did: the rest of the move.
+## reached has run: the sheet's own figures, in its unit ("Budget balance  −£2.24bn"); none for a
+## part too small to show. The game's figures less where they would be with no answer are the same
+## when nothing else was done; with a bill or another answer since, those would be counted in.
+## A look ahead never lets a chance go wrong, so the sheet showed the answer when it works.
+## When it went wrong in play, under a line of its own ("It backfired  33% chance") stands what going
+## wrong did, the rest of the move, unless something else was done since.
 func answer_part_lines() -> Array:
 	var out := []
 	if _answer_part.is_empty() or game.steps_done() != int(_answer_part["at"]):
@@ -5661,17 +5662,17 @@ func answer_part_lines() -> Array:
 	var key := "answer:%s:%d" % [name, answer]
 	var went := _went_wrong(name, int(_answer_part.get("step", -1)))
 	var rows: Dictionary = _answer_part["rows"]
+	var mixed := _others_since(name, int(_answer_part["changes"]))
 	var wrong := []
 	for row in rows:
 		var r: Dictionary = rows[row]
 		var v: Variant = latest_value(str(row))
 		if v == null:
 			continue
-		var x := float(v) - float(r["path"])
-		var d: Array = r.get("d", [])
-		if not went.is_empty() and answer >= 1 and answer <= d.size():
-			var rest := x - float(d[answer - 1])
-			x = float(d[answer - 1])
+		var d: Array = r["d"]
+		var x := float(d[answer - 1])
+		if not went.is_empty() and not mixed:
+			var rest := float(v) - float(r["path"]) - x
 			var lost_said: String = AnswerFigures.say(fmt, r["entry"], [rest], r["base"], float(r["top"]))[0]
 			if lost_said != "":
 				var lost_tone := Bar.verdict(str(r["better"]), rest)
@@ -5721,6 +5722,11 @@ var _doing := {}
 var _without_bills := {}
 ## For the checks: each moved line's label and the words for its bills' part.
 var bills_doing := {}
+
+
+## Whether anything but the answer to question `name` took effect since the `from`-th change.
+func _others_since(name: String, from: int) -> bool:
+	return game.changes().slice(from).any(func(c): return str(c["lever"]) != name and c.get("passed", true) and not c.get("refused", false))
 
 
 ## Whether a bill put since the `from`-th change took effect (a question's answer

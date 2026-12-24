@@ -100,11 +100,12 @@ def careful_answer(row: dict, name: str, n: int, capital: float, rng: random.Ran
     return rng.randint(1, n)
 
 
-def term(model: Model, scenario, wing: str, seed: int, way: str) -> list[dict]:
-    """One term to the election of May 2022, played `way`. Returns the rows."""
+def term(model: Model, scenario, wing: str, seed: int, way: str, made: list[str] | None = None) -> list[dict]:
+    """One term to the election of May 2022, played `way`, with the pledges `made` in place of the way's own.
+    Returns the rows."""
     rng = random.Random(seed * 7919 + 13)
     setting = WINGS.get(wing, {"aim": None, "pledges": [], "wait": False})  # a wing played only with no plan
-    pledges = setting["pledges"] if way == "careful" else offered(SCENARIOS / f"{wing}.toml")[:3]
+    pledges = made or (setting["pledges"] if way == "careful" else offered(SCENARIOS / f"{wing}.toml")[:3])
     params = {**scenario.params, **{f"pledge_{p}": True for p in pledges}}
     sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
     bills = []
@@ -173,6 +174,27 @@ class Balance(unittest.TestCase):
         for wing in WINGS:
             with self.subTest(wing=wing):
                 self.assertLessEqual(self.office(wing, "random") + self.office(wing, "nothing"), 3)
+
+    def test_the_hard_pledges_can_be_kept_with_care(self):
+        # The pledge and those made beside it, and the fewest and the most terms of 8 that keep it. The deficit
+        # is kept every time with bills that cost little beside it, and some of the time with £5bn more for police.
+        # Child poverty needs its plan passed early: kept beside homes and crime. In a term that makes neither
+        # pledge and passes neither plan, neither is met.
+        games = [("2017_conservative", ["budget_balance", "net_migration_annual", "homes_built"], 5, 8),
+                 ("2017_conservative", ["budget_balance", "homes_built", "crime_incidents"], 1, 7),
+                 ("2017_labour", ["child_poverty_rate", "homes_built", "crime_incidents"], 5, 8)]
+        for wing, made, fewest, most in games:
+            path = SCENARIOS / f"{wing}.toml"
+            scenario = load_scenario(path)
+            side = "labour" if "labour" in wing else "conservative"
+            with self.subTest(wing=wing, made=made):
+                ends = [rows[ELECTION] for rows in run_side_by_side(
+                    path, range(8), lambda model, seed: term(model, scenario, wing, seed, "careful", made), mods=MODS_2017[side])]
+                kept = sum(bool(row[f"pledge_{made[0]}_on_course"]) for row in ends)
+                self.assertGreaterEqual(kept, fewest)
+                self.assertLessEqual(kept, most)
+                for rows in self.rows[wing, "careful"]:
+                    self.assertFalse(rows[ELECTION][f"pledge_{made[0]}_on_course"])
 
     def test_three_kept_pledges_are_worth_little(self):
         # A pledge raises its issue's weight; its own stake is small. Labour's careful

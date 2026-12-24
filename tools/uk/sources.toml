@@ -401,3 +401,58 @@ attribution = "Contains public sector information licensed under the Open Govern
 format = "pdf"
 file = "house_price_determinants.pdf"
 note = "Read by hand for tools/uk/years/2017.toml: 1% more real income raises prices 2%; no generator reads it"
+
+[dataset.obr_efo_march_2017]
+title = "Economic and fiscal outlook, March 2017"
+publisher = "Office for Budget Responsibility"
+url = "https://assets.publishing.service.gov.uk/media/5a7567af40f0b6360e473dc0/March2017EFO.pdf"
+page = "https://obr.uk/efo/economic-fiscal-outlook-march-2017/"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Economic and fiscal outlook, March 2017"
+format = "pdf"
+file = "obr_efo_march_2017.pdf"
+note = "Read by hand for tools/uk/pledges.py: borrowing of £16.8bn planned for 2021-22 (table 1.2); no generator reads it"
+
+[dataset.obr_restated_march_2019]
+title = "Restated March 2019 forecast, December 2019"
+publisher = "Office for Budget Responsibility"
+url = "https://obr.uk/docs/dlm_uploads/Restated_March_2019.pdf"
+page = "https://obr.uk/restated-march-2019-forecast/"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Restated March 2019 forecast, December 2019"
+format = "pdf"
+file = "obr_restated_march_2019.pdf"
+note = "Read by hand for tools/uk/pledges.py: £20.0bn more borrowing in 2021-22 on the measure in use since September 2019 (table 1.9); no generator reads it"
+
+[dataset.obr_forecast_evaluation_2021]
+title = "Forecast evaluation report, January 2021"
+publisher = "Office for Budget Responsibility"
+url = "https://obr.uk/docs/dlm_uploads/Forecast_evaluation_report_January_2021_Accessible.pdf"
+page = "https://obr.uk/fer/forecast-evaluation-report-january-2021/"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Forecast evaluation report, January 2021"
+format = "pdf"
+file = "obr_forecast_evaluation_2021.pdf"
+note = "Read by hand for tests/test_uk2017_trends.py: £13.6bn of 2019-20's borrowing of £57.4bn was the pandemic (table 3.1); no generator reads it"
+
+[dataset.obr_fiscal_risks_2019]
+title = "Fiscal risks report, July 2019"
+publisher = "Office for Budget Responsibility"
+url = "https://obr.uk/docs/dlm_uploads/Fiscalrisksreport2019.pdf"
+page = "https://obr.uk/download/fiscal-risks-report-july-2019/"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Fiscal risks report, July 2019"
+format = "pdf"
+file = "obr_fiscal_risks_2019.pdf"
+note = "Read by hand for tools/uk/brexit.py: house prices after no deal (paragraph 10.15); no generator reads it"
+
+[dataset.boe_withdrawal_scenarios]
+title = "EU withdrawal scenarios and monetary and financial stability, November 2018"
+publisher = "Bank of England"
+url = "https://www.bankofengland.co.uk/-/media/boe/files/report/2018/eu-withdrawal-scenarios-and-monetary-and-financial-stability.pdf"
+page = "https://www.bankofengland.co.uk/report/2018/eu-withdrawal-scenarios-and-monetary-and-financial-stability"
+licence = "Bank of England website terms (figures quoted, no data copied)"
+attribution = "Source: Bank of England"
+format = "pdf"
+file = "boe_withdrawal_scenarios.pdf"
+note = "Read by hand for tools/uk/brexit.py: house prices 14% and 30% lower in its two worst cases (table 3.2.3); no generator reads it"
