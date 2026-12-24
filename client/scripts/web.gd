@@ -4046,12 +4046,17 @@ func _open_now(name: String) -> void:
 		n["rest"] = true
 		n["leader"] = PackedVector2Array()
 		n["align"] = -1
+	_light_open()
+	_speak()
+
+
+## Lights the statistics the open area's policies move, as the effects table has them.
+func _light_open() -> void:
 	_open_lit.clear()
-	for key in keys:
+	for key in _open_keys:
 		for other in linked(key):
 			if nodes.has(other) and nodes[other]["kind"] == "indicator":
 				_open_lit[other] = true
-	_speak()
 
 
 ## Puts every policy of the open area back as it stood at rest, at once.
@@ -4780,6 +4785,9 @@ func select(key: String) -> void:
 ## The table of effects is whole: the links on screen are drawn with it. Nothing else on the board
 ## shows it.
 func effects_done() -> void:
+	if open_area != "":  # opened, or opened again by a load, before its effects were in
+		_light_open()
+		queue_layers()
 	_link_layer.queue_redraw()
 
 
