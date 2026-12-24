@@ -441,11 +441,13 @@ func new_game() -> void:
 ## A new game has a fresh seed (new_seed), or the one given.
 func start_from_screen(path: String, mods: PackedStringArray, resume: bool, language := "", seed := NO_SEED, params := {}) -> void:
 	_start_params = {} if resume else params
-	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
 	# A game makes pledges once its first month is in, and again after each election won
-	# (a run without a display or a scripted one only when it asks: it plays with none).
+	# (a run without a display or a scripted one only when it asks: it plays with none). Known before the
+	# board is laid out, which leaves the pledges' box its place.
 	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
-	_pledges_wanted = started and not offered_pledges().is_empty() and (pledges_in_scripts or not scripted)
+	_pledges_wanted = pledges_in_scripts or not scripted
+	start(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
+	_pledges_wanted = _pledges_wanted and started and not offered_pledges().is_empty()
 	if resume and started:
 		# Continue takes the newest save (Load gives the choice).
 		var held := saves_held()
@@ -2114,7 +2116,7 @@ func _show_centre(_capital: float) -> void:
 		# Once this month's election has been held and shown, the count is to the next
 		# one, a parliament away; it read "Election this month" after it.
 		if to_next <= 0 and (_election_held_at == game.steps_done() or game.latest(str(settings.get("election", ""))) == true):
-			to_next = parliament
+			to_next = _parliament_ahead()
 		# The run ahead may be to a later election than the next (May 2017's, to 2022).
 		if to_next != int(_outlook.get("election", -1)) - (game.steps_done() - 1):
 			heading = -1
@@ -3203,7 +3205,13 @@ func _group_moves(group_key: String) -> Dictionary:
 			var node: Dictionary = board.policy_node(p)
 			laws.append([p, str(node.get("label", p)), float(table[p][group_key]) / 100.0, board.nodes.has(p)])
 	laws.sort_custom(func(a, b): return absf(float(a[2])) > absf(float(b[2])))
-	return {"slope": str(web.get("group_slope", "")), "answers": str(web.get("group_answers", "")), "laws": laws,
+	# A driver's part that is a law's own doing stands with the law, not with the driver too.
+	var parts := {}
+	var law_parts: Dictionary = web.get("group_law_parts", {})
+	for k in law_parts:
+		if table.has("policy:" + str(k)):
+			parts[str(law_parts[k][0])] = str(law_parts[k][1])
+	return {"slope": str(web.get("group_slope", "")), "answers": str(web.get("group_answers", "")), "laws": laws, "parts": parts,
 		"drift": _group_drift(group_key)}
 
 
@@ -3336,6 +3344,12 @@ func _law_table() -> Dictionary:
 	var table := {}
 	for p in moved:
 		var values: PackedFloat64Array = game.cells(str(laws[p.trim_prefix("policy:")])).get("values", PackedFloat64Array())
+		# And the part of a driver that is the law's own doing (the NHS's money, as voters see it).
+		var part: Array = (web.get("group_law_parts", {}) as Dictionary).get(p.trim_prefix("policy:"), [])
+		if not part.is_empty():
+			var more: PackedFloat64Array = game.cells(str(part[1])).get("values", PackedFloat64Array())
+			for i in mini(values.size(), more.size()):
+				values[i] += more[i]
 		var row := {}
 		for g in places:
 			var i: int = places[g]
@@ -5814,7 +5828,7 @@ func _pledge_figure(entry: Dictionary, v: Variant) -> String:
 
 
 ## A pledge's target, `goal` as stored. One that lets the statistic get worse up to a limit says
-## which side of it to stay on ("Below 4,900,000 people"): bare, it read as a figure to reach.
+## which side of it to stay on ("Below 4.90m people"): bare, it read as a figure to reach.
 func _pledge_target(p: Dictionary, goal: Variant) -> String:
 	var said := _pledge_figure(p["entry"], goal)
 	var better := str(board.nodes.get(str(p["key"]), {}).get("better", ""))
@@ -5976,8 +5990,15 @@ func _pledge_months() -> Variant:
 		return int(ahead)
 	var months: Variant = game.latest(str(play.get("politics", {}).get("months_to_election", "")))
 	if months != null and int(months) <= 0:
-		return parliament
+		return _parliament_ahead()
 	return months
+
+
+## Months from an election held this month to the next, as the model gives it (`parliament_next`: the
+## Parliament of June 2017 ran a month short of five years), else the scenario's.
+func _parliament_ahead() -> int:
+	var next: Variant = game.latest("parliament_next")
+	return int(next) if next != null else parliament
 
 
 ## A new term's target for `row`: where it stands now, moved by the change the first
@@ -6076,7 +6097,7 @@ func _pledge_rows() -> Array:
 
 
 ## A pledged statistic's card says its target and by when, with the pledge's verdict
-## beside it as the tracker gives it ("Pledge 6,500,000 by July 2029 · On course").
+## beside it as the tracker gives it ("Pledge 6.50m people by July 2029 · On course").
 func _pledge_on_card(card: Control, key: String) -> void:
 	for p in _pledge_rows():
 		if str(p["key"]) != key:
@@ -6225,8 +6246,8 @@ func taboo_rows() -> Array:
 			if shown != "" and shown != "–":
 				words = shown  # as the board says it ("4.0m", "100% of May 2017's level")
 			# A bare share or count says nothing under a taboo's name: name the figure
-			# ("Pensioners in poverty 26.2%", "NHS waiting list 4,004,340").
-			if (words.ends_with("%") or words.replace(",", "").is_valid_int()) and str(entry.get("label", "")) != "":
+			# ("Pensioners in poverty 26.2%", "NHS waiting list 4.00m").
+			if (words.ends_with("%") or not words.contains(" ") and not fmt.is_money(entry)) and str(entry.get("label", "")) != "":
 				words = "%s %s" % [str(entry["label"]), words]
 		out.append([str(t["label"]), words, taboo_broken(t), str(t.get("issue", ""))])
 	return out
@@ -6277,9 +6298,16 @@ func _clear_tracker() -> void:
 	var top := BAR_HEIGHT + STRIP_HEIGHT
 	if pledge_tracker.visible:
 		top = pledge_tracker.position.y + pledge_tracker.get_combined_minimum_size().y - 2.0
-	# The board's names keep clear of the tracker.
-	var clear := [Rect2(pledge_tracker.position - board.position, pledge_tracker.get_combined_minimum_size()).grow(4.0)] if pledge_tracker.visible else []
-	board.keep_clear = clear
+	# The board's names keep clear of the tracker. A game that asks for pledges keeps its place from the
+	# first month and between two terms, so the board does not move when they are made.
+	var box := Vector2.ZERO
+	var offered := offered_pledges() if _pledges_wanted else []
+	if not offered.is_empty():
+		var causes := VOTE_CAUSES if play.get("politics", {}).get("outlook") == true else -1
+		box = pledge_tracker.room(offered.map(func(p: Dictionary) -> String: return str(p["label"])), causes)
+	if pledge_tracker.visible:
+		box = pledge_tracker.get_combined_minimum_size().max(box)
+	board.keep_clear = [Rect2(pledge_tracker.position - board.position, box).grow(4.0)] if box != Vector2.ZERO else []
 	if not is_equal_approx(report.top_margin, top):
 		report.top_margin = top
 		report.call("_place_soon")
@@ -7103,7 +7131,7 @@ static func _event_figure(kind: String, v: float) -> String:
 		"gdp", "prices":  # A change against staying in, "−3.3%"
 			return Format.percent_change(v, 1)
 		"deaths":  # A count, "52,000"
-			return Format.grouped(roundf(v))
+			return Format.count_text(v)
 		"accept":  # A score out of 100
 			return "%d of 100" % roundi(v)
 		"exit":  # How far an answer moves exit day

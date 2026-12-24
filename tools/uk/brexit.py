@@ -970,10 +970,14 @@ def write(out_dir: Path) -> tuple[str, str]:
         for row in table:
             assert len(row) == 4 and (name == "events_whip_line" or abs(sum(row) - 1.0) < 1e-9), (name, row)
         var(name, "real", by_part([over([row[j] for row in table]) for j in range(4)]), dims=["events_whip", "events_part"], doc=doc)
+    # In the month of an election the whips count the House just elected, as the board shows it; the model
+    # stores the new House for the month after.
+    var("events_house", "int", "select(election_now, projected_seats, seats)", unit="seat", dims=["bloc"],
+        doc="Each party's seats in the House, the one just elected in the month of an election")
     # A wing's seats are its share of its party's, whole; the last wing has the rest.
     seats = []
     for k, w in enumerate(WHIPS):
-        n = f"1.0 * seats[bloc: {w[2]}]"
+        n = f"1.0 * events_house[bloc: {w[2]}]"
         if w[3] == 1.0:
             seats.append(n)
         elif k + 1 < len(WHIPS) and WHIPS[k + 1][2] == w[2]:
@@ -984,9 +988,9 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_whip_seats", "real", chain(seats, "coord(events_whip) + 1"), unit="seat", dims=["events_whip"],
         label="Seats", doc="The seats each wing or party holds")
     var("events_whip_role", "int",
-        "select(events_whip_bloc == player_bloc, 0, select(governing[bloc: events_whip_bloc], 1, select(events_whip_bloc == 1 - player_bloc, 2, 3)))",
+        "select(events_whip_bloc == player_bloc, 0, select(select(election_now, would_govern[bloc: events_whip_bloc], governing[bloc: events_whip_bloc]), 1, select(events_whip_bloc == 1 - player_bloc, 2, 3)))",
         dims=["events_whip"], doc="0 your party, 1 a party that supports the government, 2 the main opposition, 3 another party")
-    var("events_total_seats", "real", unit="seat", expr="1.0 * sum(seats, bloc)", doc="The seats taken in the Commons")
+    var("events_total_seats", "real", unit="seat", expr="1.0 * sum(events_house, bloc)", doc="The seats taken in the Commons")
     # The wing you lead, and how much more or less each wing of your party trusts you.
     var("events_wing_row", "int", f"select({CON}, 0, 3) + player_wing",
         doc="The row of the whips' count that is the wing you lead")

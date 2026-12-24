@@ -586,6 +586,9 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	var rows := []  # {id, label, d}
 	for i in drivers.size():
 		var term := _term(cells_of, str(drivers[i][1]))
+		var law_part := str((moves.get("parts", {}) as Dictionary).get(str(drivers[i][1]), ""))
+		if law_part != "":  # shown with its law below
+			term -= _term(cells_of, law_part)
 		drivers_shown.append([str(drivers[i][0]), term])
 		rows.append({"id": "driver:%d" % i, "label": str(drivers[i][0]), "d": term * slope})
 	for law in moves.get("laws", []):

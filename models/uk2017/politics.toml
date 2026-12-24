@@ -2003,6 +2003,27 @@ type = "int"
 unit = "seat"
 value = 1
 
+[param.parliament_later_months]
+doc = "Months from one general election to the next, after the first Parliament: five years"
+type = "int"
+unit = "1"
+value = 60
+
+[state.parliament_now]
+doc = "The length of the present Parliament in months: 59 from June 2017 to May 2022, then five years"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = 59
+next = "select(election_now, parliament_next, parliament_now)"
+
+[var.parliament_next]
+doc = "Months from an election held this month to the one after it"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(opening_held, parliament_later_months, parliament_months)"
+
 [state.months_since_election]
 label = "Months since the last general election"
 type = "int"
@@ -2016,14 +2037,14 @@ label = "Months to the next general election"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "parliament_months - months_since_election"
+expr = "parliament_now - months_since_election"
 
 [var.election_now]
 label = "A general election this month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "months_since_election >= parliament_months"
+expr = "months_since_election >= parliament_now"
 
 [var.projected_share]
 label = "Share of the vote by seat, if an election were held now"
@@ -2241,6 +2262,30 @@ unit = "1"
 phase = "politics"
 dims = ["group", "issue"]
 expr = "sum(voters * group_member * voter_issue, voter_type) / group_voters"
+
+[var.nhs_state_without_money]
+doc = "What the NHS would count for with voters, per unit of its weight, on its waiting list alone (issue_state)"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "(1.0 - issue_level_share) * curve(select(issue_at_election[issue: nhs] <= 0.0, 0.0, issue_direction[issue: nhs] * (waiting_list / issue_base_waiting_list / issue_at_election[issue: nhs] - 1.0) / issue_span[issue: nhs]), issue_reaction) + issue_level_share * select(issue_at_start[issue: nhs] <= 0.0, 0.0, clamp(issue_direction[issue: nhs] * (waiting_list / issue_base_waiting_list / issue_at_start[issue: nhs] - 1.0) / issue_span[issue: nhs], -1.0, 1.0)) - issue_blow_slope * issue_blow[issue: nhs]"
+
+[var.voter_nhs_money]
+doc = "What the money for the NHS above May 2017's does to the government's utility with each kind of voter: a part of voter_issue"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "issue_weight_scale * issue_weight[issue: nhs] * issue_taboo[issue: nhs] * issue_salience[issue: nhs] * (issue_state[issue: nhs] - nhs_state_without_money)"
+
+[var.group_money_nhs]
+doc = "What the money for the NHS above May 2017's does to the group's approval of the government: a part of group_driver_nhs"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["group"]
+expr = "sum(voters * group_member * voter_nhs_money, voter_type) / group_voters"
 
 [var.approval_part_nhs]
 label = "NHS"

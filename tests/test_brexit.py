@@ -330,6 +330,23 @@ class Brexit(unittest.TestCase):
                     self.assertTrue(any(w["step"] == i - 1 for w in game["whips"]), (side, i))
         self.assertGreater(counted, 20)
 
+    def test_the_whips_count_the_house_just_elected(self):
+        # The question of June 2017 comes in the month of the election. Its majorities are those of the
+        # House elected that month, as they read the month after.
+        for side in SIDES:
+            sim = Simulation(self.models[side], 1, self.scenarios[side].preset, self.scenarios[side].params, self.scenarios[side].levers, {})
+            rows, houses = [], []
+            for _ in range(3):
+                rows.append(sim.step())
+                houses.append((list(sim.rt.S["events_whip_seats"]), list(sim.rt.S["events_whip_role"])))
+            stated = [name for name in rows[1] if name.startswith("events_talks_open_majority_")]
+            with self.subTest(side=side):
+                self.assertTrue(rows[1]["election_now"])
+                self.assertTrue(rows[1]["events_talks_open_open"])
+                self.assertEqual(houses[1], houses[2])
+                self.assertNotEqual(houses[0], houses[1])
+                self.assertEqual({k: rows[1][k] for k in stated}, {k: rows[2][k] for k in stated})
+
     def test_the_count_is_shown_only_once_the_talks_have_begun(self):
         for side, game in self.all_games():
             for row in game["rows"]:

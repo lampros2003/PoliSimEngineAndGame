@@ -348,8 +348,10 @@ POLITICS_2017 = {
     "months_in_office": 84,
     "months_fitted": 0,
     # The Fixed-term Parliaments Act: the next election on 5 May 2022, 59 months after June 2017.
-    # One month short of it at the start, so the first month run holds the election.
+    # One month short of it at the start, so the first month run holds the election. Later
+    # Parliaments run five full years, from May to May.
     "parliament_months": 59,
+    "parliament_later_months": 60,
     "months_since_election": 58,
     # 2017's age gradient was the steepest on record: Labour led among 18 to 24 year olds by about
     # 35 to 40 points, the Conservatives among those 65 and over by about as much (YouGov's and
@@ -1728,6 +1730,30 @@ initial = { data = "politics/regional_shares.csv" }
 next = "regional_intention"
 
 [var.seat_won]\n""", 1),
+    ('expr = "parliament_months - months_since_election"', 'expr = "parliament_now - months_since_election"', 1),
+    ('expr = "months_since_election >= parliament_months"', 'expr = "months_since_election >= parliament_now"', 1),
+    ("[state.months_since_election]\n", f"""[param.parliament_later_months]
+doc = "Months from one general election to the next, after the first Parliament: five years"
+type = "int"
+unit = "1"
+value = {POLITICS_2017["parliament_later_months"]}
+
+[state.parliament_now]
+doc = "The length of the present Parliament in months: 59 from June 2017 to May 2022, then five years"
+type = "int"
+unit = "1"
+phase = "politics"
+initial = {POLITICS_2017["parliament_months"]}
+next = "select(election_now, parliament_next, parliament_now)"
+
+[var.parliament_next]
+doc = "Months from an election held this month to the one after it"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(opening_held, parliament_later_months, parliament_months)"
+
+[state.months_since_election]\n""", 1),
     ('select(coord(option) == 0, pledge_effect, 0.0)"',
      'select(coord(option) == player_bloc, pledge_effect, 0.0) + select(coord(option) == 0, side_swing, '
      'select(coord(option) == 1, 0.0 - side_swing, 0.0))"', 1),

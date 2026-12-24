@@ -395,6 +395,14 @@ phase = "politics"
 dims = ["events_whip", "events_part"]
 expr = "select(coord(events_part) + 1 == 1, select(coord(events_whip) + 1 == 1, 0.7, select(coord(events_whip) + 1 == 2, 0.5, select(coord(events_whip) + 1 == 3, 0.35, select(coord(events_whip) + 1 == 4, 0.6, select(coord(events_whip) + 1 == 5, 0.75, select(coord(events_whip) + 1 == 6, 0.5, select(coord(events_whip) + 1 == 7, 0.5, select(coord(events_whip) + 1 == 8, 0.25, select(coord(events_whip) + 1 == 9, 0.45, select(coord(events_whip) + 1 == 10, 0.6, select(coord(events_whip) + 1 == 11, 0.6, select(coord(events_whip) + 1 == 12, 0.5, select(coord(events_whip) + 1 == 13, 0.6, 0.0))))))))))))), select(coord(events_part) + 1 == 2, select(coord(events_whip) + 1 == 1, 0.05, select(coord(events_whip) + 1 == 2, 0.1, select(coord(events_whip) + 1 == 3, 0.05, select(coord(events_whip) + 1 == 4, 0.1, select(coord(events_whip) + 1 == 5, 0.05, select(coord(events_whip) + 1 == 6, 0.1, select(coord(events_whip) + 1 == 7, 0.05, select(coord(events_whip) + 1 == 8, 0.15, select(coord(events_whip) + 1 == 9, 0.05, select(coord(events_whip) + 1 == 10, 0.05, select(coord(events_whip) + 1 == 11, 0.05, select(coord(events_whip) + 1 == 12, 0.05, select(coord(events_whip) + 1 == 13, 0.1, 0.0))))))))))))), select(coord(events_part) + 1 == 3, select(coord(events_whip) + 1 == 1, 0.1, select(coord(events_whip) + 1 == 2, 0.2, select(coord(events_whip) + 1 == 3, 0.25, select(coord(events_whip) + 1 == 4, 0.15, select(coord(events_whip) + 1 == 5, 0.1, select(coord(events_whip) + 1 == 6, 0.3, select(coord(events_whip) + 1 == 7, 0.25, select(coord(events_whip) + 1 == 8, 0.3, select(coord(events_whip) + 1 == 9, 0.3, select(coord(events_whip) + 1 == 10, 0.2, select(coord(events_whip) + 1 == 11, 0.2, select(coord(events_whip) + 1 == 12, 0.3, select(coord(events_whip) + 1 == 13, 0.15, 0.0))))))))))))), select(coord(events_part) + 1 == 4, select(coord(events_whip) + 1 == 1, 0.15, select(coord(events_whip) + 1 == 2, 0.2, select(coord(events_whip) + 1 == 3, 0.35, select(coord(events_whip) + 1 == 4, 0.15, select(coord(events_whip) + 1 == 5, 0.1, select(coord(events_whip) + 1 == 6, 0.1, select(coord(events_whip) + 1 == 7, 0.2, select(coord(events_whip) + 1 == 8, 0.3, select(coord(events_whip) + 1 == 9, 0.2, select(coord(events_whip) + 1 == 10, 0.15, select(coord(events_whip) + 1 == 11, 0.15, select(coord(events_whip) + 1 == 12, 0.15, select(coord(events_whip) + 1 == 13, 0.15, 0.0))))))))))))), 0.0))))"
 
+[var.events_house]
+doc = "Each party's seats in the House, the one just elected in the month of an election"
+type = "int"
+unit = "seat"
+phase = "politics"
+dims = ["bloc"]
+expr = "select(election_now, projected_seats, seats)"
+
 [var.events_whip_seats]
 label = "Seats"
 doc = "The seats each wing or party holds"
@@ -402,7 +410,7 @@ type = "real"
 unit = "seat"
 phase = "politics"
 dims = ["events_whip"]
-expr = "select(coord(events_whip) + 1 == 1, round(1.0 * seats[bloc: 1] * 0.25), select(coord(events_whip) + 1 == 2, round(1.0 * seats[bloc: 1] * 0.5), select(coord(events_whip) + 1 == 3, 1.0 * seats[bloc: 1] - round(1.0 * seats[bloc: 1] * 0.25) - round(1.0 * seats[bloc: 1] * 0.5), select(coord(events_whip) + 1 == 4, round(1.0 * seats[bloc: 0] * 0.15), select(coord(events_whip) + 1 == 5, round(1.0 * seats[bloc: 0] * 0.7), select(coord(events_whip) + 1 == 6, 1.0 * seats[bloc: 0] - round(1.0 * seats[bloc: 0] * 0.15) - round(1.0 * seats[bloc: 0] * 0.7), select(coord(events_whip) + 1 == 7, 1.0 * seats[bloc: 2], select(coord(events_whip) + 1 == 8, 1.0 * seats[bloc: 3], select(coord(events_whip) + 1 == 9, 1.0 * seats[bloc: 4], select(coord(events_whip) + 1 == 10, 1.0 * seats[bloc: 5], select(coord(events_whip) + 1 == 11, 1.0 * seats[bloc: 6], select(coord(events_whip) + 1 == 12, 1.0 * seats[bloc: 7], select(coord(events_whip) + 1 == 13, 1.0 * seats[bloc: 8], 0.0)))))))))))))"
+expr = "select(coord(events_whip) + 1 == 1, round(1.0 * events_house[bloc: 1] * 0.25), select(coord(events_whip) + 1 == 2, round(1.0 * events_house[bloc: 1] * 0.5), select(coord(events_whip) + 1 == 3, 1.0 * events_house[bloc: 1] - round(1.0 * events_house[bloc: 1] * 0.25) - round(1.0 * events_house[bloc: 1] * 0.5), select(coord(events_whip) + 1 == 4, round(1.0 * events_house[bloc: 0] * 0.15), select(coord(events_whip) + 1 == 5, round(1.0 * events_house[bloc: 0] * 0.7), select(coord(events_whip) + 1 == 6, 1.0 * events_house[bloc: 0] - round(1.0 * events_house[bloc: 0] * 0.15) - round(1.0 * events_house[bloc: 0] * 0.7), select(coord(events_whip) + 1 == 7, 1.0 * events_house[bloc: 2], select(coord(events_whip) + 1 == 8, 1.0 * events_house[bloc: 3], select(coord(events_whip) + 1 == 9, 1.0 * events_house[bloc: 4], select(coord(events_whip) + 1 == 10, 1.0 * events_house[bloc: 5], select(coord(events_whip) + 1 == 11, 1.0 * events_house[bloc: 6], select(coord(events_whip) + 1 == 12, 1.0 * events_house[bloc: 7], select(coord(events_whip) + 1 == 13, 1.0 * events_house[bloc: 8], 0.0)))))))))))))"
 
 [var.events_whip_role]
 doc = "0 your party, 1 a party that supports the government, 2 the main opposition, 3 another party"
@@ -410,14 +418,14 @@ type = "int"
 unit = "1"
 phase = "politics"
 dims = ["events_whip"]
-expr = "select(events_whip_bloc == player_bloc, 0, select(governing[bloc: events_whip_bloc], 1, select(events_whip_bloc == 1 - player_bloc, 2, 3)))"
+expr = "select(events_whip_bloc == player_bloc, 0, select(select(election_now, would_govern[bloc: events_whip_bloc], governing[bloc: events_whip_bloc]), 1, select(events_whip_bloc == 1 - player_bloc, 2, 3)))"
 
 [var.events_total_seats]
 doc = "The seats taken in the Commons"
 type = "real"
 unit = "seat"
 phase = "politics"
-expr = "1.0 * sum(seats, bloc)"
+expr = "1.0 * sum(events_house, bloc)"
 
 [var.events_wing_row]
 doc = "The row of the whips' count that is the wing you lead"

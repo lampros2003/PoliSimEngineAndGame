@@ -183,6 +183,31 @@ class Tracker extends PanelContainer:
 		_vote.add_child(button)
 		return button
 
+	## The names of every pledge the game offers: the box is as wide as the widest needs, whichever are made,
+	## so that the board round it never moves.
+	var offered: Array = []
+	var _room := Vector2.ZERO
+	var _room_for: Array = []
+
+	## The room the box takes with three of the offered pledges in it, before any is made. `causes` rows of
+	## the vote stand under them (-1 for a game without them).
+	func room(names: Array, causes: int) -> Vector2:
+		var now := [names, causes, Palette.text_scale]
+		if now != _room_for and shown.is_empty():
+			_room_for = now
+			offered = names
+			set_block_signals(true)  # filled only to be measured
+			show_pledges(names.slice(0, 3).map(func(n: Variant) -> Dictionary:
+				return {"key": str(n), "label": str(n), "icon": "vote", "progress": 0.0, "line": 0.0, "on_course": true, "verdict": ""}))
+			if causes >= 0:
+				show_vote("Vote", NAN, [], causes)
+			for button in buttons:
+				_fit(button)  # now: the row's own signal comes later in the frame
+			_room = get_combined_minimum_size()
+			show_pledges([])
+			set_block_signals(false)
+		return _room
+
 	## Shows `pledges` (as `shown`), or hides the tracker when there are none.
 	func show_pledges(pledges: Array) -> void:
 		var same := pledges.size() == shown.size() and not buttons.is_empty()
@@ -191,20 +216,27 @@ class Tracker extends PanelContainer:
 		shown = pledges
 		visible = not pledges.is_empty()
 		if not same:
-			for child in _rows.get_children():
-				child.queue_free()
+			# Taken out at once: counted beside the new rows until the frame ended, they made the box taller
+			# and the board was laid out again round it.
+			Palette.clear(_rows)
 			buttons.clear()
 			for p in pledges:
 				buttons.append(_row(p))
 			# The names in one column as wide as the widest, so the gauges stand in line.
 			var widest := Palette.em(88)
-			for p in pledges:
-				widest = maxf(widest, ceilf(Palette.text(500).get_string_size(str(p["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("caption")).x) + 4.0)
+			for words in offered + pledges.map(func(p: Dictionary) -> String: return str(p["label"])):
+				widest = maxf(widest, _wide(str(words)) + 4.0)
 			for b in buttons:
 				(b.get_child(0).get_node("name") as Control).custom_minimum_size.x = widest
 		for i in pledges.size():
 			_fill(buttons[i], pledges[i])
 		reset_size()
+
+	static func _fit(button: Button) -> void:
+		button.custom_minimum_size = (button.get_child(0) as Control).get_combined_minimum_size() + Vector2(8, 4)
+
+	static func _wide(words: String) -> float:
+		return ceilf(Palette.text(500).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("caption")).x)
 
 	func _row(p: Dictionary) -> Button:
 		var button := Button.new()
@@ -219,7 +251,7 @@ class Tracker extends PanelContainer:
 		line.offset_right = -4
 		button.add_child(line)
 		# The row is as big as what it holds, once the fonts are known.
-		line.minimum_size_changed.connect(func() -> void: button.custom_minimum_size = line.get_combined_minimum_size() + Vector2(8, 4))
+		line.minimum_size_changed.connect(func() -> void: _fit(button))
 		line.add_child(Badge.new(p["icon"], 20.0))
 		var name_label := Palette.label(str(p["label"]))
 		name_label.name = "name"
@@ -236,7 +268,8 @@ class Tracker extends PanelContainer:
 		var verdict := Label.new()
 		verdict.name = "verdict"
 		Palette.set_type(verdict, "caption")
-		verdict.custom_minimum_size = Vector2(Palette.em(64), 0)
+		# As wide as its widest word and mark, so a verdict that changes moves nothing.
+		verdict.custom_minimum_size = Vector2(maxf(Palette.em(64), _wide("Off course") + Palette.mark_room(Palette.type_size("caption"))), 0)
 		verdict.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		verdict.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(verdict)
@@ -319,7 +352,7 @@ class Choice extends VBoxContainer:
 		_line_up()
 		_update()
 
-	## Each column of figures as wide as its widest, so a long one ("11,030,000 crimes a year")
+	## Each column of figures as wide as its widest, so a long one ("Below 4.90m people")
 	## does not push the rest of its row out from under the heads.
 	func _line_up() -> void:
 		var more := 0.0

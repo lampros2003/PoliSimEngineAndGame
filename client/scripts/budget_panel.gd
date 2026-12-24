@@ -233,7 +233,7 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 
 
 ## A line's name for a screen reader carries its figures, as the eye reads the row:
-## "Income tax, £310.94bn, up £0.87bn on January 2025". Spoken, so
+## "Income tax, £310.9bn, up £0.87bn on January 2025". Spoken, so
 ## with no word joiner in it (Format.spoken).
 func _name_lines(compare: bool) -> void:
 	for line in _lines:
@@ -269,7 +269,7 @@ func _show_total(key: String, values: Array, known: Array, entry: Dictionary, si
 
 
 ## The Change column in one unit and to the same decimals, the largest change's
-## ("+£7.17bn" over "+£0.53bn" over "+£0.14bn"; each in its own unit, "+£526.5m" read as more
+## ("+£7.17bn" over "+£0.53bn" over "+£0.14bn"; each in its own unit, "+£527m" read as more
 ## than "+£7.17bn"). By format.gd's rule for a column (`column`, `change_in`; this
 ## sheet made its own), and a change too small to show so is the column's muted nought
 ## ("£0.00bn"), not "no change" in words among figures.
@@ -297,7 +297,7 @@ func _show_changes(changes: Array) -> void:
 ## An amount column (`column` 0, this month, or 1, the month before) in one unit, the
 ## one its largest line takes (format.gd `column`, `amount_in`), as the Change columns are:
 ## Valmora's read "Cr 548.3m" under "Cr 12.38bn", each row in its own unit. The totals under the
-## lines are said in the lines' unit too ("£1,234.56bn", where they were "£1.23tn" over "£310.94bn"),
+## lines are said in the lines' unit too ("£1,234.6bn", where they were "£1.23tn" over "£310.9bn"),
 ## so a total reads as the sum of the figures over it.
 func _show_amounts(column: int, latest: Callable, previous: Callable) -> void:
 	var cells := []  # [cell, entry, value as stored]

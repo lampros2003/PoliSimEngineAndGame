@@ -34,9 +34,12 @@ reviews a change. They were written in stage S22 from an audit of every screen s
    for the better, a ring for the worse: rule 17). Never an arrow beside a sign; an arrow
    alone only where no figure is shown.
 7. **Points carry "pts"**, with the places `Format.points_places` gives: one from one point
-   up, two below. **Money is whole pounds below a million**, and bn or tn to two places above;
-   a column of money is in one unit, taken from its largest row, amounts and changes alike. **A count is grouped
-   digits.** A plain number (the model marks it, on a statistic, a setting or a parameter
+   up, two below. **A large number has three figures** (`Format.compact`, for people, things
+   and pounds alike): m, bn or tn from a million up ("3.98m people", "−£49.4bn a year"), grouped
+   digits below ("202,000 people a year"). A figure and its target, side by side, are rounded
+   alike. A setting of the law below a million is exact ("£12,570"), and so are seats and votes.
+   A column of money is in one unit, taken from its largest row, amounts and changes alike, to one
+   place at least in bn and tn. A change too small for its figure's unit is said in the unit below. A plain number (the model marks it, on a statistic, a setting or a parameter
    alike) has no "%" and no "pts", and three figures
    that mean something: two places below ten, one from ten, none from a thousand.
 8. **"Nothing" in a column is a muted nought in the column's own form.** "no change" stands
