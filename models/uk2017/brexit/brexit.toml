@@ -5911,7 +5911,7 @@ start = "events_stage_next == 1"
 
 [situation.events_left_no_deal]
 label = "Left the EU with no deal"
-doc = "The country has left the EU with no deal. Barriers to trade with the EU rise over a year"
+doc = "Trade with the EU meets new barriers. They rise over a year"
 start = "events_stage_next == 2"
 
 [situation.events_stayed]
@@ -6767,7 +6767,7 @@ effect = { government_standing = "{base} + select(events_crossroads_age < 12, -0
 
 [dilemma.events_deadline]
 label = "Brexit: exit day is close"
-doc = "Exit day is next month and the Commons has not voted on the deal. Without a ratified deal or more time, the country leaves the EU with no deal"
+doc = "Exit day is two months away and the Commons has not voted on the deal. Without a ratified deal or more time, the country leaves the EU with no deal"
 start = "events_deadline_starts"
 again_after = 1
 
@@ -6819,7 +6819,7 @@ effect = { business_confidence_target = "{base} - select(events_future_talks_age
 
 [dilemma.events_repair_talks]
 label = "After no deal: talks to repair trade"
-doc = "Three months after leaving with no deal, lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open"
+doc = "The country has left with no deal. Lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open"
 start = "events_repair_talks_starts"
 again_after = 1
 

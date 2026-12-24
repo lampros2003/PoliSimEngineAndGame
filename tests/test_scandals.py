@@ -50,6 +50,20 @@ class Chance(unittest.TestCase):
         self.assertTrue(1.0 <= government / games <= 3.0, government / games)
         self.assertTrue(2.0 <= opposition / games <= 3.5, opposition / games)
 
+    def test_a_run_ahead_gives_no_scandal_away(self):
+        """What the 2017 game shows of the next election is the game run on to it with
+        `look_ahead` set. Over a term, on both sides and many seeds, no scandal strikes in it,
+        while the games themselves have them."""
+        for side in ("conservative", "labour"):
+            scenario = load_scenario(ROOT / "models" / "uk2017" / "scenarios" / f"2017_{side}.toml")
+            struck = {False: 0, True: 0}
+            for seed in range(8):
+                for ahead in struck:
+                    sim = Simulation(scenario.model, seed, scenario.preset, {**scenario.params, "look_ahead": ahead}, scenario.levers)
+                    struck[ahead] += sum(r["scandal_opposition_now"] + r["scandal_government_now"] for r in sim.run(60))
+            self.assertEqual(struck[True], 0, side)
+            self.assertGreater(struck[False], 8, side)
+
     def test_the_governments_chance_rises_with_years_in_office(self):
         rows = from_scenario(load_scenario(SCENARIOS / "2025.toml")).run(60)
         odds = [r["scandal_government_odds"] for r in rows]

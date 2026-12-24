@@ -431,10 +431,14 @@ func set_felt(label: String, name: String, said: String) -> void:
 var _felt: Button
 
 
+var moves_it := false
+
+
 ## What stands before a situation's statistic: it set the situation off only if the
 ## situation holds ("Not in force" stood over "Triggered by Growth −0.4%").
+## A situation that moves its statistic, and is not set off by it, says so (`moves_it`).
 func _set_off_words() -> String:
-	return "Triggered by" if _on else "Depends on"
+	return "Moves" if moves_it else ("Triggered by" if _on else "Depends on")
 
 
 ## For the checks: the labels "See also" lists.
