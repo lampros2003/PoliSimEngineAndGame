@@ -68,7 +68,7 @@ A game opens straight on the board, with its first month played.
 
 **The seed.** A new game from the start screen or the Menu draws a seed of its own
 (`main.new_seed()`), so that each game meets its chance events in other months. The bridge's
-`open_seeded` (`Session::open_seeded` in the engine) opens the scenario with it. The save keeps
+`open_with_params` (`Session::open_seeded` in the engine) opens the scenario with it. The save keeps
 the seed, so a loaded game plays on as it would have. A run without a display and a scripted run
 (the checks, the tour) keep the scenario's seed unless `--seed=N` is given, so no recorded hash
 moves.
@@ -1664,7 +1664,7 @@ forecasts and the effects table run on threads of their own and are not counted,
 "Next month" never waits for them.
 
 Stage S33: `open_with_params(scenario_path, mods, language, seed, params)` opens as
-`open_seeded` does with some params set (a dictionary from name to value; the engine's
+a game with a seed does, with some params set (a dictionary from name to value; the engine's
 `Session::open_with_params` refuses a name that is not a param). The pledges use it.
 `set_params(params)` sets parameters with no dimensions during a game, from the next month on
 (`Session::set_params`, all or none); a new term's pledges use it. The save keeps them.
@@ -1679,7 +1679,7 @@ without opening anything; `active_mods()` and `mod_notes()` describe the game in
 S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`
 (stage S36: and `[play.party]`'s; stage S38: and `[play.events]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
 
-Stage S32: `open_seeded(scenario_path, mods, language, seed)` opens a game with a seed of its own (the
+Stage S32: `open_with_params(scenario_path, mods, language, seed, params)` opens a game with a seed of its own (the
 engine's `Session::open_seeded`), and the save keeps it; `scenarios(base)` leaves out a scenario
 with `listed = false` under `[play]`.
 

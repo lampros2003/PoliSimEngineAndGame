@@ -1281,7 +1281,8 @@ impl PoliSim {
         self.start_game(scenario_path, mods, language, None, &[])
     }
 
-    /// Stage S33: as `open_seeded` (`seed` null for the scenario's), with parameters set beyond
+    /// As `open_game`, with a seed of the game's own (any whole number, its 64 bits the seed; null
+    /// for the scenario's), so that its chance events fall in other months, and parameters set beyond
     /// the scenario's own: the pledges a player makes, `{"pledge_waiting_list": true}`. The
     /// save keeps them.
     #[func]
