@@ -159,9 +159,11 @@ Stage S70, the eighth batch. Read in that stage:
   statistics of December 2018.
 - Home Office, impact assessment of the Graduate Route (2021).
 - DfT, annual report and accounts 2018-19, core expenditure tables.
-Search results only:
-- £649m for infant meals in 2017/18 (DfE, a written answer); 414,000 homes with the cut for a spare room in May 2017 and £15.21
-  a week on average (DWP); 810,000 people paid Carer's Allowance (DWP, a written answer).
+Read later:
+- DfE, universal infant free school meals, allocations by school for 2017 to 2018, £649.0m added up.
+- DWP, written answers 109181 (October 2017), 414,000 homes with the cut for a spare room in May 2017, and 245853 (April
+  2019), £320m a year in 2017/18.
+- DWP, benefit expenditure and caseload tables, Spring Statement 2019: 826,000 people paid Carer's Allowance in 2017/18.
 The policies:
 - The student loan repayment threshold; the pupil premium, GCSEs; Education Maintenance Allowance, 16 and 17 year olds in
   full-time education; infant school meals, infants who have a school lunch.
@@ -3496,7 +3498,7 @@ phase = "labour"
 expr = "students_16_17_2016 + education_maintenance_effect * education_maintenance_stay"
 
 # ---- Infant school meals
-# DfE (read): every pupil in the first three years has had a free meal since 2014, at £2.30 a meal, £437 a year. DfE, a written answer (search result): £649m in 2017/18.
+# DfE (read): every pupil in the first three years has had a free meal since 2014, at £2.30 a meal, £437 a year. DfE, allocations by school (read): £649.0m in all for 2017/18, paid only for infants who would not have a free meal otherwise.
 # ISER (read): 30% to 35% of infants who paid had a school lunch before, and about 85% after. The Conservative manifesto of 2017 would have ended it.
 
 [lever.infant_meals]
@@ -3511,7 +3513,7 @@ leaning = "left"
 doc = "Free lunches in the first three years of school: for every infant since 2014. Keeping them for poorer homes only saves £649m a year and costs other families about £437 a child."
 
 [param.infant_meals_saved]
-doc = "Saved a month with free meals for poorer infants only: £649m a year (DfE, a written answer; search result)"
+doc = "Saved a month with free meals for poorer infants only: £649m a year (DfE, allocations for 2017 to 2018; read)"
 type = "money"
 unit = "GBP/month"
 value = 54083333.33
@@ -3699,7 +3701,7 @@ unit = "1"
 value = 0.69
 
 # ---- The cut for a spare room
-# DWP (search result): 414,000 homes in May 2017, £15.21 a week each on average, £330m a year. DWP, 2015 (read): 14% of the rent for one spare room and 25% for two or more.
+# DWP, written answers 109181 and 245853 (read): 414,000 homes in May 2017, and £335m, £320m a year in 2016/17 and 2017/18, about £15 a week each. DWP, 2015 (read): 14% of the rent for one spare room and 25% for two or more.
 # The records do not hold spare rooms, so each working-age home with Housing Benefit has its share of the money (a judgement).
 
 [lever.spare_room_rule]
@@ -3711,13 +3713,13 @@ default = 0
 range = [0, 1]
 leaning = "left"
 # Levels: 0 cut (2017), 1 no cut.
-doc = "Council and housing association tenants of working age lose 14% of their Housing Benefit for one spare room and 25% for two or more, since 2013. Ending the cut gives 414,000 homes about £15 a week more and costs £330m a year."
+doc = "Council and housing association tenants of working age lose 14% of their Housing Benefit for one spare room and 25% for two or more, since 2013. Ending the cut gives 414,000 homes about £15 a week more and costs £320m a year."
 
 [param.spare_room_share]
-doc = "The cut against Housing Benefit for people of working age in 2017: £330m of £16.7bn a year (DWP; search result)"
+doc = "The cut against Housing Benefit for people of working age in 2017: £320m of £16.7bn a year (DWP, a written answer; read)"
 type = "real"
 unit = "1"
-value = 0.0198
+value = 0.0192
 
 [var.spare_room_factor]
 doc = "Housing Benefit against what it is with the cut"
@@ -3758,7 +3760,7 @@ initial = 0.0
 next = "clamp(sickness_top_up_paid + select(sickness_top_up == 1, 1.0, 0.0 - 1.0) / 48.0, 0.0, 1.0)"
 
 # ---- Carer's Allowance
-# DWP, proposed rates (read): £62.70 a week in 2017-18. DWP, November 2017 (read): 1.2 million entitled, a third of them not paid; a written answer (search result): 810,000 paid. £1 a week costs £42m
+# DWP, proposed rates (read): £62.70 a week in 2017-18. DWP, November 2017 (read): 1.2 million entitled, 820,000 paid. DWP, expenditure and caseload tables, Spring Statement 2019 (read): 826,000 paid in 2017/18, so £1 a week costs £43m
 # a year. The records hold it with disability benefits, so homes with those benefits share the money (a judgement).
 
 [lever.carers_allowance]
@@ -3769,7 +3771,7 @@ unit = "GBP/person"
 default = 62.7
 range = [50, 100]
 leaning = "left"
-doc = "Paid to people who care for someone for 35 hours a week or more: £62.70 a week in 2017. 810,000 people get it. £10 a week more costs £420m a year."
+doc = "Paid to people who care for someone for 35 hours a week or more: £62.70 a week in 2017. 826,000 people get it. £10 a week more costs £430m a year."
 
 [param.carers_allowance_2017]
 doc = "The rate in 2017-18: £62.70 a week (DWP; read)"
@@ -3784,10 +3786,10 @@ unit = "GBP/person"
 value = 1
 
 [param.carers_allowance_share]
-doc = "What £1 a week adds to disability benefits and Carer's Allowance for people of working age: £42m of £20.1bn a year (DWP; search result)"
+doc = "What £1 a week adds to disability benefits and Carer's Allowance for people of working age: £43m of £20.1bn a year (DWP; read)"
 type = "real"
 unit = "1"
-value = 0.0021
+value = 0.00214
 
 [var.disability_policy_level]
 doc = "Disability benefits and Carer's Allowance against 2017's rates: the sickness top-up and the carers' rate"

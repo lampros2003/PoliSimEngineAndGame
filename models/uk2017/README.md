@@ -381,10 +381,10 @@ Read:
   statistics of December 2018.
 - Home Office: impact assessment of the Graduate Route (2021). DfT: core expenditure tables, 2018-19.
 
-Search results only:
-
-- Infant meals cost £649m in 2017/18 (DfE, a written answer). 414,000 homes with the cut for a spare room in May
-  2017, at £15.21 a week (DWP). 810,000 people paid Carer's Allowance (DWP, a written answer).
+- DfE: universal infant free school meals, allocations by school for 2017 to 2018 (£649.0m in all).
+- DWP: written answers 109181 of October 2017 (414,000 homes with the cut for a spare room in May 2017) and 245853
+  of April 2019 (£335m in 2016/17, £320m in 2017/18); benefit expenditure and caseload tables, Spring Statement
+  2019 (826,000 people paid Carer's Allowance in 2017/18, of 1.245 million entitled).
 
 Judgements, marked in the model: how fast each effect comes; costs in proportion away from the published setting; the
 yield of an entrepreneurs' relief limit between £1m and £10m; what £1,000 more on the Employment Allowance costs, from
