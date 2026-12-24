@@ -112,7 +112,8 @@ reviews a change. They were written in stage S22 from an audit of every screen s
     hangs into the gap before it.
 19. **A scenario without a table of its own gets the same forms, not cruder ones**: an
     automatic board, a mod's policy and the second country are held to these rules too.
-20. **Space is from the scale** 4, 8, 12, 16, 24, 32 (held: a lint reads the scripts), and no
+20. **Space is from the scale** 4, 8, 12, 16, 24, 32 (`SPACE` in `palette.gd`, whose makers of boxes,
+    grids, labels and buttons every script uses; held: `tools/check_client.py` reads the scripts), and no
     text is under 12 px (held: `folds_check.gd`). **A size of type is asked for by what the
     text is** (`Palette.type_size(kind)`, `Palette.set_type`), never in pixels, so the
     player's size of text applies to it; a width that holds words is in ems (`Palette.em`)

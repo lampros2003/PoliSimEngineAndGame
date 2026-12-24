@@ -12,46 +12,23 @@ python3 -m unittest tests.test_economy     # one file
 
 Each model is loaded once per test module and every simulation is a run inside its process.
 
-Stage S14.5 added `test_economy.py` (22 tests): the tax rise and the State Pension spread,
-interest rates, slumps that last, the borrowing chance, homelessness and productivity. The
-eight strategies of `docs/S13-BALANCE.md` are played by `python tools/uk/strategies.py`.
+Each file says at its top what it holds. By subject:
 
-Stage S15.2 added `test_beliefs.py` (24 tests): the new groups' shares, the stances and the
-belief groups' reactions, each new policy and statistic, the situations' statistics and the
-board's size. `python tools/uk/audit.py` writes the statistics audit (`models/uk/STATISTICS.md`).
+| Files | What they hold |
+|---|---|
+| `test_language`, `test_format1`, `test_raking`, `test_lags`, `test_bills`, `test_dilemmas`, `test_situations`, `test_mods`, `test_patterns` | The formula language, the model formats and the toy model |
+| `test_uk`, `test_households`, `test_elections`, `test_politics`, `test_groups`, `test_group_laws`, `test_policies`, `test_economy`, `test_finances`, `test_beliefs`, `test_drift` | The UK in 2025: accounts, people, voters, policies and the economy |
+| `test_pledges`, `test_cabinet`, `test_party_base`, `test_scandals`, `test_events`, `test_deck_balance` | A term's pledges, cabinet, party, scandals and questions |
+| `test_uk2017`, `test_uk2017_politics`, `test_uk2017_economy`, `test_uk2017_policies`, `test_uk2017_issues`, `test_uk2017_taboo`, `test_uk2017_capital`, `test_wings` | The 2017 game: its first month, its Parliament, its policies and what they cost |
+| `test_uk2017_record`, `test_uk2017_trends` | The 2017 game with nothing done, against what was published for 2017 to 2019 |
+| `test_uk2017_balance`, `test_uk2017_newcomer` | Who wins the 2017 game: careful, careless and first-time play, over many seeds |
+| `test_brexit`, `test_brexit_economy`, `test_world` | Brexit's questions and endings, and the shocks after 2019 |
+| `test_words`, `test_plain`, `test_uk2017_figures`, `test_uk2017_terms`, `test_sounds` | What the player reads and hears: words, units, figures and sound files |
+| `test_generated` | Every generated file under `models/uk` is what its generator writes. Change the source under `tools/uk`, never the file. Linux only: the last digits of exp and log differ between platforms |
+| `test_break_files` | Broken saves, models, scenarios and mods are refused in words, with no panic and no hang. `python3 tools/break_files.py` runs every case; `--keep DIR` keeps the files of any that end badly |
 
-Stage S26 added `test_generated.py` (5 tests and one skipped, about 25 s): a generated file
-under `models/uk` is changed in its source under `tools/uk` (a template in
-`tools/uk/template/`, or the script that writes it), never in place. The test runs every
-generator that needs no download (`calibrate.py`, `make_rules.py`, `pipeline.py check`,
-`audit.py`, `hindcast.py --check`) into a temporary folder, each with `--out DIR`, and fails,
-naming the file and showing the first lines where they part, when what it writes is not the
-committed file byte for byte (the voters' fitted intercepts within the fit's 1e-12). The
-scripts that read downloads and `screen.py` (four minutes) are listed in its skipped test. It
-runs on Linux only: the generators use the platform's exp and log, whose last digits differ
-between platforms, which is also why CI checks the hindcast on Linux alone.
-
-Stage S30 added the drift's tests, `test_drift.py` since stage S34 took the core vote out (9
-tests, about 20 s): the first month is as before to the last digit; every month's vote is the
-fitted logit; over three terms of a steady lean each way each drifting group moves its way and
-stays within its range, drifts back when the policy is undone, and counts for more when it has
-grown.
-
-Stage S43.2 added `test_uk2017_politics.py` (8 tests, under a second): `polisim serve` on each
-side of the 2017 Parliament, with the cabinet and the party. Both open in the 2015 House; on the
-Conservative side the election in the second month gives the 2017 seats exactly and the votes
-within half a point of the 2017 shares, and the Conservatives govern with the DUP; on the Labour
-side Labour is the largest party, short of 322, and governs with the Liberal Democrats and the SNP.
-
-Stage S29 added `test_break_files.py` (1 test, about 7 s): `tools/break_files.py --quick`
-makes about 680 broken files from a fixed seed (29), each from a recipe (kind of damage,
-file, place): saves cut short, with a bit turned, a count made huge or a newer version;
-model files, scenarios, mods, language files and data with keys removed or misspelt, values
-of the wrong kind, names that point at nothing and paths out of their folder. It runs
-`polisim run` or `polisim game` on each, under 2 GB of memory and 30 seconds, and fails,
-naming the recipe, on a panic, a hang, exit 0 on a file that must be refused, or a damaged
-save that loads without a word and plays on differently. `python3 tools/break_files.py`
-runs every case (about 1,500); `--keep DIR` keeps the files of any that end badly.
+`tests/support.py` has what the files share. `python3 tools/uk/strategies.py` plays the strategies of
+`docs/S13-BALANCE.md`, and `python3 tools/uk/audit.py` writes `models/uk/STATISTICS.md`.
 
 ## Where the reference implementation's tests went
 

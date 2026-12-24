@@ -210,7 +210,7 @@ var node_flags := {}:
 	set(value):
 		var was := _flag_counts(node_flags)
 		node_flags = value
-		if _flag_counts(node_flags) != was and not nodes.is_empty() and size.x >= 10.0 and size.y >= 10.0 and not demo:
+		if _flag_counts(node_flags) != was and not _unplaceable():
 			_relabel()
 			queue_layers()
 		else:
@@ -223,7 +223,7 @@ var keep_clear: Array = []:
 		if value == keep_clear:
 			return
 		keep_clear = value
-		if not nodes.is_empty() and size.x >= 10.0 and size.y >= 10.0 and not demo:
+		if not _unplaceable():
 			if _two_rows and _rim_ring != null:
 				_set_rim()
 				if _covered_names() > 0:
@@ -276,6 +276,21 @@ var _laid_places := {}  # ... the places it found (_places_now) ...
 var _laid_quiet := {}  # ... the areas whose names fell quiet ...
 var _laid_faults := 0  # ... and its faults (layout)
 var _laid_hidden := {}  # ... and the statistics whose names gave way
+## The last board laid out, kept when the board is built again: a game opened again with its
+## pledges made and a game loaded have the same board, which takes a second or two to find.
+## `_kept_for` is all it was laid out for (_kept_sig) and `_kept` what it gave each node.
+var _kept_for := ""
+var _kept := {}
+var layouts := 0  # how many times a board has been laid out afresh (for the checks)
+var _web_hash := 0
+## While true the board is neither laid out nor shown: its figures are still to come, and it is
+## laid out once, with them.
+var held := false:
+	set(value):
+		held = value
+		for layer in [_base, _link_layer, _node_layer, _fx_layer]:
+			if layer != null:
+				layer.visible = not held
 ## The statistics whose names give way at rest on a crowded board (key -> true), set
 ## once from the layout (_give_way), so the same board shows the same names every month.
 var _hidden := {}
@@ -378,6 +393,7 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 					_consumers[used].append(name)
 	nodes.clear()
 	_laid_sig = ""  # new nodes, laid out afresh
+	pledged = {}  # made or shown again after the first figures, so a loaded game's board is the saved one's
 	available.clear()
 	_over.clear()
 	_start_set.clear()
@@ -399,6 +415,7 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 	groups = web.get("groups", [])
 	budget_row = str(web.get("balance", "budget_balance"))
 	play_web = web
+	_web_hash = web.hash()
 	approval_good = float(web.get("approval_good", 0.38))
 	approval_bad = float(web.get("approval_bad", 0.28))
 	rings_plain = plain_rings(web)
@@ -946,6 +963,11 @@ class Ring:
 		return pow(absf(q.x) / (rx + d), power) + pow(absf(q.y) / (ry + d), power) < 1.0
 
 
+## Whether there is nothing to lay out yet, or no room to do it in.
+func _unplaceable() -> bool:
+	return demo or held or nodes.is_empty() or size.x < 10.0 or size.y < 10.0
+
+
 ## Places every node for the board's current size: the board fills the room it is given.
 ## The board is laid out the same way whatever came before, so a loaded game shows
 ## it as it was saved. Every policy the scenario offers is laid out, in force or
@@ -953,7 +975,7 @@ class Ring:
 ## with room for the first month's figures and without the flags; the names are then placed
 ## again for the figures and flags now shown (_relabel).
 func layout() -> void:
-	if demo or nodes.is_empty() or size.x < 10.0 or size.y < 10.0:
+	if _unplaceable():
 		return
 	if _glide_tween != null and _glide_tween.is_valid():
 		_glide_tween.kill()
@@ -999,9 +1021,13 @@ func layout() -> void:
 		_hidden = _laid_hidden.duplicate()
 		_gone = _laid_gone.duplicate()
 		_label_faults = _laid_faults
+	elif _kept_for == _kept_sig(sig):
+		_take_kept()
+		_laid_sig = sig
 	else:
 		_hidden = {}
 		_gone = {}
+		layouts += 1
 		_widths.clear()
 		_shaped.clear()
 		_wraps.clear()
@@ -1019,6 +1045,7 @@ func layout() -> void:
 		_laid_hidden = _hidden.duplicate()
 		_laid_gone = _gone.duplicate()
 		_laid_faults = _label_faults
+		_keep(sig)
 	if not spare.is_empty() or not _over.is_empty():
 		# Their names go with them; every other name stays where the layout set it.
 		for key in spare + _over.keys():
@@ -1227,6 +1254,35 @@ func _layout_sig() -> String:
 		parts.append("%s|%s|%s|%s|%s|%s" % [key, n.get("label", ""), n.get("tier", ""), n.get("start_figure", ""),
 			n.get("share_value", ""), n.get("long_label", "")])
 	return "\n".join(parts)
+
+
+## All a layout depends on: _layout_sig, and what may differ when the board is built again.
+func _kept_sig(sig: String) -> String:
+	var parts := [_start_set, taboo, pledged].map(func(set_of: Dictionary) -> Array:
+		var keys := set_of.keys()
+		keys.sort()
+		return keys)
+	return "%s\n%s\n%s\n%d" % [sig, parts, keep_clear, _web_hash]
+
+
+func _keep(sig: String) -> void:
+	_kept_for = _kept_sig(sig)
+	_kept = {}
+	for key in nodes:
+		_kept[key] = (nodes[key] as Dictionary).duplicate()
+
+
+## The board built again as the kept layout left it. What each node says now stays its own.
+func _take_kept() -> void:
+	for key in nodes:
+		var was: Dictionary = _kept[key]
+		nodes[key]["r"] = was["r"]
+		nodes[key].merge(was)
+	_restore(_laid_places)
+	_quiet = _laid_quiet.duplicate()
+	_hidden = _laid_hidden.duplicate()
+	_gone = _laid_gone.duplicate()
+	_label_faults = _laid_faults
 
 
 ## Lays the board out afresh: the nodes now on it, with no regard to where they stood.
@@ -2288,7 +2344,10 @@ func _place_full(start: float, room: float) -> void:
 ## A policy under a box over the board (keep_clear) steps to the nearest place beside it
 ## that is clear of the other discs. No other disc moves.
 func _step_aside() -> void:
+	if keep_clear.is_empty():
+		return
 	var discs := keys_of_unordered("policy") + keys_of_unordered("indicator")
+	var inside := Rect2(Vector2.ZERO, size)
 	for key in keys_of_unordered("policy"):
 		var n: Dictionary = nodes[key]
 		var reach := node_reach(n) + 3.0
@@ -2296,17 +2355,18 @@ func _step_aside() -> void:
 			var out := box.grow(reach)
 			if not out.has_point(n["pos"]):
 				continue
-			var best: Vector2 = n["pos"]
-			var least := INF
+			# Along its foot, then up its right side: the nearest spot first.
+			var spots: Array = []
 			for i in 200:
-				# Along its foot, then up its right side.
 				var spot := Vector2(lerpf(out.position.x, out.end.x, i / 100.0), out.end.y) if i < 100 else Vector2(out.end.x, lerpf(out.end.y, out.position.y, (i - 100) / 100.0))
-				var far := spot.distance_to(n["pos"])
-				if far < least and Rect2(Vector2.ZERO, size).grow(-reach).has_point(spot) \
-						and discs.all(func(k: String) -> bool: return k == key or spot.distance_to(nodes[k]["pos"]) > reach + node_reach(nodes[k])):
-					least = far
-					best = spot
-			n["pos"] = best
+				if inside.grow(-reach).has_point(spot):
+					spots.append([spot.distance_to(n["pos"]), i, spot])
+			spots.sort()
+			for found in spots:
+				var spot: Vector2 = found[2]
+				if discs.all(func(k: String) -> bool: return k == key or spot.distance_to(nodes[k]["pos"]) > reach + node_reach(nodes[k])):
+					n["pos"] = spot
+					break
 
 
 ## The names of a full rim: every statistic's, and every policy's but those that gave way.
@@ -3280,7 +3340,7 @@ var _named_for := {}
 
 
 func _renamed() -> void:
-	if nodes.is_empty() or size.x < 10.0 or size.y < 10.0 or demo or _plain_names.is_empty():
+	if _unplaceable() or _plain_names.is_empty():
 		return
 	if _pressing_now() == _named_for:
 		return
@@ -5281,7 +5341,7 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 					for key in a.get("all", []):
 						rebase = rebase or base.has(key) != _laid.has(key)
 			_start_set = base
-	if regroup or refigured or reworth or (rebase and unlaid):
+	if regroup or refigured or reworth or (rebase and unlaid) or _laid_sig == "":
 		layout()
 	elif relayout or rebase:
 		_relayout_smoothly()  # the nodes that move glide to their places

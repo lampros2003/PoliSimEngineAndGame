@@ -5,22 +5,26 @@ an economy and a population simulated in real units. This repository holds the s
 engine, the specification it implements, the tests and recorded results that pin its
 behaviour, and the research behind the design.
 
-You govern the United Kingdom from January 2025: a monthly stock-flow model of the
-economy and public finances calibrated to 2024, 20,000 synthetic households under the
-2024-25 tax and benefit rules, 600 types of voter choosing between nine blocs, 650
-constituencies, a House of Commons that votes on your policy changes, and a general
-election in July 2029. The Godot client has one screen, the board, fixed to the window, in a light grey, white and navy look:
-your policies round the rim, the indicators they move inside them (green a good thing, red a
-bad one, blue neither), 26 groups of voters in seven families (among them six groups of
-belief that answer to where the government stands) as one ring of arcs round the centre,
-each with a gauge of how many of them back you, and the government's approval, the election
-and your political capital at the centre. Clicking a node opens a popup: what a policy would
-do in a year and how the Commons would vote on it, why an indicator moved, a group's
-households. The Budget, Parliament (with the government's four stances as scales) and Add
-policy (the policies not in force, with the groups For and Against) open as sheets,
-and a search on the top bar finds any policy, statistic, group or situation. Mods add to the model; saved games survive changes
-to it. `docs/GUIDE.md` is the player's guide; `docs/MODDING.md` shows how to make
-a mod.
+The start screen offers two games of the United Kingdom:
+
+- **From May 2017**, the month before the election, as the Conservatives or as Labour, with one of
+  three wings of the party. The term holds Brexit, a cabinet, the party's base and five National
+  Taboos. 101 policies with 149 settings; 76 policies are in force at the start.
+  `models/uk2017/README.md` describes it.
+- **From January 2025**, with the House elected in 2024 and an election in July 2029. 55 policies with
+  84 settings; 40 policies are in force at the start. This game is frozen: its recorded runs do not change.
+
+Both run on the same engine: a monthly stock-flow model of the economy and the public finances,
+20,000 synthetic households under the year's tax and benefit rules, voters by type and place, 650
+constituencies and a House of Commons that votes on your policy changes. A term is five years, and a
+won election starts another of 60 months.
+
+The Godot client has one screen, the board: policies round the rim, the statistics they move inside
+them, groups of voters as a ring round the centre, and approval, the election and political capital
+at the centre. Clicking a node opens its card. The Budget, Parliament and Add policy open as sheets,
+and search finds any policy, setting, statistic, group or situation. Mods add to the model, and saved
+games survive changes to it. `docs/GUIDE.md` is the player's guide; `docs/MODDING.md` shows how to
+make a mod; `docs/DESIGN.md` has the interface's rules.
 
 ## Layout
 
@@ -33,6 +37,7 @@ a mod.
 | `client/` | The Godot 4.7 game client (GDScript): the board, its popups and sheets, the map of the country, pictograms, plates, type and sounds, and its scripted tests |
 | `tests/` | The behaviour tests (Python, standard library only), run on the engine through `polisim serve`; `tests/README.md` says where each test of the retired Python reference implementation went |
 | `models/uk/` | The United Kingdom: national accounts, population, industries, households, voters, trade, generated from published data by `tools/uk/` (`models/uk/README.md`), and the policies, statistics and interest groups added since (`models/uk/POLICIES.md`, `models/uk/STATISTICS.md`, `models/uk/politics/README.md`); `scenarios/2025.toml` also describes the board in `[play.web]` |
+| `models/uk2017/` | The same model moved back to 2017, written by the same generators; its scenarios, one for each side and wing, are the 2017 game (`models/uk2017/README.md`) |
 | `mods/` | Mods the game ships with: `dog_licence`, the example in `docs/MODDING.md`, for the UK; `dock_strike` and `year_on_year` for Valmora. The wealth tax that was the example until stage S17 is kept for the engine's tests in `tests/mods/` |
 | `models/toy/` | A three-sector economy with 1,000 household records, written in the model-file format |
 | `models/valmora/` | The same economy scaled to an invented country, where the client was first built |
@@ -41,7 +46,10 @@ a mod.
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
 | `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), and `run_tests.py` (runs the Python tests in parallel) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
-| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S47-PLAN.md` | The working plan and each stage's plan: what is built, how it is checked, and what the owner needs to do |
+| `docs/CHANGELOG.md` | One line for each stage since S53, newest first |
+| `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S52-PLAN.md` | The stages before S53 and their plans, and the owner's standing rules |
+| `docs/DECISIONS.md` | What waits for the owner, and what he has decided |
+| `docs/AGENT_NOTES.md` | The rules for agents that work here |
 | `docs/data/` | Licence status of the data sources for the first real country |
 | `reports/`, `research_notes/` | The architecture research report and the notes it was written from |
 
@@ -104,7 +112,8 @@ release runner, `target/release/polisim`, so build it first with
 python tools/run_tests.py
 ```
 
-`python -m unittest discover -s tests` runs the same tests in one process.
+`python -m unittest discover -s tests` runs the same tests in one process. There are 602 tests in
+48 files.
 
 The recorded state hashes and the UK hindcast, checked against the committed files (also on
 the release runner):
@@ -122,7 +131,8 @@ console Godot executable; `docs/spec/05-game-client.md` lists what each checks, 
 the speed budget in `client/tests/perf_check.gd`). Each check stops at its first script
 error and at a time limit, and has a data folder of its own. `--jobs N` runs checks side by
 side, `--only NAME` runs the checks whose names contain NAME, `--list` shows them and
-`--timeout-scale` lengthens every time limit on a slow machine:
+`--timeout-scale` lengthens every time limit on a slow machine. There are 65 checks, run from 45
+scripts, and two lints that read the scripts' source:
 
 ```bash
 python tools/check_client.py --godot godot --jobs 4
@@ -160,9 +170,8 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S64 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
-has one line for each stage since S53; `docs/PLAN.md` has the stages before it, whose milestones are in
-their own `docs/S*-PLAN.md`. The later world shocks of the 2017 game (S43.9) are a skeleton that is
+Stages S0 to S72 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
+and `docs/PLAN.md` list them. The later world shocks of the 2017 game (S43.9) are a skeleton that is
 switched off. The tables below are the first stages' exit criteria.
 
 **Stage S0 (specification, oracle, data gate)**
@@ -199,7 +208,8 @@ The oracle took about 17 ms per step at 1,000 households. Each engine step inclu
 posting, the identity checks and a SHA-256 hash of the state. These timings are from stage
 S1, before any optimisation. Stage S10 (`docs/S10-PLAN.md`) added threads, register reuse
 and shared work computed once, with every result unchanged. The full UK model (20,000
-households, 600 voter types, 650 seats) now takes 17 to 20 ms a month on four threads.
+households, 600 voter types, 650 seats) took 17 to 20 ms a month on four threads after it. The 2017
+game, with more policies and Brexit, takes 30 to 55 ms a month (stage S72).
 
 **Stage S2 (the playable shell)**
 
