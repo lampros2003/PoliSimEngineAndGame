@@ -1241,60 +1241,77 @@ fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary
     // Stage S21: a situation that is a threshold on one value says on which side it starts.
     let sides: BTreeMap<String, bool> =
         model.map(triggers).unwrap_or_default().into_iter().map(|t| (t.situation, t.above)).collect();
+    // There are some 4,000 entries and most of their keys are empty: each starts as a copy of one
+    // with nothing in it, which costs far less than setting every key of each.
+    let mut blank = VarDictionary::new();
+    for key in ["name", "kind", "type", "unit", "shown_unit", "entity", "label", "doc", "phase", "row", "from", "to"]
+        .into_iter()
+        .chain(["instrument", "group", "icon", "leaning", "situation", "trigger", "dilemma", "lag", "measure"])
+    {
+        blank.set(key, "");
+    }
+    for key in ["money", "has_range", "financial", "player", "plain"] {
+        blank.set(key, false);
+    }
+    for key in ["dims", "inputs", "lagged_inputs"] {
+        blank.set(key, &PackedStringArray::new());
+    }
     let mut entries = VarArray::new();
     for e in &catalogue.entries {
-        let mut d = VarDictionary::new();
-        d.set("name", e.name.as_str());
-        d.set("kind", kind_name(e.kind));
-        d.set(
-            "type",
-            match e.ty {
-                Ty::Int => "int",
-                Ty::Real => "real",
-                Ty::Bool => "bool",
-            },
-        );
-        d.set("unit", e.unit.as_str());
-        d.set("shown_unit", e.shown_unit.as_str());
-        d.set("money", e.money);
-        d.set("entity", e.entity.clone().unwrap_or_default().as_str());
-        d.set("label", e.label.as_str());
-        d.set("doc", e.doc.as_str());
-        match e.range {
-            Some((lo, hi)) => {
-                d.set("min", lo);
-                d.set("max", hi);
-                d.set("has_range", true);
+        let mut d = blank.duplicate_shallow();
+        let ty = match e.ty {
+            Ty::Int => "int",
+            Ty::Real => "real",
+            Ty::Bool => "bool",
+        };
+        let trigger = match sides.get(&e.name) {
+            Some(true) => "above",
+            Some(false) => "below",
+            None => "",
+        };
+        for (key, value) in [
+            ("name", e.name.as_str()),
+            ("kind", kind_name(e.kind)),
+            ("type", ty),
+            ("unit", &e.unit),
+            ("shown_unit", &e.shown_unit),
+            ("entity", e.entity.as_deref().unwrap_or_default()),
+            ("label", &e.label),
+            ("doc", &e.doc),
+            ("phase", e.phase.as_deref().unwrap_or_default()),
+            ("row", e.row.as_deref().unwrap_or_default()),
+            ("from", e.from.as_deref().unwrap_or_default()),
+            ("to", e.to.as_deref().unwrap_or_default()),
+            ("instrument", e.instrument.as_deref().unwrap_or_default()),
+            ("group", &e.group),
+            ("icon", &e.icon),
+            ("leaning", &e.leaning),
+            ("situation", &e.situation),
+            ("trigger", trigger),
+            ("dilemma", &e.dilemma),
+            ("lag", &e.lag),
+            ("measure", &e.measure),
+        ] {
+            if !value.is_empty() {
+                d.set(key, value);
             }
-            None => d.set("has_range", false),
         }
-        d.set("phase", e.phase.clone().unwrap_or_default().as_str());
-        d.set("row", e.row.clone().unwrap_or_default().as_str());
-        d.set("from", e.from.clone().unwrap_or_default().as_str());
-        d.set("to", e.to.clone().unwrap_or_default().as_str());
-        d.set("instrument", e.instrument.clone().unwrap_or_default().as_str());
-        d.set("financial", e.financial);
-        d.set("player", e.player);
-        d.set("group", e.group.as_str());
-        d.set("icon", e.icon.as_str());
-        d.set("leaning", e.leaning.as_str());
-        d.set("situation", e.situation.as_str());
-        d.set(
-            "trigger",
-            match sides.get(&e.name) {
-                Some(true) => "above",
-                Some(false) => "below",
-                None => "",
-            },
-        );
-        d.set("dilemma", e.dilemma.as_str());
-        d.set("lag", e.lag.as_str());
-        // Stage S23: the model says which values in no unit are plain numbers, not shares.
-        d.set("plain", e.plain);
-        d.set("measure", e.measure.as_str());
-        d.set("dims", &strings(&e.dims));
-        d.set("inputs", &strings(&e.inputs));
-        d.set("lagged_inputs", &strings(&e.lagged_inputs));
+        // Stage S23: the model says which values in no unit are plain numbers, not shares (`plain`).
+        for (key, on) in [("money", e.money), ("financial", e.financial), ("player", e.player), ("plain", e.plain)] {
+            if on {
+                d.set(key, true);
+            }
+        }
+        if let Some((lo, hi)) = e.range {
+            d.set("min", lo);
+            d.set("max", hi);
+            d.set("has_range", true);
+        }
+        for (key, items) in [("dims", &e.dims), ("inputs", &e.inputs), ("lagged_inputs", &e.lagged_inputs)] {
+            if !items.is_empty() {
+                d.set(key, &strings(items));
+            }
+        }
         entries.push(&d.to_variant());
     }
     let mut sectors = VarArray::new();

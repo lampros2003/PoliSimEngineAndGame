@@ -128,12 +128,21 @@ func set_report(heading: String, sections: Array, span := false, cut := "") -> v
 	title = heading
 	_sections = sections
 	_cut = cut
+	lines_shown.clear()
+	for section in sections:
+		for item in section[1]:
+			lines_shown.append(str(item["text"]))
 	_kicker.text = (("The months' report" if span else "The month's report") + ((" · " + cut) if cut != "" else "")).to_upper()
-	_build()
+	_built = false
+	if visible:
+		_build()
 
 
 ## For the checks: how far short a run of months stopped ("5 of 12 months"), or "".
 var _cut := ""
+## Whether the lines are those of the last report set: most months' reports are never opened, and
+## their lines are made only when one is.
+var _built := false
 
 
 func cut_short() -> String:
@@ -149,6 +158,8 @@ func reopen() -> void:
 	if title == "":
 		return
 	visible = true
+	if not _built:
+		_build()
 	reset_size()
 	_place()
 	if _tween != null and _tween.is_valid():
@@ -219,10 +230,10 @@ func more_below() -> bool:
 
 
 func _build() -> void:
+	_built = true
 	# Out of the box at once, not only queued to be freed: the card was sized with the
 	# last report's lines still in it, and stood taller than its own lines after a second report.
 	Palette.clear(_box)
-	lines_shown.clear()
 	_box.custom_minimum_size.x = Palette.em(WIDTH) - 48.0  # at the size of text now
 	_head.text = title
 	accessibility_name = "%s, %s%s" % ["The months' report" if _kicker.text.begins_with("THE MONTHS'") else "The month's report", title, (", " + _cut) if _cut != "" else ""]  # where a reader is
@@ -239,7 +250,6 @@ func _build() -> void:
 		_box.add_child(caps)
 		for item in items:
 			_box.add_child(_line(item))
-			lines_shown.append(str(item["text"]))
 		if section.size() > 2 and str(section[2]) != "":
 			var note := Palette.label(str(section[2]), "Muted")
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

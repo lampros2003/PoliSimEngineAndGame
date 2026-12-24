@@ -185,8 +185,7 @@ var pledged := {}:
 	set(value):
 		if not _set_later("pledged", value) and value != pledged:
 			pledged = value
-			if _node_layer != null:
-				_node_layer.queue_redraw()
+			_redraw_nodes()
 			_renamed()  # a pledge's policy is named at rest
 ## The National Taboos on the board: node key -> {broken (its line crossed, or its
 ## blow still fading), line (where the line falls on the policy's gauge, 0 to 1, or -1)}. Each
@@ -196,8 +195,7 @@ var taboo := {}:
 		if not _set_later("taboo", value) and value != taboo:
 			var others: bool = value.keys() != taboo.keys()
 			taboo = value
-			if _node_layer != null:
-				_node_layer.queue_redraw()
+			_redraw_nodes()
 			if others and not _gone.is_empty():
 				_laid_sig = ""  # its policies come first in the order of names (keeps_before)
 				if not _unplaceable():
@@ -344,8 +342,15 @@ var _open_tween: Tween
 var area_hover := ""
 var _base: Control
 var _link_layer: Control
-var _node_layer: Control
+## The nodes and names, in four layers so that a month draws only what it moves: the policies, most
+## of the board, and their names stand still unless a bill or the pointer moves them.
+var _policy_layer: Control
+var _node_layer: Control  # the statistics, the groups and the centre
+var _name_layer: Control  # the policies' names
+var _figure_layer: Control  # the other names with their figures, the tag pointed at and an open area
 var _fx_layer: Control
+var _layers: Array[Control] = []  # all of them, the lowest first
+var _pen: Control  # the layer being drawn, for what draws a part of a node
 
 
 ## The names, and the discs in the way, moved clear of the boxes over the board (keep_clear).
@@ -364,9 +369,8 @@ func _clear_boxes() -> void:
 
 
 func _show_layers() -> void:
-	for layer in [_base, _link_layer, _node_layer, _fx_layer]:
-		if layer != null:
-			layer.visible = not held and not laying
+	for layer in _layers:
+		layer.visible = not held and not laying
 
 
 func _ready() -> void:
@@ -376,27 +380,32 @@ func _ready() -> void:
 	# The board draws its own focus ring, round the node the arrows are on (_draw_nodes).
 	set_meta("focus_drawn", true)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	for layer in ["base", "links", "nodes", "effects"]:
-		var c := Control.new()
-		c.name = layer
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		add_child(c)
-	_base = get_node("base")
-	_link_layer = get_node("links")
-	_node_layer = get_node("nodes")
-	_fx_layer = get_node("effects")
-	_base.draw.connect(_draw_base)
-	_link_layer.draw.connect(_draw_links)
-	_node_layer.draw.connect(_draw_nodes)
-	_fx_layer.draw.connect(_draw_effects)
+	_base = _layer("base", _draw_base)
+	_link_layer = _layer("links", _draw_links)
+	_policy_layer = _layer("policies", _draw_policies)
+	_node_layer = _layer("nodes", _draw_nodes)
+	_name_layer = _layer("names", _draw_names)
+	_figure_layer = _layer("figures", _draw_figures)
+	_fx_layer = _layer("effects", _draw_effects)
 	# Only the window changes the board's size; it is laid out again at once.
 	resized.connect(layout)
 	_leave = Timer.new()
 	_leave.one_shot = true
 	_leave.timeout.connect(func() -> void: set_hover(""))
 	add_child(_leave)
+
+
+## A layer of the board over those made before it, drawn by `drawn`.
+func _layer(called: String, drawn: Callable) -> Control:
+	var c := Control.new()
+	c.name = called
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(c)
+	c.draw.connect(drawn)
+	_layers.append(c)
+	return c
 
 
 # ---------------------------------------------------------------------------- building
@@ -678,7 +687,7 @@ func _sync(lever_of: Callable, pending: Dictionary, value_of := Callable()) -> b
 			var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tween.tween_method(func(k: float) -> void:
 				_appear[key] = k
-				_node_layer.queue_redraw(), 0.001, 1.0, 0.6)
+				_redraw_nodes(), 0.001, 1.0, 0.6)
 			tween.tween_callback(func() -> void: _appear.erase(key))
 	return changed
 
@@ -1021,7 +1030,7 @@ func lay_in_steps() -> void:
 	_renamed()
 	queue_layers()
 	if DisplayServer.get_name() != "headless":
-		for layer: Control in [_base, _link_layer, _node_layer, _fx_layer]:
+		for layer in _layers:
 			layer.modulate.a = 0.0
 			layer.create_tween().tween_property(layer, "modulate:a", 1.0, 0.2)
 
@@ -3969,7 +3978,7 @@ func _move_open(was: Dictionary, opening: bool) -> void:
 		_open_tween.tween_method(func(k: float) -> void:
 			_open_k = k
 			_card_alpha = k if opening else 1.0 - k
-			_node_layer.queue_redraw()
+			_redraw_nodes()
 			_link_layer.queue_redraw(), 0.0, 1.0, OPEN_TIME)
 		_open_tween.tween_callback(func() -> void:
 			for key in was:
@@ -4275,19 +4284,36 @@ func _draw_card() -> void:
 	box.bg_color = Color(box.bg_color, _card_alpha)
 	box.border_color = Color(box.border_color, _card_alpha)
 	box.shadow_color = Color(box.shadow_color, box.shadow_color.a * _card_alpha)
-	box.draw(_node_layer.get_canvas_item(), _open_card)
+	box.draw(_pen.get_canvas_item(), _open_card)
 	if open_area == "":
 		return
 	var head := Palette.display(600, 2)
-	_draw_text(_node_layer, head, _open_head, str(open_area).to_upper(), _open_head_px, Color(Palette.INK, _card_alpha))
+	_draw_text(_pen, head, _open_head, str(open_area).to_upper(), _open_head_px, Color(Palette.INK, _card_alpha))
 	if _open_set.has(hover) and nodes.has(hover):
-		_node_layer.draw_rect(nodes[hover].get("open_row", Rect2()), Color(Palette.HOVER, _card_alpha))
+		_pen.draw_rect(nodes[hover].get("open_row", Rect2()), Color(Palette.HOVER, _card_alpha))
 
 
 # ---------------------------------------------------------------------------- input
 
 func queue_layers() -> void:
-	for layer in [_base, _link_layer, _node_layer, _fx_layer]:
+	_redraw([_base, _link_layer, _fx_layer])
+	_redraw_nodes()
+
+
+## Draws again every node and name.
+func _redraw_nodes() -> void:
+	_redraw([_policy_layer, _name_layer])
+	_redraw_figures()
+
+
+## Draws again what a month moves: the statistics, the groups, the centre and their figures. The
+## policies and their names, most of the board, stay as drawn.
+func _redraw_figures() -> void:
+	_redraw([_node_layer, _figure_layer])
+
+
+func _redraw(layers: Array) -> void:
+	for layer in layers:
 		if layer != null:
 			layer.queue_redraw()
 
@@ -4391,14 +4417,12 @@ func _notification(what: int) -> void:
 			# board shows where the keyboard is at once: the node last lit (or opened), else the
 			# centre, with its ring; the first arrow then moves from it.
 			light_by_key.call_deferred(_first_lit())
-		if _node_layer != null:
-			_node_layer.queue_redraw()
+		_redraw_nodes()
 		_speak()
 	elif what == NOTIFICATION_FOCUS_EXIT:
 		if by_key and hover == key_lit and hover != "":
 			set_hover("")
-		if _node_layer != null:
-			_node_layer.queue_redraw()
+		_redraw_nodes()
 
 
 # ---------------------------------------------------------------------------- keyboard
@@ -4488,7 +4512,7 @@ func light_by_key(key: String) -> void:
 		_set_by_key(true)
 		set_hover("")
 		_speak()
-		_node_layer.queue_redraw()
+		_redraw_nodes()
 		return
 	if not nodes.has(key):
 		return
@@ -4504,8 +4528,7 @@ func _set_by_key(on: bool) -> void:
 	if by_key == on:
 		return
 	by_key = on
-	if _node_layer != null:
-		_node_layer.queue_redraw()
+	_redraw_nodes()
 	_speak()
 
 
@@ -4837,7 +4860,7 @@ func _focus_changed() -> void:
 	# The links and the nodes. The rim's arcs and names do not change with the focus,
 	# and drawing them took about 13 ms.
 	_link_layer.queue_redraw()
-	_node_layer.queue_redraw()
+	_redraw_nodes()
 
 
 func _wake() -> void:
@@ -4851,7 +4874,6 @@ func _wake() -> void:
 ## frame after the last movement draws them at rest.
 func _process(delta: float) -> void:
 	var links_moving := _draw_in < 1.0 or _link_fade < 1.0 or (not _links.is_empty() and hover != "" and input_enabled)
-	var nodes_moving := false  # the node layer redraws on a change, never by the frame
 	if links_moving:
 		_flow += delta
 	if not _pulses.is_empty():
@@ -4860,11 +4882,9 @@ func _process(delta: float) -> void:
 			if _pulses[key] > 1.0:
 				_pulses.erase(key)
 		_fx_layer.queue_redraw()
-	var moving := links_moving or nodes_moving or not _pulses.is_empty()
+	var moving := links_moving or not _pulses.is_empty()
 	if links_moving or (_animating and not moving):
 		_link_layer.queue_redraw()
-	if nodes_moving or (_animating and not moving):
-		_node_layer.queue_redraw()
 	if not moving:
 		if _animating:
 			_fx_layer.queue_redraw()
@@ -5292,9 +5312,11 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 			var n: Dictionary = nodes[key]
 			if n["kind"] in ["indicator", "group"]:
 				before[key] = [shown_value(n), shown_fraction(n), int(n.get("trend", 0))]
+	var policies_moved := false  # a policy is drawn otherwise than it was
 	for key in nodes:
 		var n: Dictionary = nodes[key]
 		if n["kind"] == "policy":
+			var drawn := _policy_look(n)
 			var lever: String = n["levers"][0]
 			var entry: Dictionary = _entries.get(lever, {})
 			var now: Variant = lever_of.call(lever)
@@ -5340,6 +5362,7 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 				n["value"] += " · %s: %s" % [further.get("label", moved[0]), fmt.value(further, pending.get(moved[0], lever_of.call(moved[0])), false, false)]
 			elif moved.size() > 1:
 				n["value"] += " · %d more settings moved" % moved.size()
+			policies_moved = policies_moved or _policy_look(n) != drawn
 		elif n["kind"] in ["indicator", "group"]:
 			var entry: Dictionary = _entries.get(n["name"], {})
 			var now: Variant = value_of.call(n["row"])
@@ -5457,12 +5480,19 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 		_relabel()
 	_speak()  # the lit node's figure, for a screen reader, as it now stands
 	_renamed()  # a law moved, a bill put or passed: which policies are named at rest
-	# The figures are on the node layer. The other layers change only when the board
-	# is laid out again.
+	# A month moves the figures; the policies only when a bill has. The other layers change only
+	# when the board is laid out again.
 	if regroup or refigured or reworth or relayout or rebase or outgrown:
 		queue_layers()
+	elif policies_moved:
+		_redraw_nodes()
 	else:
-		_node_layer.queue_redraw()
+		_redraw_figures()
+
+
+## All that a refresh sets of what is drawn of a policy (_draw_policy).
+static func _policy_look(n: Dictionary) -> Array:
+	return [n.get("ghost"), n.get("fraction"), n.get("pending"), n.get("waiting"), n.get("start_fraction"), (n.get("away", {}) as Dictionary).is_empty()]
 
 
 ## A policy's money a year when the game began, in minor units: what its own settings spend or
@@ -5659,11 +5689,11 @@ func _start_motion() -> void:
 	_move_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_move_tween.tween_method(func(k: float) -> void:
 		_move_k = k
-		_node_layer.queue_redraw(), 0.0, 1.0, MOVE_TIME)
+		_redraw_figures(), 0.0, 1.0, MOVE_TIME)
 	_move_tween.tween_callback(func() -> void:
 		_moves.clear()
 		_move_k = 1.0
-		_node_layer.queue_redraw())
+		_redraw_figures())
 
 
 ## True while a month's change is still moving into place (for the checks).
@@ -6224,44 +6254,64 @@ func _dots(pts: PackedVector2Array, colour: Color, radius: float, period: float,
 		next -= length
 
 
-func _draw_nodes() -> void:
+## The policies on the board, but those on the open area's card (_draw_figures).
+func _draw_policies() -> void:
+	_pen = _policy_layer
 	if _open_set.is_empty():
 		_draw_card()  # an area closing: its card fading under the discs going home
 	for key in order:
-		if _open_set.has(key):
-			continue  # on the open area's card, drawn over the board below
+		if nodes[key]["kind"] == "policy" and not _open_set.has(key):
+			_draw_policy(nodes[key], _alpha(key))
+
+
+func _draw_nodes() -> void:
+	_pen = _node_layer
+	for key in order:
 		var n: Dictionary = nodes[key]
-		var a := _alpha(key)
 		match n["kind"]:
-			"policy":
-				_draw_policy(n, a)
 			"indicator":
-				_draw_indicator(n, a)
+				_draw_indicator(n, _alpha(key))
 			"group":
-				_draw_group(n, a)
+				_draw_group(n, _alpha(key))
 			"centre":
 				_draw_centre(n)
 	# The lit node: a broad yellow ring between ink hairlines (one inside
 	# too), under the labels, so its own name still reads.
 	if lit != "" and nodes.has(lit) and not _open_set.has(lit):
 		var ln: Dictionary = nodes[lit]
-		var lr: float = (ln["r"] if ln["kind"] != "group" else _group_band * 0.75) + 7.0 * _unit
-		_node_layer.draw_arc(ln["pos"], lr, 0, TAU, 64, Palette.WAITING, 5.0 * _unit, true)
-		_node_layer.draw_arc(ln["pos"], lr + 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.5 * _unit, true)
-		_node_layer.draw_arc(ln["pos"], lr - 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.0 * _unit, true)
+		_draw_lit_ring(ln, ln["r"] if ln["kind"] != "group" else _group_band * 0.75)
 	# A small flag on each node a situation in force belongs to.
 	for key in node_flags:
 		if nodes.has(key) and not _open_set.has(key):
 			_draw_node_flags(nodes[key], node_flags[key], _alpha(key))
-	# Labels after every node, so no disc covers one.
 	# The keyboard's ring, under the names: drawn over them it struck through the
 	# figure of a tag set over its own node (Fuel duty's at 1366x768), which names it as well.
 	if not _open_set.has(key_lit):
 		_draw_key_ring()
-	# The tag of the node pointed at last, so no name lies over it.
+
+
+## The ring round the lit node, whose own edge is `r` from its middle.
+func _draw_lit_ring(n: Dictionary, r: float) -> void:
+	var lr := r + 7.0 * _unit
+	_pen.draw_arc(n["pos"], lr, 0, TAU, 64, Palette.WAITING, 5.0 * _unit, true)
+	_pen.draw_arc(n["pos"], lr + 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.5 * _unit, true)
+	_pen.draw_arc(n["pos"], lr - 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.0 * _unit, true)
+
+
+## The policies' names, after every node, so no disc covers one.
+func _draw_names() -> void:
+	_pen = _name_layer
 	for key in order:
-		if not _open_set.has(key) and key != hover:
+		if nodes[key]["kind"] == "policy" and not _open_set.has(key) and key != hover:
 			_draw_label(nodes[key])
+
+
+func _draw_figures() -> void:
+	_pen = _figure_layer
+	for key in order:
+		if nodes[key]["kind"] != "policy" and key != hover:
+			_draw_label(nodes[key])
+	# The tag of the node pointed at last, so no name lies over it.
 	if nodes.has(hover) and not _open_set.has(hover):
 		_draw_label(nodes[hover])
 	if _open_set.is_empty():
@@ -6272,11 +6322,7 @@ func _draw_nodes() -> void:
 		if nodes.has(key):
 			_draw_policy(nodes[key], _alpha(key))
 	if _open_set.has(lit) and nodes.has(lit):
-		var on: Dictionary = nodes[lit]
-		var lr2: float = float(on["r"]) + 7.0 * _unit
-		_node_layer.draw_arc(on["pos"], lr2, 0, TAU, 64, Palette.WAITING, 5.0 * _unit, true)
-		_node_layer.draw_arc(on["pos"], lr2 + 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.5 * _unit, true)
-		_node_layer.draw_arc(on["pos"], lr2 - 3.5 * _unit, 0, TAU, 64, Palette.INK, 1.0 * _unit, true)
+		_draw_lit_ring(nodes[lit], nodes[lit]["r"])
 	if _open_set.has(key_lit):
 		_draw_key_ring()
 	for key in _open_keys:
@@ -6298,7 +6344,7 @@ func _draw_key_ring() -> void:
 		if band.size() > 2:
 			var edge := band.duplicate()
 			edge.append(band[0])
-			_node_layer.draw_polyline(edge, Palette.FOCUS, width, true)
+			_pen.draw_polyline(edge, Palette.FOCUS, width, true)
 		return
 	var n: Dictionary = nodes[key_lit]
 	if n["kind"] == "group" and _group_ring != null and n.has("f0"):
@@ -6311,14 +6357,14 @@ func _draw_key_ring() -> void:
 		inside.reverse()
 		var edge := outside + inside
 		edge.append(outside[0])
-		_node_layer.draw_polyline(edge, Palette.FOCUS, width, true)
+		_pen.draw_polyline(edge, Palette.FOCUS, width, true)
 		return
 	var reach: float = n["r"] + 5.0 * _unit
 	if n["kind"] == "centre":
 		reach = n["r"] + 8.0 * _unit  # clear of the medallion's shadow, short of the families' names
 	elif n["kind"] == "policy":
 		reach = n["r"] + gauge_offset() + (GAUGE_WIDTH + 4.0) * _unit
-	_node_layer.draw_arc(n["pos"], reach + width / 2.0, 0, TAU, 64, Palette.FOCUS, width, true)
+	_pen.draw_arc(n["pos"], reach + width / 2.0, 0, TAU, 64, Palette.FOCUS, width, true)
 
 
 ## True while the keyboard's ring is drawn (for _draw_key_ring and the checks).
@@ -6337,19 +6383,19 @@ func _draw_node_flags(n: Dictionary, tones: Array, a: float) -> void:
 	for i in tones.size():
 		var foot := _flag_foot(n, i)
 		var top := foot + Vector2(0, -s * 2.0)
-		_node_layer.draw_line(foot, top, Color(Palette.INK, a), maxf(1.5, 1.4 * _unit))
+		_pen.draw_line(foot, top, Color(Palette.INK, a), maxf(1.5, 1.4 * _unit))
 		var colour: Color = {"good": Palette.BETTER, "bad": Palette.WORSE}.get(str(tones[i]), Palette.STEADY)
 		var cloth := PackedVector2Array([top, top + Vector2(-s * 1.4, s * 0.1), top + Vector2(-s * 1.0, s * 0.5), top + Vector2(-s * 1.4, s * 0.9), top + Vector2(0, s)])
 		if flag_hollow(str(tones[i])):
 			# A bad situation's flag is hollow, card stock edged in its red (rule 17), as
 			# the strip's pennant, which says it in words, cannot be: its words stand on its fill.
-			_node_layer.draw_colored_polygon(cloth, Color(Palette.CARD, a))
+			_pen.draw_colored_polygon(cloth, Color(Palette.CARD, a))
 			cloth.append(top)
-			_node_layer.draw_polyline(cloth, Color(colour, a), maxf(2.0, 1.8 * _unit), true)
+			_pen.draw_polyline(cloth, Color(colour, a), maxf(2.0, 1.8 * _unit), true)
 			continue
-		_node_layer.draw_colored_polygon(cloth, Color(colour, a))
+		_pen.draw_colored_polygon(cloth, Color(colour, a))
 		cloth.append(top)
-		_node_layer.draw_polyline(cloth, Color(Palette.INK, a), maxf(1.0, _unit), true)
+		_pen.draw_polyline(cloth, Color(Palette.INK, a), maxf(1.0, _unit), true)
 
 
 ## Whether a situation's flag on the board is drawn hollow: a bad situation.
@@ -6391,7 +6437,7 @@ func set_search(keys: Array, on: bool) -> void:
 		return
 	matches = fresh
 	searching = on
-	_node_layer.queue_redraw()
+	_redraw_nodes()
 
 
 ## Lights a node ("" for none) with a ring and a short pulse.
@@ -6406,7 +6452,7 @@ func light(key: String) -> void:
 		_pulses[key] = 0.0
 		_wake()
 	_fx_layer.queue_redraw()
-	_node_layer.queue_redraw()
+	_redraw_nodes()
 
 
 func _radius(n: Dictionary) -> float:
@@ -6417,7 +6463,7 @@ func _radius(n: Dictionary) -> float:
 func _icon(texture: Texture2D, c: Vector2, half: float, colour: Color) -> void:
 	var px := maxi(2, int(roundf(half * 2.0)))
 	var at := (c - Vector2(px, px) * 0.5).round()
-	_node_layer.draw_texture_rect(Palette.sized(texture, px), Rect2(at, Vector2(px, px)), false, colour)
+	_pen.draw_texture_rect(Palette.sized(texture, px), Rect2(at, Vector2(px, px)), false, colour)
 	icons_drawn[px] = int(icons_drawn.get(px, 0)) + 1
 
 
@@ -6433,16 +6479,16 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 	if n.get("ghost", false):
 		# A policy whose bill to introduce waits: a dashed outline on paper, its
 		# pictogram faint, the setting proposed on the gauge and the waiting mark.
-		_node_layer.draw_circle(c, r, Color(Palette.WAITING.lerp(Palette.PAPER, 0.75), 0.85 * a), true, -1.0, true)
+		_pen.draw_circle(c, r, Color(Palette.WAITING.lerp(Palette.PAPER, 0.75), 0.85 * a), true, -1.0, true)
 		for k in 16:
-			_node_layer.draw_arc(c, r, TAU * k / 16.0, TAU * (k + 0.55) / 16.0, 6, ink, maxf(2.0, 2.0 * _unit), true)
+			_pen.draw_arc(c, r, TAU * k / 16.0, TAU * (k + 0.55) / 16.0, 6, ink, maxf(2.0, 2.0 * _unit), true)
 		_icon(n["icon"], c, r * 0.6, Color(Palette.INK, 0.45 * a))
 		var m := c + Vector2(r * 0.72, -r * 0.72)
-		_node_layer.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
-		_node_layer.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
+		_pen.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
+		_pen.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
 		return
-	_node_layer.draw_circle(c, r, Color(Palette.CARD, a) if not waiting else Color(Palette.WAITING.lerp(Palette.CARD, 0.55), a), true, -1.0, true)
-	_node_layer.draw_arc(c, r, 0, TAU, 48, ink, maxf(2.0, 2.0 * _unit), true)
+	_pen.draw_circle(c, r, Color(Palette.CARD, a) if not waiting else Color(Palette.WAITING.lerp(Palette.CARD, 0.55), a), true, -1.0, true)
+	_pen.draw_arc(c, r, 0, TAU, 48, ink, maxf(2.0, 2.0 * _unit), true)
 	if n["key"] == selected:
 		_selected_ring(c, r, a)
 	_icon(n["icon"], c, r * 0.6, ink)
@@ -6450,10 +6496,10 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 	var gr := r + gauge_offset()
 	var from := PI * 0.75
 	var sweep := PI * 1.5
-	_node_layer.draw_arc(c, gr, from, from + sweep, 40, Color(Palette.INK, 0.2 * a), GAUGE_WIDTH * _unit, true)
+	_pen.draw_arc(c, gr, from, from + sweep, 40, Color(Palette.INK, 0.2 * a), GAUGE_WIDTH * _unit, true)
 	var f: float = n["fraction"]
 	if f >= 0.0:
-		_node_layer.draw_arc(c, gr, from, from + sweep * maxf(f, 0.02), 40, Color(Palette.BLUE, a), GAUGE_WIDTH * _unit, true)
+		_pen.draw_arc(c, gr, from, from + sweep * maxf(f, 0.02), 40, Color(Palette.BLUE, a), GAUGE_WIDTH * _unit, true)
 	# A law that stands away from where the game began wears a short ink tick across
 	# its gauge at that place, so its distance from it shows. A law at its start shows nothing more.
 	var sf := float(n.get("start_fraction", -1.0))
@@ -6461,18 +6507,18 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 		var at := from + sweep * sf
 		var way := Vector2(cos(at), sin(at))
 		var half := (GAUGE_WIDTH * 0.5 + 3.0) * _unit
-		_node_layer.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Palette.INK, a), maxf(2.0, 2.0 * _unit), true)
+		_pen.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Palette.INK, a), maxf(2.0, 2.0 * _unit), true)
 	_taboo_line(n, c, gr, from, sweep, a)
 	var pf: float = n["pending"]
 	if pf >= 0.0:
 		var angle := from + sweep * pf
 		var dir := Vector2(cos(angle), sin(angle))
-		_node_layer.draw_line(c + dir * (gr - 6.0 * _unit), c + dir * (gr + 6.0 * _unit), Color(Palette.PENDING, a), 4.0 * _unit)
+		_pen.draw_line(c + dir * (gr - 6.0 * _unit), c + dir * (gr + 6.0 * _unit), Color(Palette.PENDING, a), 4.0 * _unit)
 	if waiting:
 		# A change waiting: a yellow mark with an ink edge at the top right.
 		var m := c + Vector2(r * 0.72, -r * 0.72)
-		_node_layer.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
-		_node_layer.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
+		_pen.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
+		_pen.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
 	_taboo_mark(n, c, r, a)
 
 
@@ -6480,7 +6526,7 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 func _taboo_mark(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	if not taboo.has(n["key"]):
 		return
-	Taboo.draw_mark(_node_layer, c + Vector2(-r * 0.72, -r * 0.72), 7.0 * _unit, bool(taboo[n["key"]].get("broken", false)), a)
+	Taboo.draw_mark(_pen, c + Vector2(-r * 0.72, -r * 0.72), 7.0 * _unit, bool(taboo[n["key"]].get("broken", false)), a)
 
 
 ## A short tick in the taboo's red across a policy's gauge where its line falls.
@@ -6490,15 +6536,15 @@ func _taboo_line(n: Dictionary, c: Vector2, gr: float, from: float, sweep: float
 		return
 	var way := Vector2(cos(from + sweep * line), sin(from + sweep * line))
 	var half := (GAUGE_WIDTH * 0.5 + 3.0) * _unit
-	_node_layer.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Taboo.COLOUR, a), maxf(3.0, 3.0 * _unit), true)
+	_pen.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Taboo.COLOUR, a), maxf(3.0, 3.0 * _unit), true)
 
 
 ## The ring round the node whose popup is open: yellow between two ink hairlines.
 ## Yellow alone is 1.3 to 1 on the ground, so it always has an ink edge.
 func _selected_ring(c: Vector2, r: float, a: float) -> void:
-	_node_layer.draw_arc(c, r + 3.0 * _unit, 0, TAU, 48, Color(Palette.WAITING, a), 3.0 * _unit, true)
-	_node_layer.draw_arc(c, r + 5.0 * _unit, 0, TAU, 48, Color(Palette.INK, a), maxf(1.0, _unit), true)
-	_node_layer.draw_arc(c, r + 1.0 * _unit, 0, TAU, 48, Color(Palette.INK, a), maxf(1.0, _unit), true)
+	_pen.draw_arc(c, r + 3.0 * _unit, 0, TAU, 48, Color(Palette.WAITING, a), 3.0 * _unit, true)
+	_pen.draw_arc(c, r + 5.0 * _unit, 0, TAU, 48, Color(Palette.INK, a), maxf(1.0, _unit), true)
+	_pen.draw_arc(c, r + 1.0 * _unit, 0, TAU, 48, Color(Palette.INK, a), maxf(1.0, _unit), true)
 
 
 ## An indicator: a ring on paper, its pictogram inside. The ring is green for a
@@ -6507,7 +6553,7 @@ func _selected_ring(c: Vector2, r: float, a: float) -> void:
 func _draw_indicator(n: Dictionary, a: float) -> void:
 	var c: Vector2 = n["pos"]
 	var r := _radius(n)
-	_node_layer.draw_circle(c, r, Color(Palette.PAPER.lerp(Palette.CARD, 0.6), a), true, -1.0, true)
+	_pen.draw_circle(c, r, Color(Palette.PAPER.lerp(Palette.CARD, 0.6), a), true, -1.0, true)
 	var band := maxf(3.0, r * 0.22)
 	var state := str(n.get("state", "steady"))
 	var ring := Palette.LINE if rings_plain else state_colour(state)
@@ -6517,9 +6563,9 @@ func _draw_indicator(n: Dictionary, a: float) -> void:
 		# by red and green, which one man in twelve sees poorly. The plain rings say no kind.
 		_broken_ring(c, r - band / 2.0, band, Color(ring, a))
 	else:
-		_node_layer.draw_arc(c, r - band / 2.0, 0, TAU, 48, Color(ring, a), band, true)
+		_pen.draw_arc(c, r - band / 2.0, 0, TAU, 48, Color(ring, a), band, true)
 	if pledged.has(n["key"]):
-		Pledges.draw_mark(_node_layer, c, r, _unit, a)
+		Pledges.draw_mark(_pen, c, r, _unit, a)
 	if n["key"] == selected:
 		_selected_ring(c, r, a)
 	_icon(n["icon"], c, r * 0.5, Color(Palette.INK, a))
@@ -6547,7 +6593,7 @@ func _broken_ring(c: Vector2, radius: float, band: float, colour: Color) -> void
 	gap = minf(gap, step * 0.45)
 	for i in count:
 		var mid := -PI / 2.0 + step * i
-		_node_layer.draw_arc(c, radius, mid - (step - gap) / 2.0, mid + (step - gap) / 2.0, 8, colour, band, true)
+		_pen.draw_arc(c, radius, mid - (step - gap) / 2.0, mid + (step - gap) / 2.0, 8, colour, band, true)
 
 
 ## A group as its arc of the ring: a white tile with a thin grey edge,
@@ -6560,20 +6606,20 @@ func _draw_group(n: Dictionary, a: float) -> void:
 		return
 	var poly: PackedVector2Array = n["band_poly"]
 	var lit: bool = n["key"] == hover or n["key"] == selected
-	_node_layer.draw_colored_polygon(poly, Color(Palette.CARD if not lit else Palette.HOVER, a))
+	_pen.draw_colored_polygon(poly, Color(Palette.CARD if not lit else Palette.HOVER, a))
 	var edge := poly.duplicate()
 	edge.append(poly[0])
 	if n["key"] == selected:
 		# Yellow under the ink edge, not in place of it.
-		_node_layer.draw_polyline(edge, Color(Palette.WAITING, a), 6.0 * _unit, true)
-		_node_layer.draw_polyline(edge, Color(Palette.INK, a), maxf(1.5, 1.5 * _unit), true)
+		_pen.draw_polyline(edge, Color(Palette.WAITING, a), 6.0 * _unit, true)
+		_pen.draw_polyline(edge, Color(Palette.INK, a), maxf(1.5, 1.5 * _unit), true)
 	else:
 		# The wheel is the busiest part of the board: its tiles' edges are a rule.
-		_node_layer.draw_polyline(edge, Color(Palette.RULE, a), maxf(1.0, _unit), true)
+		_pen.draw_polyline(edge, Color(Palette.RULE, a), maxf(1.0, _unit), true)
 	if n["key"] == selected:
 		pass
 	elif n["key"] == hover:
-		_node_layer.draw_polyline(edge, Color(Palette.INK, a), 2.5 * _unit, true)
+		_pen.draw_polyline(edge, Color(Palette.INK, a), 2.5 * _unit, true)
 	var half := minf(_group_band * 0.36, float(n["seg_len"]) * 0.4)
 	_icon(n["icon"], n["pos"], half, Color(Palette.INK, a))
 	var track: PackedVector2Array = n["track"]
@@ -6586,10 +6632,10 @@ func _draw_group(n: Dictionary, a: float) -> void:
 	# is a pixel each side (below).
 	var key_line := width + 2.0 * maxf(1.5, 1.5 * _unit)
 	if state == "none":
-		_node_layer.draw_polyline(track, Color(Palette.INK, a), key_line, true)
-		_node_layer.draw_polyline(track, Color(Palette.NO_FIGURE, a), width, true)
+		_pen.draw_polyline(track, Color(Palette.INK, a), key_line, true)
+		_pen.draw_polyline(track, Color(Palette.NO_FIGURE, a), width, true)
 		return
-	_node_layer.draw_polyline(track, Color(Palette.INK, 0.08 * a), width, true)  # a lighter empty track
+	_pen.draw_polyline(track, Color(Palette.INK, 0.08 * a), width, true)  # a lighter empty track
 	# A gauge from nought to APPROVAL_FULL, so 20% and 45% read apart at a glance.
 	var f := clampf(shown_fraction(n) / APPROVAL_FULL, 0.0, 1.0)  # as it moves
 	if f > 0.0:
@@ -6600,17 +6646,17 @@ func _draw_group(n: Dictionary, a: float) -> void:
 			# the worse; the audit's finding 21: good, mixed and bad were one solid shape in three
 			# colours): an edge of its red, as broad as the ink edge round a solid one, with card
 			# stock inside. Red stands on the paper at 3 to 1 by itself, so it needs no ink edge.
-			_node_layer.draw_polyline(filled, Color(state_colour(state), a), key_line, true)
+			_pen.draw_polyline(filled, Color(state_colour(state), a), key_line, true)
 			# The card inside stops short of both ends, so the red closes round it (an edge open at
 			# its ends read as stripes, not as a hollow gauge).
 			var inside := _trimmed(filled, gauge_edge(width))
 			if inside.size() >= 2:
-				_node_layer.draw_polyline(inside, Color(Palette.CARD, a), maxf(1.5, key_line - 2.0 * gauge_edge(width)), true)
+				_pen.draw_polyline(inside, Color(Palette.CARD, a), maxf(1.5, key_line - 2.0 * gauge_edge(width)), true)
 		else:
 			# The ink edge round a solid gauge is a pixel each side (a pixel and a
 			# half before), to lighten the wheel.
-			_node_layer.draw_polyline(filled, Color(Palette.INK, a), width + 2.0 * maxf(1.0, _unit), true)
-			_node_layer.draw_polyline(filled, Color(state_colour(state), a), width, true)
+			_pen.draw_polyline(filled, Color(Palette.INK, a), width + 2.0 * maxf(1.0, _unit), true)
+			_pen.draw_polyline(filled, Color(state_colour(state), a), width, true)
 
 
 ## A line with `cut` px taken off each end (empty when it is shorter than that).
@@ -6682,10 +6728,10 @@ func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	var s := badge_radius(r) * grow
 	var m := c + (n.get("badge_at", badge_offset(r)) as Vector2) * (r / maxf(float(n["r"]), 0.001))  # it lifts with its node
 	m = m.floor() + Vector2(0.5, 0.5)  # on a pixel's middle, as its arrow's tip is (an odd width)
-	_node_layer.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
+	_pen.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
 	# Moved a little the way it points, so the triangle, heavier at its base, sits in the middle
 	# of the disc.
-	Palette.draw_arrow(_node_layer, m - Vector2(0, s * 0.08 * trend), s * BADGE_ARROW, trend, badge_tone(str(n["better"]), trend), a)
+	Palette.draw_arrow(_pen, m - Vector2(0, s * 0.08 * trend), s * BADGE_ARROW, trend, badge_tone(str(n["better"]), trend), a)
 
 
 ## The square a statistic's trend arrow is drawn in at rest (as `_badge` draws it): for
@@ -6805,8 +6851,8 @@ static func badge_tone(better: String, trend: int) -> String:
 func _draw_centre(n: Dictionary) -> void:
 	var c: Vector2 = n["pos"]
 	var r: float = n["r"] * (1.0 + 0.03 * _lift.get("centre", 0.0))
-	_node_layer.draw_circle(c, r, Palette.CARD, true, -1.0, true)
-	_node_layer.draw_arc(c, r, 0, TAU, 72, Palette.INK, 2.0 * _unit, true)  # one ring, no hard shadow
+	_pen.draw_circle(c, r, Palette.CARD, true, -1.0, true)
+	_pen.draw_arc(c, r, 0, TAU, 72, Palette.INK, 2.0 * _unit, true)  # one ring, no hard shadow
 	_draw_term_rim(c, r)
 	var display := Palette.display(500)
 	var caps := Palette.display(600, 2)
@@ -6898,15 +6944,15 @@ func _draw_centre(n: Dictionary) -> void:
 		if soon:
 			# On the yellow that means something waits for the player, edged in ink.
 			var box := Rect2(c.x - w / 2.0 - 8.0, y - size_px * 1.08, w + 16.0, size_px * 1.3)
-			_node_layer.draw_rect(box, Palette.WAITING)
-			_node_layer.draw_rect(box, Palette.INK, false, maxf(1.0, 1.5 * _unit))
-			_draw_text(_node_layer, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, Palette.INK)
+			_pen.draw_rect(box, Palette.WAITING)
+			_pen.draw_rect(box, Palette.INK, false, maxf(1.0, 1.5 * _unit))
+			_draw_text(_pen, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, Palette.INK)
 		elif tone != "":
 			# The mark and the words centred together, the mark before the words.
 			var mark := Palette.mark_room(size_px) if Palette.mark_kind(tone) != "" else 0.0
-			Palette.draw_verdict(_node_layer, f, Vector2(c.x - w / 2.0 + mark, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, tone)
+			Palette.draw_verdict(_pen, f, Vector2(c.x - w / 2.0 + mark, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, tone)
 		else:
-			_draw_text(_node_layer, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, line[3])
+			_draw_text(_pen, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, line[3])
 		if line.size() > 4:
 			y += size_px * float(line[4])
 
@@ -6931,9 +6977,9 @@ func _draw_term_rim(c: Vector2, r: float) -> void:
 		return
 	var width := maxf(3.0, 4.0 * _unit)
 	var at := r - _unit - width / 2.0
-	_node_layer.draw_arc(c, at, 0, TAU, 72, Color(Palette.INK, 0.08), width, true)
+	_pen.draw_arc(c, at, 0, TAU, 72, Color(Palette.INK, 0.08), width, true)
 	if gone > 0.0:
-		_node_layer.draw_arc(c, at, -PI / 2.0, -PI / 2.0 + TAU * gone, maxi(4, int(72 * gone)), Palette.MAIN, width, true)
+		_pen.draw_arc(c, at, -PI / 2.0, -PI / 2.0 + TAU * gone, maxi(4, int(72 * gone)), Palette.MAIN, width, true)
 
 
 ## A centre line's width, with its verdict's mark where it wears one.
@@ -6970,7 +7016,7 @@ func _draw_label(n: Dictionary) -> void:
 	var leader: PackedVector2Array = n.get("leader", PackedVector2Array())
 	if leader.size() == 2:
 		var from: Vector2 = n["pos"] + (leader[1] - n["pos"]).normalized() * (node_reach(n) + _unit)
-		_node_layer.draw_line(from, leader[1], Color(Palette.MUTED, a), maxf(1.0, 1.2 * _unit), true)
+		_pen.draw_line(from, leader[1], Color(Palette.MUTED, a), maxf(1.0, 1.2 * _unit), true)
 	var frame := _label_frame(n, key == focus)
 	var lines: PackedStringArray = frame["lines"]
 	var body: Font = frame["body"]
@@ -6985,8 +7031,8 @@ func _draw_label(n: Dictionary) -> void:
 		var dsize: int = frame["dsize"]
 		var tone: String = frame["tone"]
 		var after: String = frame["after"]
-		_node_layer.draw_rect(box, Palette.CARD)
-		_node_layer.draw_rect(box, Palette.INK, false, 1.0)  # a hairline, no hard shadow
+		_pen.draw_rect(box, Palette.CARD)
+		_pen.draw_rect(box, Palette.INK, false, 1.0)  # a hairline, no hard shadow
 		if str(frame["detail"]) != "" or after != "":
 			# The figure in muted ink, then its change with its verdict's mark and colour
 			# (Palette.draw_verdict), as every other change in the game is: "Unemployment 4.7%
@@ -6994,16 +7040,16 @@ func _draw_label(n: Dictionary) -> void:
 			var x: float = centre_at.x - float(frame["dw"]) / 2.0
 			var base_y := y + h + dsize * 0.95
 			var lead := tag_lead(n)
-			_draw_text(_node_layer, body, Vector2(x, base_y), lead, dsize, Palette.MUTED)
+			_draw_text(_pen, body, Vector2(x, base_y), lead, dsize, Palette.MUTED)
 			x += _text_w(body, lead, dsize)
 			var change := str(n.get("change", "")) if lead != "" else ""
 			if change != "":
 				x += _text_w(body, "  ", dsize)
 				x += Palette.mark_room(dsize) if Palette.mark_kind(tone) != "" else 0.0
-				Palette.draw_verdict(_node_layer, body, Vector2(x, base_y), change, HORIZONTAL_ALIGNMENT_LEFT, -1, dsize, tone)
+				Palette.draw_verdict(_pen, body, Vector2(x, base_y), change, HORIZONTAL_ALIGNMENT_LEFT, -1, dsize, tone)
 				x += _text_w(body, change, dsize)
 			if after != "":
-				_draw_text(_node_layer, body, Vector2(x, base_y), after, dsize, Palette.MUTED)
+				_draw_text(_pen, body, Vector2(x, base_y), after, dsize, Palette.MUTED)
 	var font := Palette.display(500)
 	var size_px := node_label_size(n)
 	var texts: Array = Array(lines).map(func(line): return [line, font, Palette.INK, size_px])
@@ -7017,8 +7063,8 @@ func _draw_label(n: Dictionary) -> void:
 		var at := Vector2(centre_at.x - w / 2.0, y - px * 0.25)
 		if key != focus:
 			# The halo stays whole when the name fades, so no link crosses faded words.
-			_draw_text(_node_layer, f, at, item[0], px, Color(Palette.PAPER, 0.9), 8)
-		_draw_text(_node_layer, f, at, item[0], px, Color(item[2], a))
+			_draw_text(_pen, f, at, item[0], px, Color(Palette.PAPER, 0.9), 8)
+		_draw_text(_pen, f, at, item[0], px, Color(item[2], a))
 
 
 ## Where a node's name and, when it is pointed at (`focused`), its tag stand: the name's
