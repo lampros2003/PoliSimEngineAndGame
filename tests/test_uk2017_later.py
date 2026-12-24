@@ -17,6 +17,7 @@ import unittest
 from tests.support import MODS_2017, UK2017, played
 from tests.test_uk2017_long_run import ENDINGS
 from brexit import QUESTIONS
+from cabinet import POSTS_2017
 from later import FROM
 from engine import Simulation, load_scenario, run_side_by_side
 
@@ -199,6 +200,53 @@ class Costs(unittest.TestCase):
             fewer = sum(b["treatments"] - a["treatments"] for a, b in zip(struck, calm))
             self.assertTrue(120_000 <= fewer <= 165_000, fewer)
             self.assertGreater(struck[8]["waiting_list"], calm[8]["waiting_list"] + 30_000)
+
+
+class AfterTheFirstTerm(unittest.TestCase):
+    """The cabinet once the country has left, and the pledges of a third term."""
+
+    def test_the_brexit_secretarys_post_closes(self):
+        """With the exit, or with Brexit stopped: the post is empty at no cost, and nobody is let go or resigns from it."""
+        for side, mods in MODS_2017.items():
+            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+
+            def play(model, ending):
+                post = [p[0] for p in POSTS_2017].index("brexit_secretary")
+                sim, out = start(model, path, side, ending, 2), []
+                for row, _ in played(sim, 60):
+                    out.append({"stage": row["events_brexit_stage"], "holder": sim.column("cabinet_holder")[post],
+                                "seat": sim.column("cabinet_seat")[post], "cost": row["cabinet_factor_brexit_secretary"],
+                                "dropped": any(sim.column("cabinet_dropped")), "unfair": row["cabinet_unfair"]})
+                return out
+
+            for ending, rows in zip(ENDINGS, run_side_by_side(path, list(ENDINGS), play, mods=mods)):
+                settled = next(t for t, row in enumerate(rows) if row["stage"] != 0)
+                with self.subTest(side=side, ending=ending):
+                    self.assertTrue(any(row["holder"] > 0 for row in rows[:settled]))
+                    self.assertLess(settled, 40)
+                    for row in rows[settled + 1:]:
+                        self.assertEqual((row["holder"], row["seat"], row["cost"]), (0, 0, 1.0))
+                    self.assertFalse(rows[settled + 1]["dropped"])
+                    self.assertEqual(rows[settled + 1]["unfair"], 0)
+
+    def test_a_renewed_migration_pledge_can_be_kept(self):
+        """A second and a third term each ask for a fifth less than the figure then. The visa threshold raised each
+        term keeps both; it was the first term's 77,000 again, and a third term's target was 15,600 a year."""
+        path = UK2017 / "scenarios" / "2017_conservative.toml"
+
+        def play(model, seed):
+            sim = start(model, path, "conservative", "deal", seed)
+            for month, threshold in ((1, 35_000), (62, 40_000), (122, 60_000)):
+                sim.commands.setdefault(month, {})["visa_threshold"] = threshold
+            return [(row["net_migration_annual"], row["pledge_net_migration_annual_change"]) for row, _ in played(sim, 181)]
+
+        for rows in run_side_by_side(path, [1, 2, 3], play, mods=MODS_2017["conservative"]):
+            for made, judged in ((61, 120), (121, 180)):
+                stood, change = rows[made]
+                with self.subTest(made=made):
+                    self.assertAlmostEqual(change, -0.2 * stood, delta=1.0)
+                    self.assertGreater(stood + change, 30_000)
+                    self.assertLessEqual(rows[judged][0], stood + change)
 
 
 if __name__ == "__main__":

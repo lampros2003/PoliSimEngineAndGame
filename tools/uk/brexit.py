@@ -996,7 +996,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     add("param", "events_winter_list", type="int", unit="person", value=4100000,
         doc="The NHS waiting list above which a winter brings a crisis: 4.1 million (it was about 4 million in mid-2017)")
     add("param", "events_prison_line", type="real", unit="person", value=82000.0,
-        doc="Prisoners, less the places built since 2017, above which prisons can run out of places (tools/uk/later.py)")
+        doc="Prisoners, less the places built since 2017, above which prisons can run out of places")
     add("param", "events_new_cells", type="real", unit="person", value=1000.0,
         doc="Prison places a government orders when prisons are full")
     add("param", "events_safe_routes", type="real", unit="person/year", value=5000.0,

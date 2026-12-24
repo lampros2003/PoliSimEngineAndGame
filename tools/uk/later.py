@@ -124,10 +124,10 @@ def later(O, side, standing) -> list[dict]:
             O("release", "Release some prisoners early", "About 2,500 leave weeks or months early, 3% of all prisoners. Voters of 50 and over are angry for a year",
               {"prison_population": "{base} * select({age} == 0, 0.97, 1.0)",
                "government_standing": standing(12, other="select(type_age >= 3, -0.025, 0.0)")}, party=side(-8.0, -3.0)),
-            O("build", "Order 1,000 more cells", "About £0.5bn over two years, when they open. Until then police cells take the rest",
+            O("build", "Order 1,000 more places", "About £0.5bn over two years. The places open when they are built, two years from now",
               {"public_investment": "round({base} * select({age} < 24, 1.0019, 1.0))",
                "prison_places_open": "{base} + events_new_cells * select({age} == 24, 1.0, 0.0)"}, capital=5.0, party=side(3.0, -1.0)),
-            O("cells", "Rent police cells", "Some 400 places at £688 a night, about £0.1bn over a year. Officers guard them. Police, courts and prisons work 1% worse for a year",
+            O("cells", "Hold prisoners in police stations", "Some 400 at £688 a night, about £0.1bn over a year. Officers guard them. Police, courts and prisons work 1% worse for a year",
               {"procurement": "round({base} * select({age} < 12, 1.0004, 1.0))",
                "service_target": "select(coord(function) == 3 and {age} < 12, {base} * 0.99, {base})"}, party=-2.0)]),
         # The fee cap raised by £285, 3.1%, in 2025: about £325m a year more for universities, some £200m of it from

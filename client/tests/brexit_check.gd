@@ -196,6 +196,17 @@ func _no_deal_faults() -> String:
 			return "no deal: two months after exit day the sheet says \"%s\"" % d["doc"]  # it can wait: no count of months
 	_close_question()
 	main.report.dismiss()
+	# The Brexit Secretary's department closed with the exit: no post, no minister, nothing to fill.
+	var closed: Array = main._cabinet["posts"].filter(func(p): return bool(p["closed"]))
+	main.open_overlay("cabinet")
+	await _settle()
+	if closed.size() != 1 or str(closed[0]["key"]) != "brexit_secretary" or int(closed[0]["holder"]) != 0 \
+			or main.cabinet_panel.find_child("post_brexit_secretary", true, false) != null \
+			or main.cabinet_panel.find_child("post_chancellor", true, false) == null \
+			or main.strip.flag_text("cabinet_empty_brexit_secretary") != "":
+		return "no deal: after exit day the Brexit Secretary's post stands: %s" % [closed]
+	main.close_overlay()
+	await _settle()
 	# What each figure moved for: not itself again, nor a goal nobody set.
 	var not_causes := {"exports": "your decisions apart", "house_prices": "target"}
 	for row: String in not_causes:

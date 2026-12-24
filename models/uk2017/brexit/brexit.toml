@@ -376,7 +376,7 @@ doc = "The NHS waiting list above which a winter brings a crisis: 4.1 million (i
 type = "real"
 unit = "person"
 value = 82000.0
-doc = "Prisoners, less the places built since 2017, above which prisons can run out of places (tools/uk/later.py)"
+doc = "Prisoners, less the places built since 2017, above which prisons can run out of places"
 
 [param.events_new_cells]
 type = "real"
@@ -5968,7 +5968,7 @@ expr = "round(select(player_bloc == 1, -8.0, -3.0))"
 
 [var.events_prisons_full_party_2]
 label = "Party"
-doc = "What the answer Order 1,000 more cells does to it"
+doc = "What the answer Order 1,000 more places does to it"
 type = "real"
 unit = "1"
 plain = true
@@ -5978,7 +5978,7 @@ expr = "round(select(player_bloc == 1, 3.0, -1.0))"
 
 [var.events_prisons_full_party_3]
 label = "Party"
-doc = "What the answer Rent police cells does to it"
+doc = "What the answer Hold prisoners in police stations does to it"
 type = "real"
 unit = "1"
 plain = true
@@ -6007,7 +6007,7 @@ expr = "0.0"
 
 [var.events_prisons_full_capital_2]
 label = "Political capital"
-doc = "What the answer Order 1,000 more cells does to it"
+doc = "What the answer Order 1,000 more places does to it"
 type = "real"
 unit = "1"
 plain = true
@@ -6017,7 +6017,7 @@ expr = "-5.0"
 
 [var.events_prisons_full_capital_3]
 label = "Political capital"
-doc = "What the answer Rent police cells does to it"
+doc = "What the answer Hold prisoners in police stations does to it"
 type = "real"
 unit = "1"
 plain = true
@@ -8020,14 +8020,14 @@ effect = { prison_population = "{base} * select(events_prisons_full_age == 0, 0.
 
 [[dilemma.events_prisons_full.option]]
 name = "build"
-label = "Order 1,000 more cells"
-doc = "About £0.5bn over two years, when they open. Until then police cells take the rest"
+label = "Order 1,000 more places"
+doc = "About £0.5bn over two years. The places open when they are built, two years from now"
 effect = { public_investment = "round({base} * select(events_prisons_full_age < 24, 1.0019, 1.0))", prison_places_open = "{base} + events_new_cells * select(events_prisons_full_age == 24, 1.0, 0.0)" }
 
 [[dilemma.events_prisons_full.option]]
 name = "cells"
-label = "Rent police cells"
-doc = "Some 400 places at £688 a night, about £0.1bn over a year. Officers guard them. Police, courts and prisons work 1% worse for a year"
+label = "Hold prisoners in police stations"
+doc = "Some 400 at £688 a night, about £0.1bn over a year. Officers guard them. Police, courts and prisons work 1% worse for a year"
 effect = { procurement = "round({base} * select(events_prisons_full_age < 12, 1.0004, 1.0))", service_target = "select(coord(function) == 3 and events_prisons_full_age < 12, {base} * 0.99, {base})" }
 
 [dilemma.events_universities]
