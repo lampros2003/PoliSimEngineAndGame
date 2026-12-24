@@ -1240,10 +1240,10 @@ capital_factor = "cabinet_factor_chancellor"
 [patch.lever.vat_rate]
 capital_factor = "cabinet_factor_chancellor"
 
-[patch.lever.school_fees_vat]
+[patch.lever.insurance_premium_tax]
 capital_factor = "cabinet_factor_chancellor"
 
-[patch.lever.insurance_premium_tax]
+[patch.lever.school_fees_vat]
 capital_factor = "cabinet_factor_chancellor"
 
 [patch.lever.vat_home_energy]
@@ -1315,10 +1315,10 @@ capital_factor = "cabinet_factor_foreign_secretary"
 [patch.lever.spending_public_order]
 capital_factor = "cabinet_factor_home_secretary"
 
-[patch.lever.prison_places]
+[patch.lever.legal_aid]
 capital_factor = "cabinet_factor_home_secretary"
 
-[patch.lever.legal_aid]
+[patch.lever.prison_places]
 capital_factor = "cabinet_factor_home_secretary"
 
 [patch.lever.police_officers]
@@ -1477,10 +1477,10 @@ capital_factor = "cabinet_factor_work_secretary"
 [patch.lever.disability_rules]
 capital_factor = "cabinet_factor_work_secretary"
 
-[patch.lever.sickness_top_up]
+[patch.lever.carers_allowance]
 capital_factor = "cabinet_factor_work_secretary"
 
-[patch.lever.carers_allowance]
+[patch.lever.sickness_top_up]
 capital_factor = "cabinet_factor_work_secretary"
 
 [patch.lever.tv_licences]
@@ -1555,10 +1555,10 @@ capital_factor = "cabinet_factor_environment_secretary"
 [patch.lever.spending_environment_housing]
 capital_factor = "cabinet_factor_environment_secretary"
 
-[patch.lever.rough_sleeping_help]
+[patch.lever.social_rents]
 capital_factor = "cabinet_factor_environment_secretary"
 
-[patch.lever.social_rents]
+[patch.lever.rough_sleeping_help]
 capital_factor = "cabinet_factor_environment_secretary"
 
 [patch.lever.planning_rules]

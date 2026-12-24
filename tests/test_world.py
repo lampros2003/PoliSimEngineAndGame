@@ -26,7 +26,7 @@ import statistics
 import unittest
 
 from tests.support import MODS_2017 as MODS, UK2017, played
-from engine import Model, Simulation, load_scenario
+from engine import Model, Simulation, load_scenario, run_side_by_side
 import world
 
 SIDES = ("conservative", "labour")
@@ -79,14 +79,17 @@ class World(unittest.TestCase):
             path = UK2017 / "scenarios" / f"2017_{side}.toml"
             cls.scenarios[side] = load_scenario(path)
             cls.models[side] = Model(path, mods=MODS[side])
-        con = ("conservative",)
-        cls.history = play(cls.models[con[0]], cls.scenarios[con[0]], 7, 84, answers=HISTORY)
-        cls.unhelped = play(cls.models[con[0]], cls.scenarios[con[0]], 7, 48, answers=dict(HISTORY, events_furlough=3))
-        # Random answers to the end of 2024, the tick off and on.
-        cls.random = {side: [play(cls.models[side], cls.scenarios[side], seed, 92, shift=seed % 2) for seed in (2000, 2001)]
-                      for side in SIDES}
-        cls.shifted = {side: [play(cls.models[side], cls.scenarios[side], seed, 60, shift=1) for seed in range(2100, 2106)]
-                       for side in SIDES}
+        # Random answers to the end of 2024, the tick off and on; for five years, on.
+        cls.random, cls.shifted = {}, {}
+        for side in SIDES:
+            games = [(seed, 92, seed % 2) for seed in (2000, 2001)] + [(seed, 60, 1) for seed in range(2100, 2106)]
+            if side == "conservative":
+                games += [(7, 84, 0, HISTORY), (7, 48, 0, dict(HISTORY, events_furlough=3))]
+            got = run_side_by_side(UK2017 / "scenarios" / f"2017_{side}.toml", games, lambda model, item, side=side: play(
+                model, cls.scenarios[side], *item), mods=MODS[side])
+            cls.random[side], cls.shifted[side] = got[:2], got[2:8]
+            if side == "conservative":
+                cls.history, cls.unhelped = got[8:]
 
     def months(self, side: str, seed: int, shift: int, events: int | None = 1, scenario=None) -> dict[str, int]:
         """The months the shocks come in, drawn in the game's first month; `events` None leaves the

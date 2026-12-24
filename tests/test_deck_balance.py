@@ -25,7 +25,7 @@ import statistics
 import unittest
 
 from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO
-from engine import Model, Simulation, load_scenario
+from engine import Model, Simulation, load_scenario, run_side_by_side
 from tests.test_pledges import PLANS, SCALED
 
 PLEDGES = ["waiting_list", "homes_built", "crime_incidents"]
@@ -102,11 +102,14 @@ class DeckBalance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.scenario = load_scenario(SCENARIO)
-        cls.model = Model(SCENARIO, mods=MODS)
-        cls.got = {}
-        for style in ("no deck", "first", "random", "careful"):
-            cls.got[style] = [Game(cls.model, cls.scenario, plan, seed, style).play()
-                              for plan in COURSES.values() for seed in SEEDS]
+        cls.scenario.model.symbols  # read once, before the games share them
+        # The careful games are the longest, so they go first.
+        games = [(plan, seed, style) for style in ("careful", "no deck", "first", "random")
+                 for plan in COURSES.values() for seed in SEEDS]
+        cls.got = {style: [] for _, _, style in games}
+        for (_, _, style), approval in zip(games, run_side_by_side(SCENARIO, games, lambda model, item: Game(
+                model, cls.scenario, *item).play(), mods=MODS)):
+            cls.got[style].append(approval)
 
     def against_no_deck(self, style) -> float:
         return statistics.mean(self.got[style]) - statistics.mean(self.got["no deck"])

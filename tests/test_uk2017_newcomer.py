@@ -24,7 +24,7 @@ import random
 import unittest
 
 from tests.support import MODS_2017, UK2017
-from engine import Model, Simulation, load_scenario
+from engine import Model, Simulation, load_scenario, run_side_by_side
 from tests.test_uk2017_balance import ELECTION, ISSUES, PARTS, careful_answer, num
 
 SEEDS = (0, 1, 2, 3)
@@ -79,12 +79,6 @@ STEPS = {
 STEPS["poverty_rate"] = STEPS["child_poverty_rate"]
 
 
-def side_of(side: str):
-    """The model and the scenario of a side's middle wing."""
-    path = UK2017 / "scenarios" / f"2017_{side}.toml"
-    return Model(path, mods=MODS_2017[side]), load_scenario(path)
-
-
 def term(model: Model, scenario, side: str, plan: str, seed: int, months=ELECTION, watch=lambda sim, row: None) -> list[dict]:
     """One term played by a newcomer's plan. Returns the rows; `watch` is called with each."""
     rng = random.Random(seed * 7919 + 13)
@@ -129,11 +123,12 @@ class Newcomer(unittest.TestCase):
         cls.last = {}
         cls.first = {}
         for side, plans in PLANS.items():
-            model, scenario = side_of(side)
-            for plan in plans:
-                for seed in SEEDS:
-                    rows = term(model, scenario, side, plan, seed)
-                    cls.first[side, plan, seed], cls.last[side, plan, seed] = rows[0], rows[ELECTION]
+            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            scenario = load_scenario(path)
+            games = [(plan, seed) for plan in plans for seed in SEEDS]
+            for game, rows in zip(games, run_side_by_side(path, games, lambda model, item, side=side, scenario=scenario: term(
+                    model, scenario, side, *item), mods=MODS_2017[side])):
+                cls.first[side, *game], cls.last[side, *game] = rows[0], rows[ELECTION]
 
     def share(self, side=None) -> float:
         held = [bool(row["player_governs"]) for (s, _, _), row in self.last.items() if side in (None, s)]

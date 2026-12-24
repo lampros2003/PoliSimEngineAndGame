@@ -9,6 +9,9 @@ from __future__ import annotations
 import csv
 import functools
 import sys
+from collections import deque
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +19,7 @@ for _folder in (ROOT / "tools", ROOT / "tools" / "uk"):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 
-from engine import load_model  # noqa: E402
+from engine import Simulation, load_model  # noqa: E402
 
 UK = ROOT / "models" / "uk"
 UK2017 = ROOT / "models" / "uk2017"
@@ -35,6 +38,70 @@ PENCE_PER_MILLION = 100_000_000  # £1 million in pence
 def load(folder: Path):
     """The model of `folder`, loaded once."""
     return load_model(folder)
+
+
+class Months(Sequence):
+    """The rows of a game with these levers, played only as far as they are read, a year at a time.
+    Those made together (`side_by_side`) are played together, each on one core."""
+
+    ROWS = 97  # eight years and a month: the longest any test reads
+    OPEN = 24  # the games kept open to be played on; one further back is played again if it is read on
+    _open: deque = deque()
+
+    def __init__(self, folder: Path, seed: int, levers: dict, place: int | None = None):
+        self.folder, self.seed, self.levers, self.place = folder, seed, levers, place
+        self.rows: list[dict] = []
+        self.sim: Simulation | None = None
+        self.beside = [self]
+
+    @classmethod
+    def side_by_side(cls, folder: Path, seeds, levers: dict) -> list[Months]:
+        games = [cls(folder, seed, levers, place) for place, seed in enumerate(seeds)]
+        for one in games:
+            one.beside = games
+        return games
+
+    def play(self, months: int) -> None:
+        if len(self.rows) >= months:
+            return
+        done = len(self.rows)
+        if self.sim is None:
+            done = 0
+            self.sim = Simulation(load(self.folder) if self.place is None else load_beside(self.folder, self.place),
+                                  seed=self.seed, levers=self.levers)
+        self.rows[done:] = self.sim.run(months - done)
+
+    def _reach(self, months: int) -> None:
+        if len(self.rows) >= months:
+            return
+        months = min((months + 10) // 12 * 12 + 1, self.ROWS)
+        for one in self.beside:
+            if one not in self._open:
+                self._open.append(one)
+        if len(self.beside) == 1:
+            self.play(months)
+        else:
+            with ThreadPoolExecutor(len(self.beside)) as pool:
+                list(pool.map(lambda one: one.play(months), self.beside))
+        while len(self._open) > self.OPEN:
+            self._open.popleft().sim = None
+
+    def __len__(self) -> int:
+        return self.ROWS
+
+    def __getitem__(self, at):
+        wanted = range(self.ROWS)[at]
+        if isinstance(at, slice):
+            self._reach(max(wanted, default=-1) + 1)
+            return [self.rows[m] for m in wanted]
+        self._reach(wanted + 1)
+        return self.rows[wanted]
+
+
+@functools.lru_cache(maxsize=None)
+def load_beside(folder: Path, place: int):
+    """The model of `folder` in a process of its own on one core, one for each place side by side."""
+    return load_model(folder, threads=1)
 
 
 def table(path: Path) -> list[dict]:
