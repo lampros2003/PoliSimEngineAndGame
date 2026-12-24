@@ -338,6 +338,7 @@ func _line(item: Dictionary) -> Button:
 	# The figure at the right is the line's own to a screen reader.
 	button.accessibility_name = "%s, %s%s" % [button.text, figure, (", " + (("cost %s political capital" % aside) if priced else aside)) if aside != "" else ""]
 	var below := 0.0
+	var aside_wide := 0.0
 	if aside != "":
 		var holder := _aside_line()
 		holder.anchor_top = 1.0
@@ -355,9 +356,11 @@ func _line(item: Dictionary) -> Button:
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(small)
+		aside_wide = ceilf(Palette.text(400).get_string_size(aside, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("aside")).x)
 		below = 16.0
 		label.offset_bottom = -4.0 - below
-	var beside := 0.0 if own_line else room + mark + 16.0  # the room the name leaves at its right
+	# The room the name leaves at its right, for the wider of the figure and what stands under it.
+	var beside := 0.0 if own_line else maxf(room + mark, aside_wide) + 16.0
 	var named := Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0 - set_in - beside, Palette.type_size("body")).y
 	var figured := font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_RIGHT, room, Palette.type_size("body")).y
 	var under := 0.0  # the room under the name for an outcome on its own line
@@ -374,7 +377,7 @@ func _line(item: Dictionary) -> Button:
 		# As tall as the name's lines too. A name that wrapped, in a line measured by its
 		# figure alone, grew once laid out, and the report placed itself again without end ("A
 		# minister accused of bullying" beside "Accept their resignation" crashed the game).
-		button.custom_minimum_size.y = ceilf(maxf(figured, named)) + 8.0 + below
+		button.custom_minimum_size.y = ceilf(maxf(figured + below, named)) + 8.0
 	button.ready.connect(func() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var box := button.get_theme_stylebox(state).duplicate() as StyleBox

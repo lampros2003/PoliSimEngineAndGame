@@ -507,6 +507,7 @@ phase = "accounts"
 expr = "disposable_income / disposable_income_first / consumer_price_index"
 
 [var.house_price_target]
+label = "Where house prices are heading"
 type = "real"
 unit = "GBP/home"
 phase = "accounts"

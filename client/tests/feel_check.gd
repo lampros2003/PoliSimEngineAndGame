@@ -165,13 +165,21 @@ func _initialize() -> void:
 	var kept := [main.report.title, main.report.get("_sections"), main.report.cut_short()]
 	var many_lines := []
 	for i in 15:
-		many_lines.append({"text": "Line %d" % i, "name": "A statistic of the month %d" % (i + 1), "figure": "+0.%d pts" % i, "tone": "good", "key": "indicator:gdp", "aside": "from your bills +0.%d pts" % i})
+		many_lines.append({"text": "Line %d" % i, "name": "High incomes: approval of the government %d" % (i + 1), "figure": "+0.%d pts" % i, "tone": "good", "key": "indicator:gdp", "aside": "from your bills +0.%d pts" % i})
 		if i >= 8:  # a bill: its price under what became of it
 			many_lines[i]["price"] = 8.6
 	main.report.set_report("March 2026", [["What moved", many_lines.slice(0, 8), ""], ["Your bills", many_lines.slice(8, 15), ""]])
 	main.report.reopen()
 	await _settle()
 	var report_rect: Rect2 = main.report.get_rect()
+	# A name keeps clear of what stands at its right, the figure and the words under it.
+	for aside: Label in main.report.find_children("aside", "Label", true, false):
+		if aside.get_parent().has_node("coin"):
+			continue  # a bill's price, on a line of its own under the name
+		var row := aside.get_parent().get_parent() as Button
+		var name_end := row.get_global_rect().end.x - row.get_theme_stylebox("normal").content_margin_right
+		if name_end > aside.get_global_rect().position.x + 0.5:
+			return _fail("\"%s\" may run to %.0f, \"%s\" beside it starts at %.0f" % [row.text, name_end, aside.text, aside.get_global_rect().position.x])
 	if report_rect.end.y > main.size.y + 0.5 or not main.report.more_below():
 		return _fail("a report of fifteen lines at %s ends at %.0f, the sign of more below %s" % [main.size, report_rect.end.y, main.report.more_below()])
 	var report_head: Control = main.report.find_child("close", true, false)

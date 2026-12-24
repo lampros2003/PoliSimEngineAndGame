@@ -3302,7 +3302,8 @@ plain = true
 phase = "accounts"
 expr = "disposable_income / disposable_income_first / consumer_price_index"
 
-[var.house_price_target]'''
+[var.house_price_target]
+label = "Where house prices are heading"'''
 
 [[edit]]
 file = "statistics.toml"

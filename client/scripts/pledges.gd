@@ -147,13 +147,15 @@ class Tracker extends PanelContainer:
 			var points := float(cause[1])
 			var name_label: Label = button.get_child(0).get_node("name")
 			var figure: Label = button.get_child(0).get_node("figure")
-			name_label.text = str(cause[0])
+			name_label.text = str(cause[0]).trim_suffix(SINCE)  # every cause here counts from there
 			figure.text = Format.signed(points, 1) + " pts" if known else "–"
 			Palette.verdict(figure, "nothing" if not known or absf(points) < 0.05 else ("good" if points > 0.0 else "bad"))
 			button.set_meta("key", str(cause[2]) if str(cause[2]) != "" else "centre")
 			button.accessibility_name = "%s: %s" % [name_label.text, figure.text]
 			if known:
 				vote_shown.append([name_label.text, figure.text])
+
+	const SINCE := " since the election"
 
 	func _vote_row(whole: bool) -> Button:
 		var button := Button.new()

@@ -516,6 +516,13 @@ def write_2017() -> str:
     if head.count(old) != 1:
         raise SystemExit("scandals: the odds a year are not where write_2017 looks")
     head = head.replace(old, old.replace("0.005", "0.0025"))
+    # The forecast of the vote runs the game's own draws. It leaves out a scandal that has not
+    # struck, or it would tell the player of it years before.
+    for side in ("government", "opposition"):
+        old = f"rand(scandal_{side}_chance) < scandal_{side}_odds"
+        if head.count(old) != 1:
+            raise SystemExit("scandals: the chance of a scandal is not where write_2017 looks")
+        head = head.replace(old, old + " and not look_ahead")
     own = ""
     for k, kind in enumerate(KINDS, start=1):
         own += own_kind(k, kind)

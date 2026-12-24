@@ -283,6 +283,17 @@ func _election_ahead() -> String:
 	var vote: Array = main.pledge_tracker.vote_shown
 	if vote.size() != 4 or vote[0] != ["Vote, May 2022", moved]:
 		return "under the pledges stands %s, not %s" % [vote, moved]
+	# The longest cause named there keeps clear of its figure's mark.
+	main.pledge_tracker.show_vote("Vote, May 2022", -1.0, [["Borrowing since the election", -1.1, ""], ["Inflation since the election", -1.1, ""]], 3)
+	await _settle()
+	for line in main.pledge_tracker._vote.find_children("vote_*", "Button", false, false):
+		var words: Label = line.get_child(0).get_node("name")
+		var figure: Label = line.get_child(0).get_node("figure")
+		var end := words.global_position.x + words.get_theme_font("font").get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1, words.get_theme_font_size("font_size")).x
+		var starts: float = figure.global_position.x - Palette.mark_room(figure.get_theme_font_size("font_size"))
+		if end > starts - 4.0:
+			return "\"%s\" ends at %.0f and the mark of %s starts at %.0f" % [words.text, end, figure.text, starts]
+	main._show_vote()
 	for p in main.pledge_tracker.shown:
 		if p["verdict"] != ("On course" if float(ahead["pledge_%s_progress" % p["row"]]) >= 1.0 else "Off course"):
 			return "%s reads %s; the run brings it %s of the way" % [p["label"], p["verdict"], ahead["pledge_%s_progress" % p["row"]]]

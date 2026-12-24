@@ -165,13 +165,13 @@ expr = "select(months_elapsed == scandal_sure_opposition_month, 1.0, select(scan
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "player_governs and rand(scandal_government_chance) < scandal_government_odds"
+expr = "player_governs and rand(scandal_government_chance) < scandal_government_odds and not look_ahead"
 
 [var.scandal_opposition_now]
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "player_governs and rand(scandal_opposition_chance) < scandal_opposition_odds"
+expr = "player_governs and rand(scandal_opposition_chance) < scandal_opposition_odds and not look_ahead"
 
 [var.scandal_government_draw]
 type = "real"

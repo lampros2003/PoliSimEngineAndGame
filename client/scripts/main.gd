@@ -1551,7 +1551,7 @@ func _model_changed() -> void:
 	# A figure as it would stand without a question's answer has a name the loader made from the
 	# question's ("Business investment before events transition"): it takes the figure's own.
 	for name in entries:
-		var figure: Dictionary = entries.get(str(name).get_slice("_before_", 0), {})
+		var figure: Dictionary = entries.get(_figure_of(str(name)), {})
 		if str(name).contains("_before_") and figure.has("label"):
 			entries[name]["label"] = str(figure["label"]) + ", your decisions apart"
 	await _breathe()
@@ -2430,6 +2430,7 @@ func open_situation(name: String) -> void:
 		card.refresh(latest_value, previous_value, "")
 	if card != null and key != "" and card.headline == "":
 		var n: Dictionary = board.nodes[key]
+		card.moves_it = play.get("web", {}).get("situation_moves", []).has(name)
 		card.set_off_by("%s %s" % [n["label"], n["value"]], key)
 	if card != null:
 		_show_trigger(card)
@@ -3688,6 +3689,22 @@ func policy_card() -> LeverPanel:
 
 func indicator_card() -> IndicatorCard:
 	return popup.content as IndicatorCard if popup != null and popup.is_open() else null
+
+
+## The figure whose value without some question's answers `name` is (the loader makes one for each
+## question that can change it); another name as it is.
+static func _figure_of(name: String) -> String:
+	return name.get_slice("_before_", 0)
+
+
+## The same figure without some question's answers, when nothing else moved it: its causes are the
+## figure's own. "" for any other explanation.
+static func _same_figure(explanation: Dictionary) -> String:
+	var moved: Array = explanation.get("parts", []).filter(func(part): return part["effect"] == null or float(part["effect"]) != 0.0)
+	if moved.size() != 1 or moved[0]["lagged"]:
+		return ""
+	var symbol := str(moved[0]["symbol"])
+	return symbol if symbol.contains("_before_") and _figure_of(symbol) == _figure_of(str(explanation["name"])) else ""
 
 
 ## After a month has run with a statistic's popup open, why it moved is asked for
@@ -5462,9 +5479,11 @@ func _build_report() -> void:
 			continue
 		# A bad situation ending is good news, in the good colour, and a good one ending
 		# the bad ("Recession is over" was in ink while "Recession began" was red).
+		# One that waited for a date is neither: exit day comes with a deal or with none.
 		var good := str(entry["situation"]) == "good"
+		var dated: bool = not now and play.get("web", {}).get("situation_dates", {}).has(name)
 		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
-			"good" if good == now else "bad", "situation:" + name))
+			"plain" if dated else ("good" if good == now else "bad"), "situation:" + name))
 	sits.append_array(_referendum_lines(months))
 	# An election in these months, which opens Parliament.
 	var elections := []
@@ -6566,8 +6585,14 @@ func _process(_delta: float) -> void:
 			"explained":
 				var trace := current_trace()
 				var card := indicator_card()
-				if trace != null and card.name_shown == str(event.get("name", event.get("explanation", {}).get("name", ""))):
+				var asked := str(event.get("name", event.get("explanation", {}).get("name", "")))
+				if trace != null and card.name_shown in [asked, _figure_of(asked)]:
+					var apart := _same_figure(event.get("explanation", {}))
+					if apart != "":
+						game.request_explanation(apart)
+						continue
 					if event.has("explanation"):
+						event["explanation"]["name"] = card.name_shown
 						trace.show_explanation(event["explanation"])
 					else:
 						trace.show_error(event["name"], event["error"])

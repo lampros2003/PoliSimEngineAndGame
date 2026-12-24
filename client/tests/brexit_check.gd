@@ -122,6 +122,10 @@ func _initialize() -> void:
 				fault = await _part_faults(name, answer, promised)
 			if fault != "":
 				return _fail(fault)
+	if chosen.is_empty() and not look and not world:
+		var left := await _no_deal_faults()
+		if left != "":
+			return _fail(left)
 	DirAccess.remove_absolute(first_save)
 	DirAccess.remove_absolute(last_save)
 	if not dominated.is_empty():
@@ -136,6 +140,65 @@ func _initialize() -> void:
 		return _fail("only %d answers were given" % answers_given)
 	print("brexit_check: the exit clock's card as the model has it, with the whips' count; %d questions put, each sheet showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, capital, vote, exit day and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
 	quit(0)
+
+
+## The country leaves with no deal: the sheet put when exit day is close gives the months to it as the
+## clock has them; the report of exit day calls its coming neither good nor bad; the card says what no
+## deal moves, not what set it off; and why exports fell names its causes, not exports again ("" when so).
+func _no_deal_faults() -> String:
+	if not await _load(SAVE_AT):
+		return "no deal: the save did not load"
+	_params({"events_force_ending": 2})
+	var close := false
+	var guard := 0
+	while int(main.game.latest("events_brexit_stage")) == 0 and guard < 12:
+		guard += 1
+		for d in main.unanswered_dilemmas():
+			var name := str(d["name"])
+			if name == "events_deadline":
+				close = true
+				if int(main.game.latest("events_months_left")) != 2 or not str(d["doc"]).begins_with("Exit day is two months away"):
+					return "no deal: %d months before exit day the sheet says \"%s\"" % [main.game.latest("events_months_left"), d["doc"]]
+			# The vote is put off, then the country leaves with no deal.
+			main.answer_dilemma(name, 4 if name in ["events_deal_vote", "events_deadline"] else 1)
+			await _settle()
+		_close_question()
+		await _run_month()
+	if int(main.game.latest("events_brexit_stage")) != 2 or not close:
+		return "no deal: Brexit stands at %s after %d months, the close of exit day asked %s" % [main.game.latest("events_brexit_stage"), guard, close]
+	var tones := {}
+	for line in _report_lines("Situations"):
+		tones[str(line["name"])] = str(line["tone"])
+	if tones.get("Exit day") != "plain" or tones.get("Left the EU with no deal") != "bad":
+		return "no deal: the report of exit day has the situations %s" % tones
+	main.open_situation("events_left_no_deal")
+	await _open()
+	var card = main.indicator_card()
+	if card == null or not card.set_off_text.begins_with("Barriers to EU trade") or card._set_off_words() != "Moves":
+		return "no deal: its card says %s %s" % [card._set_off_words() if card != null else "nothing", card.set_off_text if card != null else ""]
+	await _shot("no-deal")
+	main.close_popup()
+	for i in 2:
+		_answer_all()
+		await _settle()
+		await _run_month()
+	for d in main.unanswered_dilemmas():
+		if str(d["name"]) == "events_repair_talks" and str(d["doc"]).contains("months after"):
+			return "no deal: two months after exit day the sheet says \"%s\"" % d["doc"]  # it can wait: no count of months
+	_close_question()
+	main.report.dismiss()
+	# What each figure moved for: not itself again, nor a goal nobody set.
+	var not_causes := {"exports": "your decisions apart", "house_prices": "target"}
+	for row: String in not_causes:
+		main.open_indicator(row)
+		await _until(func() -> bool: return main.current_trace() != null and main.current_trace()._bars.size() > 0)
+		var causes: Array = _words(main.current_trace()._rows)
+		causes.append_array(main.current_trace()._rows.find_children("*", "Button", true, false).map(func(b): return b.text))
+		if causes.any(func(words): return str(words).contains(not_causes[row])):
+			return "no deal: %s moved because of %s" % [row, causes]
+		await _shot("no-deal-" + row)
+		main.close_popup()
+	return ""
 
 
 ## The report under the answer: the vote on the deal with the majority the sheet counted, exit day

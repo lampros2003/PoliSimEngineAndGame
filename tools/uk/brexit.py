@@ -624,12 +624,13 @@ QUESTIONS = [
          O("referendum", "Second referendum", "If Leave wins, the deal stands",
            {"government_standing": standing(12, leave=-0.03, remain=0.02)}, capital=20.0, party=wing((-14.0, -30.0, -40.0), (-10.0, 0.0, -24.0)), chance=confidence(side(0.7, 0.4)), partner=side(-20.0, 20.0),
            stated={"exit": moves_exit("referendum"), "remain": "events_remain_odds"})]},
-    # The month before exit day with no vote held in time: the same choices but a referendum.
+    # Exit day is close with no vote held in time: the same choices but a referendum. The answer
+    # counts from next month, the month before exit day.
     {"name": "deadline", "brexit": True, "turn": True, "again": 1,
      "start": (f"events_brexit_stage == 0 and events_talks_stage < 6 and {NOT_DECIDED} and not events_lost_now and not events_passed_now"
                " and events_month + 2 == events_exit_next and (events_vote_due_next <= events_month or events_vote_due_next >= events_exit_next)"),
      "label": "Brexit: exit day is close",
-     "doc": "Exit day is next month and the Commons has not voted on the deal. Without a ratified deal or more time, the country leaves the EU with no deal",
+     "doc": "Exit day is two months away and the Commons has not voted on the deal. Without a ratified deal or more time, the country leaves the EU with no deal",
      "plate": {"icon": "vote", "tone": "brick", "beside": ["parliament", "parliament"]},
      "outcomes": ["Confidence vote won", "Confidence vote lost"],
      "options": [
@@ -659,7 +660,7 @@ QUESTIONS = [
             "government_standing": standing(12, leave=0.015, remain=-0.03)}, move=4.0, party=wing((-8.0, -2.0, 6.0), (-6.0, -8.0, 2.0)))]},
     {"name": "repair_talks", "brexit": True, "start": "events_brexit_stage == 2 and events_month + 1 == events_exit_month + 3",
      "label": "After no deal: talks to repair trade",
-     "doc": "Three months after leaving with no deal, lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open",
+     "doc": "The country has left with no deal. Lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open",
      "plate": {"icon": "trade-barriers", "tone": "brick", "beside": ["exports", "exports"]},
      "options": [
          O("deal", "Pay and seek a basic deal", "Barriers fall by a quarter. Subsidies are 4% higher for two years, about £0.8bn a year. Business confidence rises for a year. Leave voters feel let down",
@@ -1476,7 +1477,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="The country has left the EU with a deal. Trade stays as it was until the transition ends",
         start="events_stage_next == 1")
     add("situation", "events_left_no_deal", label="Left the EU with no deal",
-        doc="The country has left the EU with no deal. Barriers to trade with the EU rise over a year",
+        doc="Trade with the EU meets new barriers. They rise over a year",
         start="events_stage_next == 2")
     add("situation", "events_stayed", label="Brexit stopped", good=True,
         doc="A second referendum voted to remain in the EU",
