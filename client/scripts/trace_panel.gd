@@ -203,8 +203,9 @@ func show_explanation(e: Dictionary) -> void:
 			if str(input_entry.get("kind", "")) == "lever" and lagged.is_empty() and not part["lagged"] and part["now"] != null and part["before"] != null \
 					and not is_equal_approx(float(part["now"]), float(part["before"])):
 				line["text"] = "%s %s → %s" % [label_of(symbol), fmt.value(input_entry, part["before"], false, false), fmt.value(input_entry, part["now"], false, false)]
-			line["tip"] = "Now %s, before %s" % [fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
-			line["row"] = str(input_entry.get("row", ""))
+			if part["now"] != null:  # an answer to a question has no figures of its own
+				line["tip"] = "Now %s, before %s" % [fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
+				line["row"] = str(input_entry.get("row", ""))
 		line["symbol"] = symbol
 		lines.append(line)
 		biggest = maxf(biggest, absf(line["effect"]))

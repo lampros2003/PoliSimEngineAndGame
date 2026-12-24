@@ -6,7 +6,7 @@ use common::{base, check_series, model_of, root};
 
 use std::sync::Arc;
 
-use polisim_core::{Model, RunConfig, Simulation, Val};
+use polisim_core::{Model, Num, RunConfig, Simulation, Val};
 use toml::Value;
 
 #[test]
@@ -120,4 +120,24 @@ fn a_translation_that_leaves_a_dilemma_out_says_so() {
             "dilemma.dock_strike_walkout.option.wait.doc"
         ]
     );
+}
+
+#[test]
+fn an_answer_is_one_cause_of_what_it_moves() {
+    // An answer for three months needs both the answer and its age: held back one at a time, each was
+    // given the whole effect, and the rest took one of them away again.
+    let mut sim = Simulation::new(Arc::new(with_the_dilemma()), RunConfig::default()).unwrap();
+    sim.set_tracing(true);
+    sim.set_commands(vec![(2, "d".to_string(), Value::Integer(1))]);
+    let mut moved = Vec::new();
+    for month in 0..8 {
+        sim.step().unwrap();
+        let Ok(e) = sim.explain("cost") else { continue };
+        assert_eq!(e.remainder.as_f64(), 0.0, "month {month}");
+        for part in e.parts.iter().filter(|p| p.effect.is_some_and(|n| !n.is_zero())) {
+            assert_eq!(part.symbol.as_deref(), Some("d"), "month {month}");
+            moved.push(part.effect);
+        }
+    }
+    assert_eq!(moved, [Some(Num::Real(1.0)), Some(Num::Real(-1.0))]); // it begins, and it ends
 }

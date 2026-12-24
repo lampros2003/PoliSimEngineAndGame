@@ -2395,7 +2395,8 @@ plain = true
 phase = "accounts"
 expr = "1.0 + migration_growth * min(months_elapsed, 24) / 12.0"
 
-[var.policy_migration_factor]'''
+[var.policy_migration_factor]
+label = "Visas, refugees and free movement"'''
 
 [[edit]]
 file = "policies.toml"

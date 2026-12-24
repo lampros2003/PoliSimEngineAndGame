@@ -74,11 +74,12 @@ The sizes are judgements; tests/test_brexit.py holds what the deck does over man
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import world
 
-from later import CONFERENCE_AGAIN, FROM, later
+from later import CONFERENCE_AGAIN, FROM, PAY_AWARDS, later
 from mod_text import add_table, chain, number, other_questions, run
 
 # Months counted from May 2017 (0): the game's first month is May 2017 and the election is June.
@@ -402,6 +403,16 @@ def standing(months: int, leave=0.0, remain=0.0, other="") -> str:
     if other:
         parts.append(other)
     return "{base} + select({age} < %d, %s, 0.0)" % (months, " + ".join(parts))
+
+
+def waits(q: dict) -> str:
+    """The months before a question can be put again: its `again`, or as long as the answer given runs where that is
+    longer, for a new answer ends what the last one did."""
+    least = q.get("again") or 1
+    lasts = [max([least, *(int(m) for f in o["effect"].values() for m in re.findall(r"{age} < (\d+)", f))]) for o in q["options"]]
+    if q.get("again") is None or max(lasts) == least:
+        return str(least)
+    return chain([str(m) for m in lasts], f"events_{q['name']}_choice", str(least))
 
 
 def exit_after(kind: str, a: str) -> str:
@@ -737,7 +748,8 @@ QUESTIONS = [
            party=side(2.0, -6.0))]},
     {"name": "rail_strikes", "state": True,
      # No strikes from the virus's warning through its first year.
-     "start": "strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near",
+     "start": "strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near"
+              " and (events_pay_claim_choice <= 1 or events_pay_claim_age >= 18)",  # nor while the days lost are those of a pay claim refused
      "label": "Rail strikes",
      "doc": "Rail workers strike over plans to run trains without a guard, and over pay that has fallen behind prices. Commuters into London and the big cities face months of cancelled trains",
      "plate": {"icon": "train", "tone": "brick", "beside": ["strikes", "strikes"]},
@@ -1156,7 +1168,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         lines.append(f"# ---------------------------------------------------------------- {q['label']}\n")
         # A question put once (no `again`) may still be put again by events_force, for the checks.
         again = q.get("again")
-        guard_force = f"not {n}_open and ({n}_choice == 0 or {n}_age + 1 >= {again or 1})"
+        guard_force = f"not {n}_open and ({n}_choice == 0 or {n}_age + 1 >= {waits(q)})"
         guard_open = guard_force if again is not None else f"not {n}_open and {n}_choice == 0"
         if q.get("state"):
             # A question from the state of the country waits for room, as the model's own do:
@@ -1540,6 +1552,14 @@ def write(out_dir: Path) -> tuple[str, str]:
         start="events_partner_trust < events_partner_strained and player_governs and months_elapsed >= 3",
         end="events_partner_trust >= events_partner_strained + 5.0 or not player_governs")
 
+    claim = next(q for q in QUESTIONS if q["name"] == "pay_claim")
+    var("events_pay_award", "real", "prev(events_pay_award) * select(events_pay_claim_age == 0, "
+        + chain([repr(PAY_AWARDS[o["name"]]) for o in claim["options"]], "events_pay_claim_choice", "1.0") + ", 1.0)",
+        label="Pay claims met", doc="How much higher public pay is for the pay claims met so far", plain=True, initial=1.0, phase="income")
+    var("events_eu_migration_due", "real", "events_eu_migration * select(events_brexit_stage == 1 or events_brexit_stage == 2, "
+        "clamp(events_deal_borders / 3.0, 0.0, 1.0), 0.0) - events_eu_migration_cut", unit="person/year",
+        doc="How much further net migration from the EU will fall from the end of free movement, whatever the government does")
+
     lines.append("# ---------------------------------------------------------------- the questions\n")
     lines += dilemmas
 
@@ -1584,6 +1604,11 @@ def write(out_dir: Path) -> tuple[str, str]:
     patch("var", "tax_wedge_target", "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand")
     patch("flow", "transfers_abroad", "{base} - prev(events_payments_saved) + prev(events_settlement_now)")
     patch("var", "policy_migration_factor", "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))")
+    # A new term's pledge asks for a fifth less than where net migration is going, not than where it stands: with a deal
+    # free movement ends in the months about the election of 2022, and the fall it brings kept the pledge with nothing done.
+    row = "pledge_net_migration_annual"
+    patch("var", f"{row}_change", f"{{base}} - (1.0 - {row}_stride) * events_eu_migration_due")
+    patch("flow", "public_pay", "round({base} * events_pay_award)")
     # House prices after no deal fall with the barriers, over a year, and less if talks repair some trade.
     patch("var", "house_price_target", "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))")
     # The taxes on homes and capital fall after no deal with prices and sales.

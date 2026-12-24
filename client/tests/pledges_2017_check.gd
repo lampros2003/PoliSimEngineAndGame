@@ -263,6 +263,12 @@ func _won_night() -> String:
 		return "the new term's first month, %s" % moved
 	if main._chip[main._approval_key()]["button"].get_meta("change").text == "":
 		return "approval moves the month after an election won, and the top bar does not say so"
+	# Partners no longer needed left the government with the election: a group's approval counts their voters too,
+	# so before and after are not one figure.
+	if main.government_changed_since(main.game.steps_done() - 1, true):
+		var groups: Array = _report_lines("Most affected").filter(func(line): return str(line["key"]).begins_with("group:"))
+		if not groups.is_empty():
+			return "the month after the partners left, the report says %s" % [groups.map(func(line): return line["text"])]
 	var wrong := await _marks()
 	return wrong if wrong != "" else await _situations()
 

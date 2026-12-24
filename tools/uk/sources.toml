@@ -600,6 +600,17 @@ format = "html"
 file = "dhsc_strikes_2024.html"
 note = "Read by hand for tools/uk/later.py: 507,000 appointments put off from July 2023 to February 2024, which added 140,000 to the waiting list; no generator reads it"
 
+[dataset.ons_f8xz]
+title = "Labour disputes; working days lost due to strike action; public sector (F8XZ)"
+publisher = "Office for National Statistics"
+url = "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/timeseries/f8xz/lms/data"
+page = "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/timeseries/f8xz/lms"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for National Statistics, Labour disputes; working days lost due to strike action; public sector"
+format = "json"
+file = "ons_f8xz.json"
+note = "Read by hand for tools/uk/later.py: 1,018,000 days from July 2023 to February 2024 (release of 15 December 2026); no generator reads it"
+
 [dataset.dhsc_discharge_2023]
 title = "Rapid evaluation of the 2022 to 2023 discharge funds"
 publisher = "Department of Health and Social Care"

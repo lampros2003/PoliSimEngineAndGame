@@ -1602,6 +1602,9 @@ For the last completed step `t`, and a value `x` computed by a formula `f`:
 - The **effect** of one input is `f(context of t)` minus `f(context of t with that one
   input taken from the context of t - 1)`. Random draws count as an input: their effect
   uses step `t - 1`'s draws.
+- The answer in force to a dilemma and the months since it are one input, held back together
+  and named by the dilemma: an answer for some months needs both, and held back one at a
+  time each had the whole effect.
 - The **remainder** is the change minus the sum of effects. It is zero for any formula
   that adds and subtracts its inputs; otherwise it is the part due to inputs acting
   together, and the client shows it.

@@ -44,6 +44,7 @@ COSTS = [
     ("prisons_full", 2, "public_investment", 24, 0.5), ("prisons_full", 3, "procurement", 12, 0.1),
     ("universities", 2, "procurement", 12, 0.3), ("universities", 3, "exports", 12, -0.5),
     ("small_boats", 1, "procurement", 12, 0.2), ("small_boats", 2, "procurement", 24, 0.3),
+    ("small_boats", 3, "procurement", 48, 0.7),
     ("fuel_protest", 1, "fuel_duty_change", 12, -2.4), ("fuel_protest", 2, "subsidies", 12, 0.2),
 ]
 
@@ -96,7 +97,7 @@ class SecondTerm(unittest.TestCase):
                 self.assertGreaterEqual(len(asked), 6)  # different ones
 
     def test_a_question_waits_before_it_comes_again(self):
-        again = {f"events_{q['name']}": q["again"] for q in QUESTIONS if q["name"] in LATER} | {"events_conference": 23}
+        again = {f"events_{q['name']}": q["again"] or END for q in QUESTIONS if q["name"] in LATER} | {"events_conference": 23}
         for key, rows in self.games.items():
             last: dict[str, int] = {}
             for month, row in enumerate(rows):
@@ -147,6 +148,58 @@ class Conditions(unittest.TestCase):
         self.assertEqual(self.asked("labour", {"tuition_fee_cap": 11000})["events_universities"], 0)
 
 
+def put(sim, name: str, answer: int) -> tuple[dict, bool]:
+    """The month in which question `name` is forced, and whether it was put; `answer` is given for the next month."""
+    sim.set_param("events_force", NUMBER[name])
+    row = sim.step()
+    sim.set_param("events_force", 0)
+    sim.commands[sim.steps_done] = {d["name"]: (answer if d["name"] == f"events_{name}" else 1)
+                                    for d in sim.model.dilemmas if row.get(d["name"] + "_open")}
+    return row, bool(row[f"events_{name}_open"])
+
+
+class PutAgain(unittest.TestCase):
+    """What an answer did is not undone by the answer to the same question years later."""
+
+    def test_a_pay_award_outlasts_the_next_claim(self):
+        """It ended when the next claim was answered: to refuse cut public pay by 4%, and to pay again cost nothing."""
+        def play(model, item):
+            seed, second = item
+            sim = start(model, "conservative", "middle", seed)
+            for _ in played(sim, 60):
+                pass
+            plain = sim.fork().run(39)
+            _, first_put = put(sim, "pay_claim", 1)
+            sim.run(36)
+            _, second_put = put(sim, "pay_claim", second)
+            return first_put and second_put, sim.step()["public_pay"] / plain[-1]["public_pay"]
+
+        items = [(seed, second) for seed in (3, 4) for second in (1, 2, 3)]
+        for (seed, second), (asked, rise) in zip(items, run_side_by_side(CONSERVATIVE, items, play, mods=MODS_2017["conservative"])):
+            with self.subTest(seed=seed, second=second):
+                self.assertTrue(asked)
+                self.assertAlmostEqual(rise, 1.04 * (1.04, 1.02, 1.0)[second - 1], delta=0.005)
+
+    def test_an_answer_runs_to_its_end(self):
+        """None is put again while the last answer still runs: the new one ended the old one's spending early."""
+        lasts = {("nhs_winter", 2): 36, ("nhs_winter", 3): 24, ("defence_summit", 1): 48, ("defence_summit", 3): 36,
+                 ("small_boats", 1): 36, ("small_boats", 3): 48}
+
+        def play(model, item):
+            sim = start(model, "conservative", "middle", 3)
+            for _ in played(sim, 60):
+                pass
+            put(sim, *item)
+            sim.run(lasts[item] - 2)
+            sim.set_param("events_force", NUMBER[item[0]])
+            return [bool(row[f"events_{item[0]}_open"]) for row in sim.run(3)]
+
+        for item, asked in zip(lasts, run_side_by_side(CONSERVATIVE, list(lasts), play, mods=MODS_2017["conservative"])):
+            with self.subTest(question=item):
+                self.assertFalse(asked[0])
+                self.assertTrue(any(asked[1:]))
+
+
 class Costs(unittest.TestCase):
     """What an answer costs is what its words say."""
 
@@ -166,11 +219,7 @@ class Costs(unittest.TestCase):
             out = {None: rest.run(max(wanted.values()))}  # the same game without the question
             for (name, k), months in wanted.items():
                 copy = sim.fork()
-                copy.set_param("events_force", NUMBER[name])
-                asked = copy.step()
-                copy.set_param("events_force", 0)
-                copy.commands[copy.steps_done] = {d["name"]: (k if d["name"] == f"events_{name}" else 1)
-                                                  for d in model.dilemmas if asked.get(d["name"] + "_open")}
+                put(copy, name, k)
                 out[name, k] = copy.run(months)
             return out
 
@@ -193,6 +242,14 @@ class Costs(unittest.TestCase):
             fewer = sum(b["treatments"] - a["treatments"] for a, b in zip(struck, calm))
             self.assertTrue(120_000 <= fewer <= 165_000, fewer)
             self.assertGreater(struck[8]["waiting_list"], calm[8]["waiting_list"] + 30_000)
+
+
+    def test_a_claim_refused_shows_in_the_days_lost_to_strikes(self):
+        """The public sector lost 1.0 million days in the eight months of July 2023 to February 2024 (ONS, F8XZ)."""
+        for rows in self.rows:
+            more = [a["strike_days"] - b["strike_days"] for a, b in zip(rows["pay_claim", 3][:12], rows[None][:12])]
+            self.assertTrue(1_000_000 <= max(more) <= 1_500_000, more)
+            self.assertLess(more[11], 0.6 * max(more))  # and they fall once the strikes are over
 
 
 class AfterTheFirstTerm(unittest.TestCase):
@@ -221,21 +278,32 @@ class AfterTheFirstTerm(unittest.TestCase):
                     self.assertEqual(rows[settled + 1]["unfair"], 0)
 
     def test_a_renewed_migration_pledge_can_be_kept(self):
-        """A second and a third term each ask for a fifth less than the figure then. The visa threshold raised each
+        """A second and a third term each ask for a fifth less than the figure then, once the end of free movement has
+        done what it will. The visa threshold raised each
         term keeps both; it was the first term's 77,000 again, and a third term's target was 15,600 a year."""
         def play(model, seed):
             sim = start(model, "conservative", "middle", seed)
             for month, threshold in ((1, 35_000), (62, 40_000), (122, 60_000)):
                 sim.commands.setdefault(month, {})["visa_threshold"] = threshold
-            return [(row["net_migration_annual"], row["pledge_net_migration_annual_change"]) for row, _ in played(sim, 181)]
+            return [(row["net_migration_annual"], row["pledge_net_migration_annual_change"], row["events_eu_migration_due"]) for row, _ in played(sim, 181)]
 
         for rows in run_side_by_side(CONSERVATIVE, [1, 2, 3], play, mods=MODS_2017["conservative"]):
             for made, judged in ((61, 120), (121, 180)):
-                stood, change = rows[made]
+                stood, change, due = rows[made]
                 with self.subTest(made=made):
-                    self.assertAlmostEqual(change, -0.2 * stood, delta=1.0)
+                    self.assertAlmostEqual(change, -0.2 * (stood - due) - due, delta=1.0)
                     self.assertGreater(stood + change, 30_000)
                     self.assertLessEqual(rows[judged][0], stood + change)
+
+    def test_a_renewed_migration_pledge_is_not_kept_by_doing_nothing(self):
+        """With a deal free movement ends about the election of 2022: the fall it brought kept the pledge by itself."""
+        def play(model, ending):
+            return [(row["net_migration_annual"], row["pledge_net_migration_annual_change"])
+                    for row, _ in played(start(model, "conservative", ending, 1), 121)]
+
+        for ending, rows in zip(ENDINGS_2017, run_side_by_side(CONSERVATIVE, list(ENDINGS_2017), play, mods=MODS_2017["conservative"])):
+            with self.subTest(ending=ending):
+                self.assertGreater(rows[120][0], 1.1 * sum(rows[60]))
 
 
 if __name__ == "__main__":
