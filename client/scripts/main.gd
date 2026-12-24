@@ -393,14 +393,8 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	report.title = ""
 	report.visible = false
 	await _breathe()
-	var error := ""
-	if not params.is_empty():
-		# The pledges made, as the model's parameters; the save keeps them.
-		error = game.open_with_params(scenario_path, mods, language, null if seed == NO_SEED else seed, params)
-	elif seed == NO_SEED:
-		error = game.open_game(scenario_path, mods, language)
-	else:
-		error = game.open_seeded(scenario_path, mods, language, seed)
+	# With the parameters set (the pledges made, say), which the save keeps.
+	var error := game.open_with_params(scenario_path, mods, language, null if seed == NO_SEED else seed, params)
 	await _breathe()
 	started = error == ""
 	if error != "":
