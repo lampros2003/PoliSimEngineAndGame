@@ -30,7 +30,8 @@ extends "res://tests/check.gd"
 ##     the save: the scenario's is another);
 ## 17. a game built over several frames, as on a player's screen, has its board, its nodes and
 ##     their names where a game built at once has them, and so has one loaded over several frames;
-## 18. the 2017 game's save, with its whole table of effects, is under SAVE_MOST and loads with it.
+## 18. the 2017 game's save, with its whole table of effects, is under SAVE_MOST and loads with it;
+## 19. an area open while that game is loaded lights the statistics it lit before.
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 const SAVE_MOST := 2000000  # bytes; it is about 1.65 million in the second month
@@ -67,7 +68,7 @@ func _initialize() -> void:
 	if _failed:
 		quit(1)
 		return
-	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved; a board laid out over several frames, for a new game or a load, stands as one laid out at once; the 2017 game's save is small")
+	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved; a board laid out over several frames, for a new game or a load, stands as one laid out at once; the 2017 game's save is small, and an area open over a load lights what it lit")
 	quit(0)
 
 
@@ -458,10 +459,19 @@ func _save_size() -> void:
 	main.save_path = ProjectSettings.globalize_path("user://state_check.psave")
 	main.advance(1)
 	await _settle()
+	# Until the engine says the table is done, however long this machine takes: the runner's own limit
+	# ends a game that never does.
 	main._want_effects()
-	if not await _until(func() -> bool: return not main._measured.is_empty() and not main.effects_running and main._effects_timer.is_stopped(), 60.0):
-		_fail("18. the table of effects is not done")
+	while main.effects_running or main._measured.is_empty() or not main._effects_timer.is_stopped():
+		if main.failed:
+			_fail("18. the game stopped before its table of effects was done")
+			return
+		await process_frame
 	await _settle()
+	var area: String = main.board.areas[0]["name"]
+	main.board.open_the_area(area)
+	var lit := _sorted(main.board.open_lit())
+	main.board.close_area()
 	var lines: int = main._measured.size()
 	main.save_game()
 	await _settle()
@@ -471,6 +481,15 @@ func _save_size() -> void:
 	var at: int = main.game.steps_done()
 	if not await _load(at) or main._measured.size() != lines:
 		_fail("18. the loaded game has %d lines of the table at month %d, not %d at %d" % [main._measured.size(), main.game.steps_done(), lines, at])
+	main.board.open_the_area(area)
+	await _load(at)
+	if lit.is_empty() or _sorted(main.board.open_lit()) != lit:
+		_fail("19. %s open over a load lights %s, not %s" % [area, _sorted(main.board.open_lit()), lit])
+
+
+static func _sorted(keys: Array) -> Array:
+	keys.sort()
+	return keys
 
 
 ## A new game of `path` with `seed`, run to month `months` (each question answered with

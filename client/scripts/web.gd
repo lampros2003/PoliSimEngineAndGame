@@ -1143,11 +1143,7 @@ func _lay() -> void:
 	# found are set back (a policy brought in or taken off, a check that lays it out again).
 	var sig := _layout_sig()
 	if sig == _laid_sig:
-		_restore(_laid_places)
-		_quiet = _laid_quiet.duplicate()
-		_hidden = _laid_hidden.duplicate()
-		_gone = _laid_gone.duplicate()
-		_label_faults = _laid_faults
+		_restore_laid()
 	elif _kept_for == _kept_sig(sig):
 		_take_kept()
 		_laid_sig = sig
@@ -1407,6 +1403,11 @@ func _take_kept() -> void:
 		var was: Dictionary = _kept[key]
 		nodes[key]["r"] = was["r"]
 		nodes[key].merge(was)
+	_restore_laid()
+
+
+## The places and names the last layout found, set back.
+func _restore_laid() -> void:
 	_restore(_laid_places)
 	_quiet = _laid_quiet.duplicate()
 	_hidden = _laid_hidden.duplicate()
@@ -1758,9 +1759,8 @@ func _disc_clear(key: String, p: Vector2, ring := true) -> bool:
 func _layout_from(turn: float) -> bool:
 	_area_scale = {}
 	_area_rows = {}
-	_unit = clampf(minf(size.x / 1.55, size.y) / 800.0, 0.72, 2.2)
+	_measure()
 	var u := _unit
-	_c = size / 2.0 + Vector2(0, 6.0 * u)
 	var rim_room := 34.0 * u  # the area names outside the policies
 	var outer := Ring.new(_c, size.x / 2.0 - rim_room - RADIUS[3] * u - 14.0 * u, size.y / 2.0 - rim_room - RADIUS[3] * u - 6.0 * u)
 	if outer.length() < TWO_ROWS_BELOW * u * keys_of_unordered("policy").size():
@@ -1806,37 +1806,12 @@ func _layout_from(turn: float) -> bool:
 		var w := area_gap
 		for key in a["indicators"]:
 			var n: Dictionary = nodes[key]
-			var px := node_label_size(n)
-			var text := str(n["label"])
-			var wide := _text_w(name_font, text, px)
-			var split := _wrapped(text, name_font, px)
-			if split.size() == 2:
-				wide = minf(wide, maxf(_text_w(name_font, split[0], px), _text_w(name_font, split[1], px)))
-			if n.get("figured", false):
-				wide = maxf(wide, _figure_room(n))
-			w += (wide + 8.0 * u) * 0.5
+			w += (minf(_name_wide(n, name_font), maxf(_text_w(name_font, str(n["label"]), node_label_size(n)), _figure_room(n) if n.get("figured", false) else 0.0)) + 8.0 * u) * 0.5
 		_flat_need.append(w)
 	var start := outer.fraction(TAU - PI * turn) if areas.size() > 2 else 0.0
 	_ring_start = start
 	var shares := _allocate(p_need, i_need, start, outer, middle)
-	var total_share := 0.0
-	for s in shares:
-		total_share += s
-	# Labels at the top and bottom of the rim sit side by side and want more of
-	# its length than those down the sides, which stack: the areas there take more room (the
-	# nodes' size still follows the plain need).
-	var f0 := start
-	var weighted := []
-	for i in areas.size():
-		var share: float = shares[i] / total_share
-		weighted.append(p_need[i] * (1.0 + 0.0 * absf(cos(outer.angle(f0 + share / 2.0)))))
-		f0 += share
-	shares = _allocate(weighted, i_need, start, outer, middle)
-	var weighted_total := 0.0
-	for s in shares:
-		weighted_total += s
-	for i in shares.size():
-		shares[i] *= total_share / weighted_total
+	var total_share := _sum(shares)
 	# A board with more nodes than its rings hold draws them smaller, never
 	# overlapping (down to two thirds of their size).
 	var fits := outer.length() / total_share
@@ -1847,7 +1822,7 @@ func _layout_from(turn: float) -> bool:
 		# its discs need at their size as drawn (with 1.5 px between gauges) asks for more, a few
 		# times, the room coming from areas with length to spare.
 		var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * u
-		var k := clampf(0.75 + 0.2 * u, 0.9, 1.0)
+		var k := _small()
 		var scale := _node_scale
 		if fits < 0.55:
 			scale = clampf(0.66 * fits / 0.62, minf(8.0 / (RADIUS[1] * u * k), 0.66), 0.66)
@@ -1864,9 +1839,7 @@ func _layout_from(turn: float) -> bool:
 			for i in areas.size():
 				floor_need.append(maxf(float(p_need[i]) * float(boost[i]), float(name_need[i])))
 			var floored := _allocate(floor_need, i_need, start, outer, middle)
-			var floored_total := 0.0
-			for v in floored:
-				floored_total += v
+			var floored_total := _sum(floored)
 			var short := false
 			for i in areas.size():
 				var span: float = floored[i] / floored_total * outer.length()
@@ -1882,7 +1855,7 @@ func _layout_from(turn: float) -> bool:
 	# another (Fuel duty and Transport): there the discs are smaller still, never so small that
 	# the least of them takes under 24 px with its margin (node_at).
 	if fits < 0.55:
-		var least := 8.0 / (RADIUS[1] * u * clampf(0.75 + 0.2 * u, 0.9, 1.0))
+		var least := 8.0 / (RADIUS[1] * u * _small())
 		_node_scale = clampf(0.66 * fits / 0.62, minf(least, 0.66), 0.66)
 	var rim := Ring.new(_c, outer.rx + RADIUS[3] * u + 16.0 * u, outer.ry + RADIUS[3] * u + 12.0 * u)
 	_rim_ring = rim
@@ -1975,9 +1948,7 @@ func _allocate(p_need: Array, i_need: Array, start: float, outer: Ring, middle: 
 	for i in areas.size():
 		shares.append(maxf(p_need[i], i_need[i] * outer.length() / middle.length()))
 	for attempt in 6:
-		var total := 0.0
-		for s in shares:
-			total += s
+		var total := _sum(shares)
 		var f := start
 		var short := false
 		for i in areas.size():
@@ -2000,7 +1971,27 @@ func _allocate(p_need: Array, i_need: Array, start: float, outer: Ring, middle: 
 	return shares
 
 
-## How far round a ring the polar angles from rom to 	o (clockwise) reach, as a fraction.
+## The board's unit and centre for its size.
+func _measure() -> void:
+	_unit = clampf(minf(size.x / 1.55, size.y) / 800.0, 0.72, 2.2)
+	_c = size / 2.0 + Vector2(0, 6.0 * _unit)
+
+
+## How much smaller a disc is drawn on a small screen.
+func _small() -> float:
+	return clampf(0.75 + 0.2 * _unit, 0.9, 1.0)
+
+
+## How wide a node's name is, on two lines where it takes them, or its figure where that is wider.
+func _name_wide(n: Dictionary, font: Font) -> float:
+	var px := node_label_size(n)
+	var text := str(n["label"])
+	var split := _wrapped(text, font, px)
+	var wide := maxf(_text_w(font, split[0], px), _text_w(font, split[1], px)) if split.size() == 2 else _text_w(font, text, px)
+	return maxf(wide, _figure_room(n)) if n.get("figured", false) else wide
+
+
+## How far round a ring the polar angles `from` to `to` (clockwise) reach, as a fraction.
 func _span(ring: Ring, from: float, to: float) -> float:
 	var s := fposmod(ring.fraction(to) - ring.fraction(from), 1.0)
 	return s if s > 1e-6 else 1.0  # the whole way round
@@ -2022,7 +2013,7 @@ func _settle_row(ring: Ring) -> bool:
 		var moved := false
 		for key in _short_pair:
 			var name := str(nodes[key].get("area", ""))
-			var least: float = DISC_LEAST / (RADIUS[int(nodes[key]["tier"])] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0))
+			var least: float = DISC_LEAST / (RADIUS[int(nodes[key]["tier"])] * _unit * _node_scale * _small())
 			var now := float(_area_scale.get(name, 1.0))
 			if not _area_rows.has(name) and now * 0.96 >= least:
 				_area_scale[name] = now * 0.96
@@ -2051,7 +2042,7 @@ func _place_zigzag(keys: Array, ring: Ring, f0: float, f1: float) -> void:
 	var n := keys.size()
 	if n == 0:
 		return
-	var k := clampf(0.75 + 0.2 * _unit, 0.9, 1.0)
+	var k := _small()
 	var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * _unit
 	var step := (f1 - f0) * ring.length() / n
 	var most := maxf(minf(step - gauge - 1.5, step - 4.5), DISC_LEAST)
@@ -2122,7 +2113,7 @@ func _place_row(keys: Array, ring: Ring, f0: float, f1: float) -> void:
 		var node: Dictionary = nodes[keys[k]]
 		node["ring_f"] = f0 + (f1 - f0) * (float(k) + 0.5) / float(n)
 		node["pos"] = ring.at(node["ring_f"])
-		node["r"] = RADIUS[node["tier"]] * _unit * _node_scale * clampf(0.75 + 0.2 * _unit, 0.9, 1.0)  # a little smaller on a small screen
+		node["r"] = RADIUS[node["tier"]] * _unit * _node_scale * _small()  # a little smaller on a small screen
 		if node["kind"] == "policy":
 			# Never under DISC_LEAST; a disc held at it stands that much further in, its
 			# outer edge where it was, clear of the areas' names.
@@ -2173,7 +2164,7 @@ func _lay_full() -> bool:
 	_two_rows = true
 	_draft = true
 	_quiet = {}
-	_unit = clampf(minf(size.x / 1.55, size.y) / 800.0, 0.72, 2.2)
+	_measure()
 	_node_scale = 0.66
 	_area_gap = 14.0 * _unit
 	_mark_figured()
@@ -2286,7 +2277,6 @@ var _wants_more := {}  # policies whose names found no place -> how much more of
 ## room for a name either side), the statistics' two.
 func _full_rings() -> void:
 	var u := _unit
-	_c = size / 2.0 + Vector2(0, 6.0 * u)
 	var font := Palette.display(500)
 	var line := 0.0
 	var widths: Array = []
@@ -2294,18 +2284,11 @@ func _full_rings() -> void:
 	for key in keys_of_unordered("policy") + keys_of_unordered("indicator"):
 		await _breathe()  # each name is measured for the first time
 		var n: Dictionary = nodes[key]
-		var px := node_label_size(n)
-		var text := str(n["label"])
-		var w := _text_w(font, text, px)
-		var split := _wrapped(text, font, px)
-		if split.size() == 2:
-			w = maxf(_text_w(font, split[0], px), _text_w(font, split[1], px))
-		if n.get("figured", false):
-			w = maxf(w, _figure_room(n))
+		var w := _name_wide(n, font)
 		wide_of[key] = w
 		if n["kind"] == "policy":
 			widths.append(w)
-			line = maxf(line, px + 2.0)
+			line = maxf(line, node_label_size(n) + 2.0)
 	widths.sort()
 	var wide: float = widths[int(widths.size() * 0.8)]
 	var tall := 2.0 * line
@@ -2472,7 +2455,7 @@ func _place_full(start: float, room: float) -> void:
 		var ring: Ring = _stat_rings[k % _stat_rings.size()]
 		n["ring_f"] = ring.fraction(angle)
 		n["pos"] = ring.at(n["ring_f"])
-		n["r"] = maxf(RADIUS[n["tier"]] * u * _node_scale * clampf(0.75 + 0.2 * u, 0.9, 1.0) * 0.8, DISC_LEAST)
+		n["r"] = maxf(RADIUS[n["tier"]] * u * _node_scale * _small() * 0.8, DISC_LEAST)
 	_set_rim()
 	_crowded = rows_short() < 0.0
 	_finish_places(_inner_ring.ry)
@@ -4046,12 +4029,17 @@ func _open_now(name: String) -> void:
 		n["rest"] = true
 		n["leader"] = PackedVector2Array()
 		n["align"] = -1
+	_light_open()
+	_speak()
+
+
+## Lights the statistics the open area's policies move, as the effects table has them.
+func _light_open() -> void:
 	_open_lit.clear()
-	for key in keys:
+	for key in _open_keys:
 		for other in linked(key):
 			if nodes.has(other) and nodes[other]["kind"] == "indicator":
 				_open_lit[other] = true
-	_speak()
 
 
 ## Puts every policy of the open area back as it stood at rest, at once.
@@ -4108,7 +4096,7 @@ func _card_plan(keys: Array) -> Dictionary:
 
 func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 	var u := _unit
-	var k := clampf(0.75 + 0.2 * u, 0.9, 1.0)
+	var k := _small()
 	var r := clampf(RADIUS[2] * u * k * 0.8, DISC_LEAST + 2.0, RADIUS[2] * u * k)
 	if tight:
 		r = DISC_LEAST + 2.0
@@ -4780,6 +4768,9 @@ func select(key: String) -> void:
 ## The table of effects is whole: the links on screen are drawn with it. Nothing else on the board
 ## shows it.
 func effects_done() -> void:
+	if open_area != "":  # opened, or opened again by a load, before its effects were in
+		_light_open()
+		queue_layers()
 	_link_layer.queue_redraw()
 
 
