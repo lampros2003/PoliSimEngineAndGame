@@ -110,7 +110,6 @@ var _term_waits := false  # the end of the term waits for election night to clos
 var _pledges_due := false  # a new term's pledges are to be asked for once those sheets are put away
 ## The month whose election night has been shown (-1 for none).
 var _election_held_at := -1
-var _changes_seen := 0  # policy changes already looked at for defeated bills
 var failed := false
 ## The player's bloc lost office at an election; the game is over (a save can
 ## still be loaded).
@@ -234,7 +233,7 @@ func advance_queued() -> bool:
 
 
 func _ready() -> void:
-	in_steps = in_steps or not (DisplayServer.get_name() == "headless" or get_tree().get_script() != null)
+	in_steps = in_steps or not _scripted()
 	# A short game with no screen, to check a build made for players (release_run.gd).
 	if _argument("release-run", "") != "":
 		var code := ReleaseRun.play(OS.get_cmdline_user_args())
@@ -255,12 +254,7 @@ func _ready() -> void:
 	# And again when the player resizes or maximises the window. A scripted run (a
 	# check or the tour, whose SceneTree has a script) sets the window and its scale itself.
 	# A factor chosen is held to what the window can hold, in every run.
-	var settle := Timer.new()
-	settle.one_shot = true
-	settle.wait_time = 0.25
-	settle.timeout.connect(_window_resized)
-	add_child(settle)
-	get_window().size_changed.connect(settle.start)
+	get_window().size_changed.connect(_timer(0.25, _window_resized).start)
 	letter_keys = Settings.read("ui", "letter_keys", true)
 	# A control a key gives the keyboard shows its tooltip (focus.gd), from the first made.
 	Focus.watch(get_tree())
@@ -282,6 +276,11 @@ func _ready() -> void:
 	for name in _argument("mods", "").split(",", false):
 		mods.append(find_folder(name))
 	start(find_file(given), mods, _argument("language", ""), int(_argument("seed", str(NO_SEED))))
+
+
+## A run without a display, or one a script drives (a check, the tour).
+func _scripted() -> bool:
+	return DisplayServer.get_name() == "headless" or get_tree().get_script() != null
 
 
 ## Lists the scenarios and mods, and waits for the player's choice.
@@ -327,7 +326,7 @@ func new_seed() -> int:
 	var given := _argument("seed", "")
 	if given.is_valid_int():
 		return given.to_int()
-	if DisplayServer.get_name() == "headless" or get_tree().get_script() != null:
+	if _scripted():
 		return NO_SEED
 	return (randi() << 31) ^ randi()  # 63 bits, never negative
 
@@ -391,7 +390,6 @@ func start(path: String, mods := PackedStringArray(), language := "", seed := NO
 	_game_serial += 1  # answers to the last game's saves are dropped
 	_month_ran = false
 	politics.last_verdict = []
-	_changes_seen = 0
 	_dilemma_asked = ""
 	_forget_answer_looks()
 	report.title = ""
@@ -480,9 +478,9 @@ func new_game() -> void:
 	close_overlay()
 	if _key_sheet != null:
 		_key_sheet.close()
-	if _dialog != null and is_instance_valid(_dialog):
+	if is_instance_valid(_dialog):
 		_dialog.close()
-	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
+	if is_instance_valid(dilemma_dialog):
 		dilemma_dialog.queue_free()
 	report.dismiss()
 	report.visible = false
@@ -498,8 +496,7 @@ func start_from_screen(path: String, mods: PackedStringArray, resume: bool, lang
 	# A game makes pledges once its first month is in, and again after each election won
 	# (a run without a display or a scripted one only when it asks: it plays with none). Known before the
 	# board is laid out, which leaves the pledges' box its place.
-	var scripted := DisplayServer.get_name() == "headless" or get_tree().get_script() != null
-	_pledges_wanted = pledges_in_scripts or not scripted
+	_pledges_wanted = pledges_in_scripts or not _scripted()
 	_board_waits = true
 	await _start_in_steps(path, mods, language, NO_SEED if resume else (seed if seed != NO_SEED else new_seed()), _start_params)
 	_pledges_wanted = _pledges_wanted and started and not offered_pledges().is_empty()
@@ -537,24 +534,22 @@ static func _argument(key: String, fallback: String) -> String:
 	return fallback
 
 
-## A folder of the game, next to the client project or inside it (as for find_file).
+## A folder of the game, next to the client project (packaged build) or one level up (repository).
 static func find_folder(relative: String) -> String:
+	return _find(relative, DirAccess.dir_exists_absolute)
+
+
+## A file of the game, found as a folder is.
+static func find_file(relative: String) -> String:
+	return _find(relative, FileAccess.file_exists)
+
+
+static func _find(relative: String, there: Callable) -> String:
 	if relative.is_absolute_path():
 		return relative
 	var base := WebFiles.root()  # in a web browser, where the game's files were written
 	for candidate in [base.path_join(relative), base.path_join("..").path_join(relative)]:
-		if DirAccess.dir_exists_absolute(candidate):
-			return candidate.simplify_path()
-	return base.path_join(relative)
-
-
-## Finds a file shipped next to the project (packaged build) or one level up (repository).
-static func find_file(relative: String) -> String:
-	if relative.is_absolute_path():
-		return relative
-	var base := WebFiles.root()  # as find_folder
-	for candidate in [base.path_join(relative), base.path_join("..").path_join(relative)]:
-		if FileAccess.file_exists(candidate):
+		if there.call(candidate):
 			return candidate.simplify_path()
 	return base.path_join(relative)
 
@@ -626,10 +621,7 @@ func _scale_menus() -> void:
 
 func set_ui_scale(choice: float) -> void:
 	_apply_scale(choice, true)
-	var config := ConfigFile.new()
-	config.load(SETTINGS)
-	config.set_value("ui", "scale", choice)
-	config.save(SETTINGS)
+	_save_setting("ui", "scale", choice)
 	_apply_text_size()  # a larger screen leaves less room for the text; this updates the menu
 
 
@@ -724,7 +716,7 @@ func _text_changed() -> void:
 		politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
 		_model_version += 1  # so the refresh fills them
 		_refresh()
-	if _key_sheet != null and is_instance_valid(_key_sheet):
+	if is_instance_valid(_key_sheet):
 		var was_open := _key_sheet.visible
 		_key_sheet.queue_free()
 		_key_sheet = null
@@ -745,7 +737,7 @@ func _text_changed() -> void:
 ## window cannot hold it, and back up to the choice if it can again. A scripted run on Automatic
 ## keeps the scale it set itself.
 func _window_resized() -> void:
-	if _scale_choice <= 0.0 and (DisplayServer.get_name() == "headless" or get_tree().get_script() != null):
+	if _scale_choice <= 0.0 and _scripted():
 		_apply_text_size()  # the size of text, held to the window too
 		return
 	_apply_scale(_scale_choice, true)
@@ -818,18 +810,10 @@ func _build_layout() -> void:
 			board.light("")
 		board.select("")
 		_update_input())
-	_forecast_timer = Timer.new()
-	_forecast_timer.one_shot = true
 	# A newer forecast cancels an older one in the bridge, so a short pause will do.
-	_forecast_timer.wait_time = 0.05
-	_forecast_timer.timeout.connect(_request_forecast)
-	add_child(_forecast_timer)
+	_forecast_timer = _timer(0.05, _request_forecast)
 	# The effects table is asked for a moment after a month is shown.
-	_effects_timer = Timer.new()
-	_effects_timer.one_shot = true
-	_effects_timer.wait_time = 0.3
-	_effects_timer.timeout.connect(_request_effects)
-	add_child(_effects_timer)
+	_effects_timer = _timer(0.3, _request_effects)
 	# The month's report, sounds.
 	report = MonthReport.new()
 	report.top_margin = BAR_HEIGHT + STRIP_HEIGHT
@@ -877,11 +861,7 @@ func _build_layout() -> void:
 	# start under it), so the capital and approval on it stay readable whatever is open.
 	move_child(_bar, get_child_count() - 1)
 	move_child(search.results, get_child_count() - 1)
-	_hover_timer = Timer.new()
-	_hover_timer.one_shot = true
-	_hover_timer.wait_time = 0.25
-	_hover_timer.timeout.connect(_hover_first)
-	add_child(_hover_timer)
+	_hover_timer = _timer(0.25, _hover_first)
 	# Pointing makes no sound; only what the player does is heard.
 	board.hover_changed.connect(func(key: String) -> void:
 		if key.begins_with("policy:"):
@@ -893,13 +873,23 @@ func _build_layout() -> void:
 		if (node is BaseButton and not (node as BaseButton).disabled) or node is Slider:
 			(node as Control).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		# A row of Add policy under the pointer shows what it would leave of the capital.
-		if node is Button and add_list != null and is_instance_valid(add_list) and add_list.is_ancestor_of(node):
+		if node is Button and is_instance_valid(add_list) and add_list.is_ancestor_of(node):
 			(node as Control).mouse_entered.connect(_preview_add.bind(node))
 			(node as Control).mouse_exited.connect(_preview_add.bind(null)))
 	# And one under the keyboard.
 	get_viewport().gui_focus_changed.connect(func(control: Control) -> void:
 		if add_sheet_open() or _add_preview > 0.0:
 			_preview_add(control))
+
+
+## A timer that calls `done` once, `wait` seconds after each start.
+func _timer(wait: float, done: Callable) -> Timer:
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.wait_time = wait
+	timer.timeout.connect(done)
+	add_child(timer)
+	return timer
 
 
 func _new_sheet(title: String, width: float) -> Sheet:
@@ -1267,8 +1257,7 @@ var _bar_state := {"mods": true, "words": true, "search": true, "hidden": Packed
 ## The kicker with its count of mods or without, as wide as its words (never cut).
 func _kicker(with_mods: bool) -> void:
 	_country.text = str(_kicker_words[0]) + (str(_kicker_words[1]) if with_mods else "")
-	var face := _country.get_theme_font("font")
-	_country.custom_minimum_size.x = ceilf(face.get_string_size(_country.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _country.get_theme_font_size("font_size")).x) + 4.0
+	_country.custom_minimum_size.x = _text_width(_country, _country.text) + 4.0
 
 
 ## How the top bar stands: `mods` (the kicker has its count of mods),
@@ -1435,7 +1424,7 @@ func leave_game() -> void:
 	if not unsaved():
 		new_game()
 		return
-	if leave_sheet != null and is_instance_valid(leave_sheet):
+	if is_instance_valid(leave_sheet):
 		leave_sheet.queue_free()
 	close_popup()
 	var sheet := _new_sheet("New game", 560.0)
@@ -1552,7 +1541,7 @@ func _model_changed() -> void:
 	politics.build(play)
 	await _breathe()
 	board.held = true  # it is laid out by the refresh that follows, with its figures
-	board.build(entries, play, lever_entries, _key_label, func(l: String) -> Variant: return game.latest(l), game.pending())
+	board.build(entries, play, lever_entries, _key_label, game.latest, game.pending())
 	await _breathe()
 	politics.build_groups(board, play.get("web", {}), scenario_path.get_base_dir())
 	await _breathe()
@@ -1767,7 +1756,7 @@ func _refresh(stepped := false, first := false) -> void:
 	var lays := first and in_steps and board.held
 	if board.held and not _board_waits and not lays:
 		board.held = false
-	board.refresh(latest_value, previous_value, func(l: String) -> Variant: return game.latest(l), _start_of, pending, stepped)
+	board.refresh(latest_value, previous_value, game.latest, _start_of, pending, stepped)
 	await _breathe()
 	if lays:
 		board.lay_in_steps()
@@ -1850,7 +1839,7 @@ func _stance_moves() -> void:
 func _refresh_sheets(fresh := true) -> void:
 	if fresh:
 		_stance_moves()
-		budget.refresh(func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
+		budget.refresh(game.latest, game.previous,
 			func(row: String) -> Variant:
 				var values: PackedFloat64Array = game.series(row)
 				return null if values.is_empty() or is_nan(values[0]) else values[0], game.steps_done())
@@ -1865,8 +1854,8 @@ func _refresh_sheets(fresh := true) -> void:
 	# The month after an election that changed who governs, backing for the government
 	# shows no change on the sheet, as on the top bar.
 	politics.new_government = government_changed_since(game.steps_done() - 1)
-	politics.refresh(func(name: String) -> Dictionary: return game.cells(name),
-		func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row),
+	politics.refresh(game.cells,
+		game.latest, game.previous,
 		game.steps_done())
 	_show_causes()
 
@@ -2437,9 +2426,9 @@ func _situation_date(card: IndicatorCard) -> void:
 func _show_trigger(card: IndicatorCard) -> void:
 	_situation_figures(card)
 	var side := str(entries.get(card.name_shown, {}).get("trigger", ""))
-	if side == "" or not game.has_method("trigger"):
+	if side == "":
 		return
-	var levels: Dictionary = game.call("trigger", card.name_shown)
+	var levels: Dictionary = game.trigger(card.name_shown)
 	if not levels.is_empty():
 		card.set_trigger(levels, side == "above")
 
@@ -2991,7 +2980,7 @@ func open_add_policy(key := "") -> void:
 	for sheet in [_budget_sheet, _parliament_sheet, _key_sheet]:
 		if sheet != null:
 			sheet.close()
-	if _add_sheet != null and is_instance_valid(_add_sheet):
+	if is_instance_valid(_add_sheet):
 		_add_sheet.queue_free()
 	_add_sheet = _new_sheet("Add policy", 900.0)
 	_add_sheet.name = "add_policy_sheet"
@@ -3006,7 +2995,7 @@ func open_add_policy(key := "") -> void:
 		var list := []
 		for k in board.available_in(str(a["name"])):
 			list.append(_add_item(k))
-		for found in board.settings_available(str(a["name"]), func(l: String) -> Variant: return game.latest(l), game.pending()):
+		for found in board.settings_available(str(a["name"]), game.latest, game.pending()):
 			list.append(_add_setting(found[0], found[1]))
 		by_area[str(a["name"])] = list
 	_add_prices.clear()
@@ -3027,9 +3016,14 @@ func open_add_policy(key := "") -> void:
 	_update_input()
 
 
+## Whether a sheet is made, not yet freed, and shown.
+static func _is_up(sheet: Variant) -> bool:
+	return is_instance_valid(sheet) and sheet.visible
+
+
 ## Which sheet is open: true while the Add policy sheet is.
 func add_sheet_open() -> bool:
-	return _add_sheet != null and is_instance_valid(_add_sheet) and _add_sheet.visible
+	return _is_up(_add_sheet)
 
 
 ## One policy not in force, as the sheet lists it.
@@ -3108,7 +3102,7 @@ var _add_prices := {}
 
 func _preview_add(row: Control) -> void:
 	var price := 0.0
-	if row != null and is_instance_valid(row) and add_sheet_open() and add_list != null:
+	if is_instance_valid(row) and add_sheet_open() and add_list != null:
 		var key: Variant = add_list.rows.find_key(row)
 		if key != null:
 			price = maxf(float(_add_prices.get(str(key), 0.0)), 0.0)
@@ -3264,14 +3258,14 @@ func _group_content(key: String) -> Control:
 		popup.push(func() -> Control: return _household_content(record)))
 	var house: Dictionary = play.get("web", {}).get("household", {})
 	var flag := str(node.get("households", ""))
-	if flag != "" and not house.is_empty() and game.has_method("request_records"):
+	if flag != "" and not house.is_empty():
 		var columns := PackedStringArray([flag])
 		for field in ["support", "net_income", "change", "adults", "children", "region", "type"]:
 			if str(house.get(field, "")) != "":
 				columns.append(str(house[field]).get_slice(":", 0))
 		for spec in house.get("account", []):
 			columns.append(str(spec).trim_prefix("-"))
-		game.call("request_records", str(house.get("entity", "household")), flag, 8, columns, key)
+		game.request_records(str(house.get("entity", "household")), flag, 8, columns, key)
 	return card
 
 
@@ -3552,17 +3546,17 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 		# The setting picked for a policy being introduced, or its repeal: what
 		# the bill would cost and the vote it would get.
 		var lever: String = card.levers[0]
-		var waiting_else := capital - _waiting_except(lever)
+		var waiting_else := capital - _spending(lever)
 		if card.introducing:
 			card.draft_cost = game.bill_cost(lever, str(card.draft[lever][0])) if card.draft.has(lever) else -1.0
-			if card.draft.has(lever) and game.has_method("vote_preview"):
-				card.show_vote(lever, game.call("vote_preview", lever, _typed_value(lever, card.draft[lever][1])), waiting_else)
+			if card.draft.has(lever):
+				card.show_vote(lever, game.vote_preview(lever, _typed_value(lever, card.draft[lever][1])), waiting_else)
 			elif card._rows.has(lever):
 				card._rows[lever]["vote"].visible = false
-		elif card.off_stored != null and game.has_method("vote_preview"):
-			card.show_repeal(game.bill_cost(lever, _typed_off(card.key)), game.call("vote_preview", lever, _typed_value(lever, card.off_stored)), waiting_else)
+		elif card.off_stored != null:
+			card.show_repeal(game.bill_cost(lever, _typed_off(card.key)), game.vote_preview(lever, _typed_value(lever, card.off_stored)), waiting_else)
 	if card != null:
-		card.refresh(func(name: String) -> Variant: return game.latest(name), pending, _costs, capital)
+		card.refresh(game.latest, pending, _costs, capital)
 		card.show_loyalty(_loyalty_moves() if Array(card.levers).any(func(l): return pending.has(l)) else [])
 		# While the law stands away from 2024, the groups it moves now, from the board's table.
 		var now_rows := []
@@ -3578,19 +3572,17 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 				var entry: Dictionary = entries.get(c["lever"], {})
 				markers.append({"step": c["step"], "text": "%s → %s" % [entry.get("label", c["lever"]), fmt.value(entry, c["value"], false, false)]})
 		card.show_history(game.history_steps(), game.series(card.chart_lever()), markers)
-		if game.has_method("vote_preview"):
-			for lever in card.levers:
-				if pending.has(lever):
-					var typed: Variant = float(pending[lever]) / fmt.minor if entries.get(lever, {}).get("money", false) else pending[lever]
-					card.show_vote(lever, game.call("vote_preview", lever, typed), capital - _waiting_except(lever))
+		for lever in card.levers:
+			if pending.has(lever):
+				card.show_vote(lever, game.vote_preview(lever, _typed_value(lever, pending[lever])), capital - _spending(lever))
 	var group := group_card()
 	if group != null:
 		group.word = politics.approval_word()  # "Coalition" when more than one party governs
-		group.refresh(func(r: String) -> Variant: return game.latest(r), func(r: String) -> Variant: return game.previous(r),
-			func(name: String) -> Dictionary: return game.cells(name), _group_drivers(), _group_moves(group.key))
+		group.refresh(game.latest, game.previous,
+			game.cells, _group_drivers(), _group_moves(group.key))
 		group.set_stance(_stance_words(group.key))
 		var support := str(play.get("politics", {}).get("support", ""))
-		group.show_history(game.history_steps(), func(r: String) -> PackedFloat64Array: return game.series(r),
+		group.show_history(game.history_steps(), game.series,
 			[support, "The country"] if support != "" else [])
 	var ind := indicator_card()
 	if ind != null:
@@ -3610,16 +3602,11 @@ func _refresh_popup(pending: Dictionary, capital: float) -> void:
 			if c.get("passed", true):
 				var entry: Dictionary = entries.get(c["lever"], {})
 				markers.append({"step": c["step"], "text": "%s → %s" % [entry.get("label", c["lever"]), fmt.value(entry, c["value"], false, false)]})
-		ind.show_history(game.history_steps(), markers, func(r: String) -> PackedFloat64Array: return game.series(r))
+		ind.show_history(game.history_steps(), markers, game.series)
 		if ind.breakdown != null:
-			ind.breakdown.refresh(func(name: String) -> Dictionary: return game.cells(name),
-				func(row: String) -> Variant: return game.latest(row), func(row: String) -> Variant: return game.previous(row))
+			ind.breakdown.refresh(game.cells,
+				game.latest, game.previous)
 	popup.relayout()
-
-
-## The political capital the bills waiting would spend, leaving out one lever's.
-func _waiting_except(lever: String) -> float:
-	return _spending(lever)
 
 
 ## The bills waiting that the Commons would vote down, by lever. They cost nothing:
@@ -3631,13 +3618,12 @@ var _falls := {}
 
 func _note_falls() -> void:
 	_falls.clear()
-	if game == null or not game.has_method("vote_preview"):
+	if game == null:
 		return
 	var pending: Dictionary = game.pending()
 	for name in _costs:
 		if pending.has(name):
-			var typed: Variant = float(pending[name]) / fmt.minor if entries.get(name, {}).get("money", false) else pending[name]
-			var preview: Dictionary = game.call("vote_preview", name, typed)
+			var preview: Dictionary = game.vote_preview(name, _typed_value(name, pending[name]))
 			if preview.get("bill", true) and not preview.get("passes", true):
 				_falls[name] = true
 
@@ -3738,7 +3724,7 @@ func open_overlay(which: String) -> void:
 			return
 		if not sheet.visible:
 			cabinet_panel.choosing = ""  # it opens on the posts
-	for other in [_budget_sheet, _parliament_sheet, _cabinet_sheet, _key_sheet, _add_sheet if _add_sheet != null and is_instance_valid(_add_sheet) else null]:
+	for other in [_budget_sheet, _parliament_sheet, _cabinet_sheet, _key_sheet, _add_sheet if is_instance_valid(_add_sheet) else null]:
 		if other != null and other != sheet:
 			other.close()
 	report.dismiss()
@@ -3801,9 +3787,8 @@ func _update_input() -> void:
 ## keep the key from the month: a player who clicked a button and then pressed Space wants the
 ## month, as before. No month runs from the keys while a sheet is open.
 func _month_key_runs() -> bool:
-	for sheet in _sheets.get_children():
-		if (sheet as Control).visible:
-			return false
+	if _sheet_shown():
+		return false
 	var owner := get_viewport().gui_get_focus_owner()
 	return owner == null or owner == board or owner == popup.card or not owner.has_focus(true)
 
@@ -3886,9 +3871,8 @@ func _tip_stops() -> Array:
 func _screen_tab(event: InputEvent) -> bool:
 	if not (event is InputEventKey and event.pressed) or not started or start_screen != null or popup.is_open():
 		return false
-	for sheet in _sheets.get_children():
-		if (sheet as Control).visible:
-			return false
+	if _sheet_shown():
+		return false
 	var by := 0
 	if event.is_action_pressed("ui_focus_prev", true):  # Shift+Tab also matches "next": asked first
 		by = -1
@@ -3915,10 +3899,11 @@ func game_over() -> bool:
 func _month_opened_sheet() -> bool:
 	if game.steps_done() >= term and not term_announced and not lost:
 		return true
-	for sheet in _sheets.get_children():
-		if (sheet as Control).visible:
-			return true
-	return false
+	return _sheet_shown()
+
+
+func _sheet_shown() -> bool:
+	return _sheets.get_children().any(func(sheet: Control) -> bool: return sheet.visible)
 
 
 ## Next month from the keys: or the question waiting, put again.
@@ -4081,7 +4066,7 @@ func plate_for(name: String, icon: String, tone: String) -> Control:
 
 
 func _show_dialog(title: String, bbcode: String, plate: Control = null, width := 720.0) -> void:
-	if _dialog != null and is_instance_valid(_dialog):
+	if is_instance_valid(_dialog):
 		_dialog.queue_free()
 	_dialog = _new_sheet(title, width)
 	if plate != null:
@@ -4150,7 +4135,7 @@ func _may_run_on(from: Dictionary, months: int) -> bool:
 		return false
 	if not game.pending().is_empty() or popup.is_open() or _month_opened_sheet():
 		return false
-	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
+	if _is_up(_dialog):
 		return false
 	var left: Variant = game.latest(str(play.get("politics", {}).get("months_to_election", "")))
 	if left != null and float(left) <= 1.0:
@@ -4189,11 +4174,11 @@ func _lever_typed(name: String, raw: String) -> void:
 
 
 ## What the changes waiting in the open policy would do in a year,
-## against the same year without them. Quiet until the bridge has request_forecast.
+## against the same year without them.
 func _request_forecast() -> void:
 	var card := policy_card()
 	var changes := {}
-	if card != null and game.has_method("request_forecast"):
+	if card != null:
 		var pending: Dictionary = game.pending()
 		if card.introducing:
 			# The setting picked, against the year as it stands.
@@ -4203,9 +4188,8 @@ func _request_forecast() -> void:
 			for lever in card.levers:
 				if pending.has(lever):
 					# Without this policy's waiting change: its setting now, as a person types it.
-					var now: Variant = game.latest(lever)
-					changes[lever] = float(now) / fmt.minor if entries.get(lever, {}).get("money", false) else now
-	if not changes.is_empty() and game.call("request_forecast", changes, 12, card.key):
+					changes[lever] = _typed_value(lever, game.latest(lever))
+	if not changes.is_empty() and game.request_forecast(changes, 12, card.key):
 		if not _outlook_in:
 			_outlook_asked = []  # one forecast runs at a time: this one takes the place of the election's
 		card.show_year({}, [], true)
@@ -4262,8 +4246,6 @@ func _year_rows() -> Array:
 ## for after a game opens and after each month. The board keeps showing the last
 ## table's links while the new one comes in, lever by lever.
 func _want_effects() -> void:
-	if not game.has_method("request_effects"):
-		return
 	_effects_timer.start()
 
 
@@ -4281,12 +4263,12 @@ var _outlook_in := false
 
 
 func _want_outlook() -> void:
-	if not started or lost or play.get("politics", {}).get("outlook") != true or not game.has_method("request_forecast"):
+	if not started or lost or play.get("politics", {}).get("outlook") != true:
 		return
 	# The election the pledges are judged at, where they are made just before another.
 	var months: Variant = _pledge_months() if game.latest("pledge_opening") == true \
 		else game.latest(str(play.get("politics", {}).get("months_to_election", "")))
-	if months == null or int(months) < 1 or not _pledges_next.is_empty() or (pledge_sheet != null and is_instance_valid(pledge_sheet)):
+	if months == null or int(months) < 1 or not _pledges_next.is_empty() or (is_instance_valid(pledge_sheet)):
 		return
 	var now := _next_month_inputs()
 	if now == _outlook_asked:
@@ -4552,13 +4534,13 @@ func reload_model() -> void:
 ## night or the end of the term stayed up, and R opened that game's last report. The loaded
 ## game's own question is put again (ask_dilemma, after the load).
 func _drop_shown_game() -> void:
-	if dilemma_dialog != null and is_instance_valid(dilemma_dialog) and dilemma_dialog.visible:
+	if _is_up(dilemma_dialog):
 		dilemma_dialog.close()
 	_dilemma_asked = ""
 	_forget_answer_looks()
-	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
+	if _is_up(_dialog):
 		_dialog.close()
-	if leave_sheet != null and is_instance_valid(leave_sheet) and leave_sheet.visible:
+	if _is_up(leave_sheet):
 		leave_sheet.close()
 	report.dismiss()
 	report.title = ""
@@ -4634,7 +4616,7 @@ func _announce_term() -> void:
 	# A run of months that held the election and reached the end of the term put the end
 	# of the term in election night's place, which was freed unseen. It waits for election night to
 	# close, and comes only if the game is still the one at its end (not left, loaded or over).
-	if _dialog != null and is_instance_valid(_dialog) and _dialog.visible:
+	if _is_up(_dialog):
 		var at := game.steps_done()
 		_term_waits = true
 		_dialog.closed.connect(func() -> void:
@@ -4814,7 +4796,7 @@ func _announce_election() -> void:
 	_show_dialog("Election night", "", null, NIGHT_WIDTH if wide else 720.0)
 	var plate := plate_for("election_lost" if lost else "election", "vote", "brick" if lost else "blue")
 	var since := _election_before(_election_held_at)
-	_dialog.body.add_child(politics.election_night(func(name: String) -> Dictionary: return game.cells(name), not lost, plate, _own_bloc(),
+	_dialog.body.add_child(politics.election_night(game.cells, not lost, plate, _own_bloc(),
 		_night_causes(since), fmt.month_name(maxi(since - 1, 0)), wide, _pledge_verdicts(), approval_moved(since)))
 	# The election the pledges were made for (the 2017 game's, in its first months) is
 	# not where they are judged, and asks for none anew.
@@ -4950,7 +4932,7 @@ func unanswered_dilemmas() -> Array:
 ## Nor over election night or another sheet the month opened. The 2017 game's supply
 ## question came in the month of the election and hid its result.
 func _ask_after_month() -> void:
-	if report.visible or (_dialog != null and is_instance_valid(_dialog) and _dialog.visible):
+	if report.visible or (_is_up(_dialog)):
 		return
 	ask_dilemma()
 
@@ -4963,7 +4945,7 @@ func ask_dilemma() -> void:
 		return
 	var d: Dictionary = waiting[0]
 	var name := str(d["name"])
-	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
+	if is_instance_valid(dilemma_dialog):
 		if dilemma_dialog.visible and _dilemma_asked == name:
 			return
 		dilemma_dialog.queue_free()
@@ -4988,32 +4970,23 @@ func ask_dilemma() -> void:
 		docs.append(str(option.get("doc", "")))
 	# What each answer would do, in figures, worked out by the engine from the game as
 	# it stands, beside the answer's own words; the buttons work before the figures come.
-	answer_figures = null
-	if game.has_method("request_answers"):
-		# The deal in its four parts, its two gauges and the whips' count stand first on the
-		# sheet of the final text and of the vote, in place of the question's words: they show it all.
-		var deal: Control = _deal_view(_whip_count(3)) if _deal().get("questions", []).has(name) else null
-		if deal != null:
-			sheet.body.add_child(deal)
-		elif str(d.get("doc", "")) != "":
-			sheet.add_text(str(d["doc"]) + ".")
-		# A vote on the Brexit deal: the whips' count, wing by wing, before the answers.
-		if deal == null and _whips().get("questions", []).has(name):
-			var whips := _whip_count(2)
-			if whips != null:
-				sheet.body.add_child(whips)
-		answer_figures = AnswerFigures.new()
-		answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
-		sheet.body.add_child(answer_figures)
-		answer_figures.set_stated(_party_answers(name) + _event_answers(name, options.size()))
-		answer_figures.awaiting(_answer_rows()[0].slice(0, 1))  # approval alone stands whatever
-	else:
-		var lines := PackedStringArray()
-		if str(d.get("doc", "")) != "":
-			lines.append(str(d["doc"]) + ".\n")
-		for i in options.size():
-			lines.append("[b]%s[/b]%s.\n" % [labels[i], (" " + docs[i]) if docs[i] != "" else ""])
-		sheet.add_text("\n".join(lines))
+	# The deal in its four parts, its two gauges and the whips' count stand first on the
+	# sheet of the final text and of the vote, in place of the question's words: they show it all.
+	var deal: Control = _deal_view(_whip_count(3)) if _deal().get("questions", []).has(name) else null
+	if deal != null:
+		sheet.body.add_child(deal)
+	elif str(d.get("doc", "")) != "":
+		sheet.add_text(str(d["doc"]) + ".")
+	# A vote on the Brexit deal: the whips' count, wing by wing, before the answers.
+	if deal == null and _whips().get("questions", []).has(name):
+		var whips := _whip_count(2)
+		if whips != null:
+			sheet.body.add_child(whips)
+	answer_figures = AnswerFigures.new()
+	answer_figures.setup(labels, docs, fmt, sheet.card_width() - 64.0, str(catalogue.get("capital", "")) != "")
+	sheet.body.add_child(answer_figures)
+	answer_figures.set_stated(_party_answers(name) + _event_answers(name, options.size()))
+	answer_figures.awaiting(_answer_rows()[0].slice(0, 1))  # approval alone stands whatever
 	answer_buttons = []
 	for i in options.size():
 		var answer := i + 1
@@ -5026,12 +4999,11 @@ func ask_dilemma() -> void:
 	for button in answer_buttons:
 		(button as Control).custom_minimum_size.x = widest
 		(button as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if answer_figures != null:
-		var tag := _answers_tag(name)
-		if _answers_kept.get("tag", "") == tag:
-			_show_answer_figures(_answers_kept)
-		else:
-			_ask_answers(name, tag)
+	var tag := _answers_tag(name)
+	if _answers_kept.get("tag", "") == tag:
+		_show_answer_figures(_answers_kept)
+	else:
+		_ask_answers(name, tag)
 	sheet.open()
 	Sound.play("question")
 	_update_input()
@@ -5206,7 +5178,7 @@ func _answer_rows() -> Array:
 
 ## The figures of an "answers" event on the question's sheet, when they are its own.
 func _show_answer_figures(event: Dictionary) -> void:
-	if answer_figures == null or not is_instance_valid(answer_figures):
+	if not is_instance_valid(answer_figures):
 		return
 	var tag := _answers_tag(_dilemma_asked)
 	# The newest look came, but a parameter or a change waiting moved on while it ran and
@@ -5245,7 +5217,7 @@ func _show_answer_figures(event: Dictionary) -> void:
 				# (The engine would take it and stop the capital at nought, the rest unpaid.)
 				var short: Array = answer_figures.short
 				button.disabled = i < short.size() and bool(short[i])
-	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
+	if is_instance_valid(dilemma_dialog):
 		dilemma_dialog.relayout()
 
 
@@ -5279,7 +5251,7 @@ func _answer_capital() -> void:
 
 ## The title of the question on screen, or "" when none is.
 func dilemma_title() -> String:
-	if dilemma_dialog != null and is_instance_valid(dilemma_dialog) and dilemma_dialog.visible:
+	if _is_up(dilemma_dialog):
 		return str(dilemma_dialog.title)
 	return ""
 
@@ -5294,7 +5266,7 @@ func answer_dilemma(name: String, answer: int) -> void:
 		_show_message("[b]The answer was not taken[/b]: " + refused, true)
 	else:
 		_report_answered(name, answer)
-	if dilemma_dialog != null and is_instance_valid(dilemma_dialog):
+	if is_instance_valid(dilemma_dialog):
 		dilemma_dialog.close()
 	_refresh()
 	ask_dilemma()
@@ -5557,7 +5529,7 @@ func _build_report() -> void:
 		_month_news = news
 		# A month that ends on election night: its report opens once the night's sheet is
 		# put away.
-		if _dialog != null and is_instance_valid(_dialog) and _dialog.visible and _election_held_at == game.steps_done():
+		if _is_up(_dialog) and _election_held_at == game.steps_done():
 			_dialog.closed.connect(func() -> void: report.reopen(), CONNECT_ONE_SHOT)
 		else:
 			report.reopen()
@@ -5615,7 +5587,7 @@ func _keep_answer_part(name: String, answer: int) -> void:
 	_answer_part_before = _answer_part
 	if not _answer_part.is_empty() and game.steps_done() >= int(_answer_part["at"]):
 		_answer_part = {}
-	if answer_figures == null or not is_instance_valid(answer_figures) or answer_figures.measuring \
+	if not is_instance_valid(answer_figures) or answer_figures.measuring \
 			or str(_answers_kept.get("tag", "")) != _answers_tag(name) or answer_figures.paths.is_empty():
 		return
 	_answer_part = {"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
@@ -5879,12 +5851,7 @@ func _party_bought(first_change: int) -> float:
 func _party_funds(first: int) -> float:
 	if _party.is_empty():
 		return 0.0
-	var values: PackedFloat64Array = game.series("party_funds")
-	var total := 0.0
-	for i in range(maxi(first, 0), mini(game.steps_done(), values.size())):
-		if not is_nan(values[i]):
-			total += values[i]
-	return snappedf(total, 0.1)
+	return _summed("party_funds", first)
 
 
 static func _report_line(name: String, figure: String, tone: String, key: String, joined := " ") -> Dictionary:
@@ -6064,7 +6031,7 @@ func offer_pledges(renew := false) -> void:
 
 ## The forecast to the election, set in the sheet's "Heading for" column.
 func _pledge_heading(event: Dictionary) -> void:
-	if pledge_choice == null or not is_instance_valid(pledge_choice) or str(event.get("error", "")) != "":
+	if not is_instance_valid(pledge_choice) or str(event.get("error", "")) != "":
 		return
 	var ahead: Dictionary = event.get("rows", {})
 	var figures := {}
@@ -6119,7 +6086,7 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 ## freed: it stayed shown until the frame ended, nothing told the board, and the board took no
 ## click until some card was opened and shut (the owner's report from the browser build).
 func _drop_pledge_sheet() -> void:
-	if pledge_sheet != null and is_instance_valid(pledge_sheet):
+	if is_instance_valid(pledge_sheet):
 		pledge_sheet.close()
 		pledge_sheet.queue_free()
 	pledge_sheet = null
@@ -6644,7 +6611,6 @@ func _process(_delta: float) -> void:
 					term_announced = game.steps_done() >= term
 					_term_waits = false
 					_pledges_due = false
-					_changes_seen = game.changes().size()
 					lost = _player_lost()
 					if in_steps:
 						_begin_steps()
@@ -6766,14 +6732,14 @@ func _show_cabinet(capital: float) -> void:
 ## Asks for next month as the game stands when the month, the model, the bills waiting
 ## or the cabinet's changes are not what it was last asked for.
 func _ask_next_month() -> void:
-	if (_cabinet.is_empty() and _party.is_empty()) or not game.has_method("request_next_month"):
+	if (_cabinet.is_empty() and _party.is_empty()):
 		return
 	var now := _next_month_inputs()
 	if now == _next_asked:
 		return
 	_next_asked = now
 	_next_tag += 1
-	game.call("request_next_month", str(_next_tag))
+	game.request_next_month(str(_next_tag))
 
 
 ## What next month is asked for: the month, the model, the bills waiting and the
