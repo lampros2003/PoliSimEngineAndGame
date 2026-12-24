@@ -413,6 +413,28 @@ format = "pdf"
 file = "obr_efo_march_2017.pdf"
 note = "Read by hand for tools/uk/pledges.py: borrowing of £16.8bn planned for 2021-22 (table 1.2); no generator reads it"
 
+[dataset.obr_efo_march_2019]
+title = "Economic and fiscal outlook, March 2019"
+publisher = "Office for Budget Responsibility"
+url = "https://obr.uk/docs/dlm_uploads/March-2019_EFO_Web-Accessible.pdf"
+page = "https://obr.uk/efo/economic-fiscal-outlook-march-2019/"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Economic and fiscal outlook, March 2019"
+format = "pdf"
+file = "obr_efo_march_2019.pdf"
+note = "Read by hand for tools/uk/years/2017.toml and tests/test_uk2017_long_run.py: unemployment 4.0% to 4.1% and inflation near 2% to 2023 (table 1.1), the labour force (table 3.1) and Bank Rate at 1.16% in early 2024 (paragraph 3.22); no generator reads it"
+
+[dataset.boe_mpr_january_2020]
+title = "Monetary Policy Report, January 2020"
+publisher = "Bank of England"
+url = "https://www.bankofengland.co.uk/-/media/boe/files/monetary-policy-report/2020/january/monetary-policy-report-january-2020.pdf"
+page = "https://www.bankofengland.co.uk/monetary-policy-report/2020/january-2020"
+licence = "Bank of England website terms (figures quoted, no data copied)"
+attribution = "Source: Bank of England"
+format = "pdf"
+file = "boe_mpr_january_2020.pdf"
+note = "Read by hand for tools/uk/years/2017.toml: labour supply grows 0.5% a year and output per head of it 0.5% from 2020 to early 2023 (table 1.B); unemployment of 4.25% in the long run (section 4); Bank Rate of 0.5% to 0.6% to early 2023, as markets had it (table 1.A); no generator reads it"
+
 [dataset.obr_restated_march_2019]
 title = "Restated March 2019 forecast, December 2019"
 publisher = "Office for Budget Responsibility"
@@ -444,7 +466,7 @@ licence = "Open Government Licence v3.0"
 attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Fiscal risks report, July 2019"
 format = "pdf"
 file = "obr_fiscal_risks_2019.pdf"
-note = "Read by hand for tools/uk/brexit.py: house prices (paragraph 10.15), homes sold and household spending (table 10.4), taxes on homes and capital (tables 10.6 and 10.7) and borrowing (table 10.12) after no deal; no generator reads it"
+note = "Read by hand for tools/uk/brexit.py: house prices (paragraph 10.15), homes sold and household spending (table 10.4), taxes on homes and capital (tables 10.6 and 10.7), borrowing (table 10.12), business investment and unemployment (table 10.2), output per hour (paragraph 10.12) and trade (paragraph 10.11) after no deal; no generator reads it"
 
 [dataset.boe_withdrawal_scenarios]
 title = "EU withdrawal scenarios and monetary and financial stability, November 2018"

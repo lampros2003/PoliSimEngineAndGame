@@ -512,6 +512,11 @@ rises though nobody is poorer.
   £51bn and £50bn in 2017, 2018 and 2019). It stays near £50bn after that. Fuel, alcohol and tobacco duty stay the
   same in cash, and the other receipts follow prices, as they did.
 - House prices follow prices, real household income (2% for each 1%), the homes built and mortgage rates.
+- After 2019 there is no pandemic. With nothing done unemployment peaks at 4.8% with a deal and 4.9% if Brexit is
+  stopped, and is 4.2% and 4.6% in year ten (stage S80; the OBR had 4.0% to 4.1% to 2023, and the Bank of England
+  4.25% in the long run). Stopping Brexit lifts the pound by 8%, so inflation is near 1.2% and jobs are fewer for some
+  years, and Bank Rate stays near its floor. After no deal unemployment falls to about 3.7% from year eight, below
+  the published long-run rate.
 - Unemployment is 4.3% in May 2018 and 4.1% in May 2019 with nothing done. In fact it
   fell to 4.1% and 3.8%. The natural rate is the OBR's estimate of November 2017, 4.5%. It was
   cut later; using that would be hindsight.
