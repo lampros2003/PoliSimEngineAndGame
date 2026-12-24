@@ -1,5 +1,5 @@
 """What the behaviour tests share: the paths, the tools on the import path, the UK models loaded
-once, the published figures, and a term played with its questions answered.
+once, the published figures, a scenario's game opened, and a term played with its questions answered.
 
 Import it before `engine` or a generator: it puts tools/ and tools/uk/ on the path.
 """
@@ -24,10 +24,15 @@ from engine import Simulation, load_model  # noqa: E402
 UK = ROOT / "models" / "uk"
 UK2017 = ROOT / "models" / "uk2017"
 UK_SCENARIO = UK / "scenarios" / "2025.toml"
-CONSERVATIVE = UK2017 / "scenarios" / "2017_conservative.toml"
+SIDES_2017 = {side: UK2017 / "scenarios" / f"2017_{side}.toml" for side in ("conservative", "labour")}
+CONSERVATIVE = SIDES_2017["conservative"]
 UK_MODS = [UK / "cabinet", UK / "party", UK / "events"]
 MODS_2017 = {side: [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"]
-             for side in ("conservative", "labour")}
+             for side in SIDES_2017}
+# Brexit's ending forced on a 2017 game: a deal at each of three places (its middle one the likeliest), no deal, or
+# Brexit stopped at exit day.
+ENDINGS_2017 = {name: {"events_force_ending": force, "events_force_place": place} for name, force, place in (
+    ("close", 1, 0.0), ("middle", 1, 2.0), ("trade_deal", 1, 4.0), ("no_deal", 2, -1.0), ("stay", 4, -1.0))}
 BLOCS = ["centre_left", "centre_right", "liberal", "populist_right", "green", "scottish_nationalist",
          "welsh_nationalist", "northern_ireland", "other"]
 MONTHS_A_YEAR = 12
@@ -121,6 +126,14 @@ def published(year: str) -> dict[str, float]:
 def annualised(row, *names) -> float:
     """Twelve times a month's flows, in £ million a year."""
     return sum(row[n] for n in names) * MONTHS_A_YEAR / PENCE_PER_MILLION
+
+
+def opened(scenario, model=None, seed: int | None = None, params: dict | None = None, levers: dict | None = None,
+           commands: dict | None = None) -> Simulation:
+    """A game of `scenario`, with these parameters and settings over its own; in `model`, the scenario's
+    with its mods say, else in the scenario's own."""
+    return Simulation(model or scenario.model, scenario.seed if seed is None else seed, scenario.preset,
+                      {**scenario.params, **(params or {})}, {**scenario.levers, **(levers or {})}, commands)
 
 
 def played(sim, months: int, answer=1):

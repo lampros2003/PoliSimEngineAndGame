@@ -25,7 +25,7 @@ import random
 import statistics
 import unittest
 
-from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO, played
+from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO, opened, played
 from engine import Model, Simulation, load_scenario, run_side_by_side
 from events import AGAIN_IN_TERM, PLEDGES, QUESTIONS, subject_of
 
@@ -40,11 +40,11 @@ def play(model: Model, scenario, seed: int, rows_kept=(), extra=None) -> dict:
     """A term with three pledges drawn by the seed and every question answered at random as it
     comes: {month: [questions put]}, the rows (only `rows_kept` of each) and the pledges."""
     rng = random.Random(seed)
-    params = {**scenario.params, **(extra or {})}
+    params = dict(extra or {})
     pledges = rng.sample(PLEDGE_KEYS, 3)
     for k in pledges:
         params[f"pledge_{k}"] = True
-    sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
+    sim = opened(scenario, model, seed, params)
     asked: dict[int, list[str]] = {}
     rows = []
     for row, put in played(sim, MONTHS, lambda row, name, answers: rng.randint(1, answers)):
@@ -190,12 +190,11 @@ class Events(unittest.TestCase):
                         self.assertGreaterEqual(abs(months[1] - months[0]), AGAIN_IN_TERM, (name, months))
 
     def test_bad_statistics_and_capital_raise_the_weights(self):
-        s = self.scenario
-        sim = Simulation(self.model, 7, s.preset, s.params, s.levers, {})
+        sim = opened(self.scenario, self.model, 7)
         sim.set_param("events_pace_first", 0.0)
         sim.set_param("events_pace_step", 0.0)
-        cut = Simulation(self.model, 7, s.preset, s.params, s.levers,
-                         {1: {"spending_health": round(self.model.symbols["spending_health"].initial * 0.8, 2)}})
+        cut = opened(self.scenario, self.model, 7,
+                     commands={1: {"spending_health": round(self.model.symbols["spending_health"].initial * 0.8, 2)}})
         cut.set_param("events_pace_first", 0.0)
         cut.set_param("events_pace_step", 0.0)
         a, b = sim.run(24)[-1], cut.run(24)[-1]
@@ -212,8 +211,7 @@ class Events(unittest.TestCase):
     @functools.lru_cache(maxsize=1)
     def at_rest(self, seed: int, months: int, params: tuple) -> Simulation:
         """A game to `months` with the deck at rest, played once for all the questions put in it."""
-        s = self.scenario
-        sim = Simulation(self.model, seed, s.preset, {**s.params, **dict(params)}, s.levers, {})
+        sim = opened(self.scenario, self.model, seed, dict(params))
         sim.set_param("events_pace_first", 0.0)
         sim.set_param("events_pace_step", 0.0)
         for _ in played(sim, months):
@@ -290,9 +288,8 @@ class Events(unittest.TestCase):
         self.assertTrue(done["events_dropped_waiting_list"])
 
     def test_without_the_mod_the_game_is_as_it_was(self):
-        s = self.scenario
         plain = Model(SCENARIO)
-        a = Simulation(plain, s.seed, s.preset, s.params, s.levers, {}).run(24)
+        a = opened(self.scenario, plain).run(24)
         self.assertFalse(any(d["name"].startswith("events_") for d in plain.dilemmas))
         self.assertTrue(all(r["pay_claim_room"] for r in a))
 

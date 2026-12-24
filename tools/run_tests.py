@@ -22,9 +22,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # The slowest first, by the seconds each took with two at a time on four cores:
-# 459, 169, 123, 119, 89, 78, 45, 44, 40 and 36; every other module takes under 30.
-SLOWEST = ["test_uk2017_policies", "test_brexit", "test_wings", "test_events", "test_uk2017_newcomer", "test_uk2017_balance",
-           "test_deck_balance", "test_pledges", "test_uk2017_trends", "test_world"]
+# 389, 191, 154, 142, 113, 91, 69, 68 and 43; every other module takes under 40.
+SLOWEST = ["test_uk2017_policies", "test_uk2017_later", "test_brexit", "test_scandals", "test_wings", "test_events",
+           "test_uk2017_trends", "test_uk2017_balance", "test_uk2017_newcomer"]
 
 
 def run_module(module: str) -> tuple[str, int, str, float]:

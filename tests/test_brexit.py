@@ -41,7 +41,7 @@ import statistics
 import tomllib
 import unittest
 
-from tests.support import MODS_2017 as MODS, UK2017, played
+from tests.support import MODS_2017 as MODS, SIDES_2017, UK2017, opened, played
 from engine import Model, Simulation, load_scenario, run_side_by_side
 from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, PARTS, PART_STATE, QUESTIONS, WHIPS
 import voters
@@ -63,7 +63,7 @@ KEPT = ["step", "player_governs", "election_now", "events_brexit_stage", "events
 def play(model: Model, scenario, seed: int, months: int = MONTHS) -> dict:
     """A term with every question answered at random as it comes: {asked: {month: [names]}, rows}."""
     rng = random.Random(seed)
-    sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
+    sim = opened(scenario, model, seed)
     asked: dict[int, list[str]] = {}
     rows, whips = [], []
     for row, put in played(sim, months, lambda row, name, answers: rng.randint(1, answers)):
@@ -91,7 +91,7 @@ class Brexit(unittest.TestCase):
     def setUpClass(cls):
         cls.scenarios, cls.models, cls.games, cls.wider = {}, {}, {}, []
         for side in SIDES:
-            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            path = SIDES_2017[side]
             cls.scenarios[side] = load_scenario(path)
             cls.models[side] = Model(path, mods=MODS[side])
             items = [(seed, MONTHS) for seed in SEEDS] + [(seed, WIDER_MONTHS) for seed in WIDER]
@@ -237,8 +237,7 @@ class Brexit(unittest.TestCase):
         question put and answered: the rows of the month it was put, of the answer, and of the month
         after. A state's column holds its value after the month's step. A question that comes by itself
         before then is answered then. The game is played once, and each answer is given in a copy of it."""
-        s = self.scenarios[side]
-        sim = Simulation(model, seed, s.preset, s.params, s.levers, {})
+        sim = opened(self.scenarios[side], model, seed)
         names = [d["name"] for d in model.dilemmas]
         numbers = {f"events_{q['name']}": n for n, q in enumerate(QUESTIONS, 1)}
         got: dict[int, tuple] = {}
@@ -280,7 +279,7 @@ class Brexit(unittest.TestCase):
                 return self.forced(model, side, seed, [(f"events_{q['name']}", k, q["month"] - 1 if "month" in q else 15)
                                                        for q, k in by_seed[seed]])
 
-            games = run_side_by_side(UK2017 / "scenarios" / f"2017_{side}.toml", FORCED, put, mods=MODS[side])
+            games = run_side_by_side(SIDES_2017[side], FORCED, put, mods=MODS[side])
             for (q, k), (asked, done, after) in zip((item for seed in FORCED for item in by_seed[seed]),
                                                     (game for played_once in games for game in played_once)):
                 name, option = f"events_{q['name']}", q["options"][k - 1]
@@ -334,7 +333,7 @@ class Brexit(unittest.TestCase):
         # The question of June 2017 comes in the month of the election. Its majorities are those of the
         # House elected that month, as they read the month after.
         for side in SIDES:
-            sim = Simulation(self.models[side], 1, self.scenarios[side].preset, self.scenarios[side].params, self.scenarios[side].levers, {})
+            sim = opened(self.scenarios[side], self.models[side], 1)
             rows, houses = [], []
             for _ in range(3):
                 rows.append(sim.step())
@@ -357,7 +356,6 @@ class Brexit(unittest.TestCase):
                     self.assertLessEqual(abs(row["events_majority_now"]), 650, (side, row))
 
     def test_the_aim_costs_what_its_bill_states_and_moves_the_text(self):
-        s = self.scenarios["conservative"]
         with open(UK2017 / "capital.toml", "rb") as handle:
             params = tomllib.load(handle)["param"]
         with open(UK2017 / "policies.toml", "rb") as handle:
@@ -368,7 +366,7 @@ class Brexit(unittest.TestCase):
 
         def game(model, item):
             seed, aim = item
-            sim = Simulation(model, seed, s.preset, s.params, s.levers, {})
+            sim = opened(self.scenarios["conservative"], model, seed)
             if aim != 3:
                 sim.commands[4] = {"brexit_line": aim}
             return [row for row, _ in played(sim, 16)], sim.votes[0] if aim != 3 else None
@@ -420,8 +418,7 @@ class Brexit(unittest.TestCase):
         return accept, signed
 
     def fresh(self):
-        s = self.scenarios["conservative"]
-        sim = Simulation(self.models["conservative"], 3, s.preset, s.params, s.levers, {})
+        sim = opened(self.scenarios["conservative"], self.models["conservative"], 3)
         sim.step()
         return sim
 

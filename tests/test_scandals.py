@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import BLOCS, ROOT, played
-from engine import Simulation, from_scenario, load_scenario
+from tests.support import BLOCS, ROOT, SIDES_2017, opened, played
+from engine import from_scenario, load_scenario
 
 SCENARIOS = ROOT / "models" / "uk" / "scenarios"
 ECONOMY = ["gdp", "unemployment_rate", "consumer_inflation_annual", "budget_balance", "debt_to_gdp", "median_income"]
@@ -24,8 +24,7 @@ def run(params: dict | None = None, months: int = 12, answer: int | None = None,
     the scandal that grows with `grows`, every other with its first answer). Returns the rows
     and each month's voting intention by party."""
     scenario = load_scenario(SCENARIOS / name)
-    sim = Simulation(scenario.model, scenario.seed if seed is None else seed, scenario.preset,
-                     {**scenario.params, **(params or {})}, scenario.levers)
+    sim = opened(scenario, seed=seed, params=params)
     rows, intention = [], []
     for row, _ in played(sim, months, lambda row, d, n: (grows if d == "scandal_grows" else answer if d.startswith("scandal") else 1) or 1):
         rows.append(row)
@@ -41,7 +40,7 @@ class Chance(unittest.TestCase):
         government = opposition = 0
         games = 10
         for seed in range(games):
-            sim = Simulation(scenario.model, seed, scenario.preset, scenario.params, scenario.levers)
+            sim = opened(scenario, seed=seed)
             rows = sim.run(60)
             government += sum(r["scandal_government_now"] for r in rows)
             opposition += sum(r["scandal_opposition_now"] for r in rows)
@@ -54,12 +53,12 @@ class Chance(unittest.TestCase):
         """What the 2017 game shows of the next election is the game run on to it with
         `look_ahead` set. Over a term, on both sides and many seeds, no scandal strikes in it,
         while the games themselves have them."""
-        for side in ("conservative", "labour"):
-            scenario = load_scenario(ROOT / "models" / "uk2017" / "scenarios" / f"2017_{side}.toml")
+        for side in SIDES_2017:
+            scenario = load_scenario(SIDES_2017[side])
             struck = {False: 0, True: 0}
             for seed in range(8):
                 for ahead in struck:
-                    sim = Simulation(scenario.model, seed, scenario.preset, {**scenario.params, "look_ahead": ahead}, scenario.levers)
+                    sim = opened(scenario, seed=seed, params={"look_ahead": ahead})
                     struck[ahead] += sum(r["scandal_opposition_now"] + r["scandal_government_now"] for r in sim.run(60))
             self.assertEqual(struck[True], 0, side)
             self.assertGreater(struck[False], 8, side)
@@ -74,9 +73,7 @@ class Chance(unittest.TestCase):
 
     def test_no_party_has_two_scandals_at_once(self):
         scenario = load_scenario(SCENARIOS / "2025.toml")
-        sim = Simulation(scenario.model, 3, scenario.preset,
-                         {**scenario.params, "scandal_odds_government": 0.6, "scandal_odds_opposition": 0.9},
-                         scenario.levers)
+        sim = opened(scenario, seed=3, params={"scandal_odds_government": 0.6, "scandal_odds_opposition": 0.9})
         running = [0] * len(BLOCS)
         struck = 0
         for _ in range(30):

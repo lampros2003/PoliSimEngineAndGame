@@ -14,16 +14,13 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017
-from engine import Model, Simulation, load_scenario, run_side_by_side
+from tests.support import CONSERVATIVE, ENDINGS_2017, MODS_2017, SIDES_2017, opened
+from engine import Model, load_scenario, run_side_by_side
 from brexit import ECONOMY, QUESTIONS
 
-MODS = MODS_2017["conservative"]
 MONTHS = 180
 SEED = 7
-# The endings forced: (events_force_ending, events_force_place). 1 leaves with a deal at the place,
-# 2 with no deal, 4 stops Brexit at exit day.
-ENDINGS = {"stay": (4, -1.0), "close": (1, 0.0), "middle": (1, 2.0), "trade_deal": (1, 4.0), "no_deal": (2, -1.0)}
+HARDER = ("close", "middle", "trade_deal", "no_deal")  # the endings, each harder than the one before
 PLACES = {"close": 0, "middle": 2, "trade_deal": 4}
 KEPT = ["real_gdp", "consumer_price_index", "business_investment", "exports", "imports"]
 FIVE_YEARS = 48
@@ -45,7 +42,7 @@ FIVE = {
     "no_deal": {"real_gdp": (-3.0, -0.3), "business_investment": (-12.0, -3.0), "exports": (-15.0, -5.0),
                 "consumer_price_index": (1.5, 5.0)},
 }
-for ending in ("close", "middle", "trade_deal"):
+for ending in PLACES:
     FIVE[ending] = {"real_gdp": (-1.0, 1.0)}
 
 # The OBR's no-deal stress test (Fiscal risks report, July 2019, tables 10.7 and 10.12): what no deal does to
@@ -56,16 +53,11 @@ OBR_BORROWING = (30.1, 33.8, 32.0, 23.8)
 OBR_PAY_TAXES = (-14.1, -17.6, -18.2, -16.7)  # income tax and National Insurance
 OBR_CAPITAL_TAXES = (-9.3, -11.1, -10.1, -9.2)  # on property sales, capital gains and estates
 CAPITAL_TAXES = ("policy_stamp_duties", "cgt_change", "inheritance_tax_change")
-SIDES = {side: UK2017 / "scenarios" / f"2017_{side}.toml" for side in MODS_2017}
 EXIT_MONTH = 22
 
 
-def play(model: Model, force: tuple[int, float], seed: int = SEED, months: int = MONTHS, path: Path = SCENARIO) -> list[dict]:
-    scenario = load_scenario(path)
-    params = dict(scenario.params)
-    params.update({"events_force_ending": force[0], "events_force_place": force[1]})
-    sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
-    return sim.run(months)
+def play(model: Model, ending: str, seed: int = SEED, months: int = MONTHS, path: Path = CONSERVATIVE) -> list[dict]:
+    return opened(load_scenario(path), model, seed, ENDINGS_2017[ending]).run(months)
 
 
 def effect(rows: list[dict], stay: list[dict], name: str, first: int) -> float:
@@ -80,11 +72,11 @@ class Endings(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.rows = dict(zip(ENDINGS, run_side_by_side(SCENARIO, ENDINGS.values(), play, mods=MODS)))
+        cls.rows = dict(zip(ENDINGS_2017, run_side_by_side(CONSERVATIVE, ENDINGS_2017, play, mods=MODS_2017["conservative"])))
 
     def test_each_ending_lowers_output_and_trade_and_raises_prices_in_the_end(self):
         stay = self.rows["stay"]
-        for ending in ("close", "middle", "trade_deal", "no_deal"):
+        for ending in HARDER:
             for name in KEPT:
                 d = effect(self.rows[ending], stay, name, FIFTEEN_YEARS)
                 if name == "consumer_price_index":
@@ -115,8 +107,8 @@ class Endings(unittest.TestCase):
 
     def test_a_harder_ending_costs_more(self):
         stay = self.rows["stay"]
-        gdp = [effect(self.rows[e], stay, "real_gdp", FIFTEEN_YEARS) for e in ("close", "middle", "trade_deal", "no_deal")]
-        prices = [effect(self.rows[e], stay, "consumer_price_index", FIFTEEN_YEARS) for e in ("close", "middle", "trade_deal", "no_deal")]
+        gdp = [effect(self.rows[e], stay, "real_gdp", FIFTEEN_YEARS) for e in HARDER]
+        prices = [effect(self.rows[e], stay, "consumer_price_index", FIFTEEN_YEARS) for e in HARDER]
         self.assertEqual(gdp, sorted(gdp, reverse=True), gdp)
         self.assertEqual(prices, sorted(prices), prices)
 
@@ -143,8 +135,8 @@ class NoDealFinances(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.games = {}
-        for side, path in SIDES.items():
-            items = [(ENDINGS[e], seed) for seed, e in enumerate(("no_deal", *PLACES))]
+        for side, path in SIDES_2017.items():
+            items = [(e, seed) for seed, e in enumerate(("no_deal", *PLACES))]
             none, *deals = run_side_by_side(path, items, lambda m, i: play(m, *i, EXIT_MONTH + 53, path), mods=MODS_2017[side])
             cls.games.update({(side, place): (none, deal) for place, deal in zip(PLACES, deals)})
 

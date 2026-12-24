@@ -13,8 +13,8 @@ from __future__ import annotations
 import csv
 import unittest
 
-from tests.support import CONSERVATIVE, MODS_2017, UK2017, played
-from engine import Model, Simulation, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, UK2017, opened, played
+from engine import Model, load_scenario
 import issues
 import voters
 
@@ -43,8 +43,7 @@ def run(model, scenario, levers=None, pledges=(), months=MONTHS):
     the rows and the run. A setting that works at once (poverty's) is set in August 2017, after
     the election, so that the issue's base is from before it; the rest from the start, since a
     bill to cut the police or fuel duty would not pass the Commons."""
-    params = {**scenario.params, **{f"pledge_{r}": True for r in pledges}}
-    settings = dict(scenario.levers)
+    settings = {}
     later = {}
     for name, (how, value) in (levers or {}).items():
         value = round(model.symbols[name].initial * value, 2) if how == "x" else value
@@ -52,7 +51,7 @@ def run(model, scenario, levers=None, pledges=(), months=MONTHS):
             later[name] = value
         else:
             settings[name] = value
-    sim = Simulation(model, scenario.seed, scenario.preset, params, settings, {})
+    sim = opened(scenario, model, params={f"pledge_{r}": True for r in pledges}, levers=settings)
     if later:
         sim.commands.setdefault(3, {}).update(later)
     return [row for row, _ in played(sim, months)], sim

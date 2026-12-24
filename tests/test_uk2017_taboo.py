@@ -14,8 +14,8 @@ import csv
 import tomllib
 import unittest
 
-from tests.support import CONSERVATIVE, MODS_2017, UK2017, played
-from engine import Model, Simulation, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, UK2017, opened, played
+from engine import Model, load_scenario
 import issues
 
 MODS = MODS_2017["conservative"]
@@ -24,9 +24,7 @@ FIVE = ["nhs", "pensions", "fuel_duty", "care", "green_belt"]
 
 
 def run(model, scenario, levers=None, commands=None, months=12):
-    sim = Simulation(model, scenario.seed, scenario.preset, dict(scenario.params),
-                     {**scenario.levers, **(levers or {})}, {})
-    sim.commands.update(commands or {})
+    sim = opened(scenario, model, levers=levers, commands=commands)
     return [row for row, _ in played(sim, months)], sim
 
 
@@ -148,7 +146,7 @@ class TheLine(unittest.TestCase):
     def test_the_stated_cost_is_a_loss_for_either_side_from_the_first_month(self):
         # Labour's card said "Approval if crossed +0.5 pts" in the two months before it governed.
         for side in ("conservative", "labour"):
-            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            path = SIDES_2017[side]
             scenario = load_scenario(path)
             rows, _ = run(Model(path, mods=MODS_2017[side]), scenario, months=4)
             for month, row in enumerate(rows):

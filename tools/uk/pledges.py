@@ -344,13 +344,16 @@ def shared(text: str, row: str, share: float) -> str:
 
 def write(year: str = "2024") -> str:
     """The text of pledges.toml: 2025's, or the 2017 game's."""
-    pledges = PLEDGES if year == "2024" else PLEDGES_2017
-    out = HEAD if year == "2024" else head_2017()
-    for p in pledges:
-        text = pledge(*p) if year == "2024" else pledge(*p, made="May 2017", later=LATER.get(p[0]))
-        if p[0] in SHARE and year != "2024":
-            text = shared(text, p[0], SHARE[p[0]])
-        out += held(text, p[0]) if p[0] in HELD and year != "2024" else text
+    if year == "2024":
+        pledges = PLEDGES
+        out = HEAD + "".join(pledge(*p) for p in pledges)
+    else:
+        pledges, out = PLEDGES_2017, head_2017()
+        for p in pledges:
+            text = pledge(*p, made="May 2017", later=LATER.get(p[0]))
+            if p[0] in SHARE:
+                text = shared(text, p[0], SHARE[p[0]])
+            out += held(text, p[0]) if p[0] in HELD else text
     made = " + ".join(f"select(pledge_{row}, 1, 0)" for row, *_ in pledges)
     total = " + ".join(f"select(pledge_{row}, select(pledge_{row}_on_course, 1.0, -1.0), 0.0)" for row, *_ in pledges)
     out += f'''

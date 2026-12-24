@@ -15,7 +15,7 @@ import json
 import subprocess
 import unittest
 
-from tests.support import BLOCS, ROOT, UK2017, table
+from tests.support import BLOCS, ROOT, SIDES_2017, UK2017, table
 
 POLISIM = ROOT / "target" / "release" / "polisim"
 # The House of 2015 as the run starts (Sinn Féin's four left out) and of June 2017 (its seven).
@@ -28,7 +28,7 @@ NAMES = ["seats", "governing", "vote_intention", "player_governs", "own_bloc", "
 @functools.lru_cache(maxsize=None)
 def play(side: str) -> list[dict]:
     """Each month's values of NAMES on one side, from `polisim serve`."""
-    command = [str(POLISIM), "serve", str(UK2017 / "scenarios" / f"2017_{side}.toml"),
+    command = [str(POLISIM), "serve", str(SIDES_2017[side]),
                "--mod", str(UK2017 / f"cabinet_{side}"), "--mod", str(UK2017 / "party")]
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
                           encoding="utf-8") as server:

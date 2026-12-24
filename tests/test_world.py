@@ -25,8 +25,8 @@ import random
 import statistics
 import unittest
 
-from tests.support import MODS_2017 as MODS, UK2017, played
-from engine import Model, Simulation, load_scenario, run_side_by_side
+from tests.support import MODS_2017 as MODS, SIDES_2017, UK2017, opened, played
+from engine import Model, load_scenario, run_side_by_side
 import world
 
 SIDES = ("conservative", "labour")
@@ -47,10 +47,10 @@ SAVE_AGAIN = {"events_deal_vote", "events_crossroads", "events_deadline"}
 def play(model: Model, scenario, seed: int, months: int, shift: int = 0, answers: dict | None = None) -> dict:
     """A game run `months` months: each question answered as `answers` has it, else at random."""
     rng = random.Random(seed)
-    params = dict(scenario.params, world_shift=shift, world_events=1)
+    params = {"world_shift": shift, "world_events": 1}
     if answers is not None:
         params["events_force_ending"] = 1
-    sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
+    sim = opened(scenario, model, seed, params)
     rows, asked = [], {}
     pick = (lambda row, name, n: rng.randint(1, n)) if answers is None else (lambda row, name, n: answers.get(name, 1))
     for row, put in played(sim, months, pick):
@@ -76,7 +76,7 @@ class World(unittest.TestCase):
     def setUpClass(cls):
         cls.models, cls.scenarios = {}, {}
         for side in SIDES:
-            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            path = SIDES_2017[side]
             cls.scenarios[side] = load_scenario(path)
             cls.models[side] = Model(path, mods=MODS[side])
         # Random answers to the end of 2024, the tick off and on; for five years, on.
@@ -85,7 +85,7 @@ class World(unittest.TestCase):
             games = [(seed, 92, seed % 2) for seed in (2000, 2001)] + [(seed, 60, 1) for seed in range(2100, 2106)]
             if side == "conservative":
                 games += [(7, 84, 0, HISTORY), (7, 48, 0, dict(HISTORY, events_furlough=3))]
-            got = run_side_by_side(UK2017 / "scenarios" / f"2017_{side}.toml", games, lambda model, item, side=side: play(
+            got = run_side_by_side(SIDES_2017[side], games, lambda model, item, side=side: play(
                 model, cls.scenarios[side], *item), mods=MODS[side])
             cls.random[side], cls.shifted[side] = got[:2], got[2:8]
             if side == "conservative":
@@ -95,10 +95,10 @@ class World(unittest.TestCase):
         """The months the shocks come in, drawn in the game's first month; `events` None leaves the
         switch as the scenario has it."""
         scenario = scenario or self.scenarios[side]
-        params = dict(scenario.params, world_shift=shift)
+        params = {"world_shift": shift}
         if events is not None:
             params["world_events"] = events
-        sim = Simulation(self.models[side], seed, scenario.preset, params, scenario.levers, {})
+        sim = opened(scenario, self.models[side], seed, params)
         sim.step()
         row = sim.step()
         return {s: int(row[f"events_{s}_month"]) for s in world.SHOCKS}

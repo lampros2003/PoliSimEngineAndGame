@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import ROOT, UK_SCENARIO as SCENARIO
-from engine import Model, Simulation, load_scenario
+from tests.support import ROOT, UK_SCENARIO as SCENARIO, opened
+from engine import Model, load_scenario
 from cabinet import MINISTERS, POSTS
 
 CABINET = ROOT / "models" / "uk" / "cabinet"
@@ -28,9 +28,7 @@ class Cabinet(unittest.TestCase):
         cls.symbols = cls.scenario.model.symbols
 
     def sim(self, commands=None, params=None, mod=True):
-        s = self.scenario
-        return Simulation(self.model if mod else s.model, s.seed, s.preset, {**s.params, **(params or {})},
-                          s.levers, commands or {})
+        return opened(self.scenario, self.model if mod else None, params=params, commands=commands)
 
     def scaled(self, lever: str, by: float) -> float:
         return round(self.symbols[lever].initial * by, 2)
@@ -78,8 +76,7 @@ class Cabinet(unittest.TestCase):
     def test_loyalty_starts_near_each_ministers_level_and_differs_by_seed(self):
         one = self.sim()
         one.step()
-        s = self.scenario
-        two = Simulation(self.model, s.seed + 1, s.preset, s.params, s.levers, {})
+        two = opened(self.scenario, self.model, self.scenario.seed + 1)
         two.step()
         a, b = one.column("cabinet_loyalty"), two.column("cabinet_loyalty")
         for (key, _, _, _, level), x in zip(MINISTERS, a):

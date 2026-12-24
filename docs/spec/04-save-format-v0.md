@@ -20,7 +20,7 @@ was never interrupted: the same state hash on every later step. A save taken str
 after loading is byte for byte the save that was loaded.
 
 Format 1 (stage S7.0) also lets a save follow the model when its files change: see
-"Loading into a changed model" below. The engine writes format 1 and reads both.
+"Loading into a changed model" below. The engine writes format 2 and reads all three.
 
 ## What is stored
 
@@ -41,7 +41,7 @@ All integers are little-endian. Text is UTF-8 preceded by its length in bytes as
 | Field | Encoding |
 |---|---|
 | magic | the 8 bytes `PSIMSAVE` |
-| format | `u32`, currently 1 |
+| format | `u32`, currently 2 |
 | engine version | text, informational |
 | model hash | 32 bytes |
 | seed | `u64` |
@@ -52,7 +52,7 @@ All integers are little-endian. Text is UTF-8 preceded by its length in bytes as
 | value count | `u32` |
 | each value | name (text), type (`u8`), shape (`u8`), count (`u64`), then `count` values |
 
-Format 1 then says what each value is:
+Formats 1 and 2 then say what each value is:
 
 | Field | Encoding |
 |---|---|
@@ -61,6 +61,8 @@ Format 1 then says what each value is:
 | entity count | `u32` |
 | each entity | name (text), the SHA-256 of its record ids as little-endian `u64`s (32 bytes) |
 | each value, in the order above | kind (`u8`: 0 var or flow, 1 lever, 2 account, 3 state), entity (`u32` index, or `u32::MAX` for none), dimension count (`u8`) and each dimension (`u32` index) |
+
+Format 2 ends with the SHA-256 of every byte before it (32 bytes).
 
 Type is 0 for a whole number, 1 for a real, 2 for true/false. Shape is 0 for one national
 value (count is 1) and 1 for one value per record, or per cell of a dimensioned value in
@@ -72,7 +74,8 @@ IEEE 754 pattern, true/false is one byte.
 Loading fails, and nothing is resumed, when:
 
 - the file does not start with the magic bytes, or its format number is unknown;
-- its model hash is not the hash of the model it is being loaded into;
+- it is of format 0 and its model hash is not the hash of the model it is being loaded into;
+- it is of format 2 and its checksum is not that of its bytes;
 - it ends early or has bytes left over;
 - its parameters or values do not match the model's declarations by name, type, shape or
   record count;
@@ -84,7 +87,7 @@ from editing.
 
 ## Loading into a changed model
 
-Stage S7.0. When the model hash differs, a format 1 save still loads, and the run carries
+Stage S7.0. When the model hash differs, a save of format 1 or 2 still loads, and the run carries
 on with the new model:
 
 - a new run is built for the model, with the save's seed, and parameters from the model
@@ -106,15 +109,15 @@ and which values it dropped or found under a new name; the client tells the play
 format 0 save loads only into the model it was made with. These are the rules hot reload
 already followed (engine contract), now shared by both.
 
-## Not in format 1
+## Not in the engine's save
 
-Compression, a command log (so that a save can also be replayed from the start), and mod
-lists (the model hash covers the mods' files, stage S7.1).
+Compression (the client's file has it, below), a command log (so that a save can also be replayed
+from the start), and mod lists (the model hash covers the mods' files, stage S7.1).
 
 ## The client's file
 
 What the interface saves is a session: the engine's save above, the same a month earlier, the
-player's decisions, the history, the figures of the last two months and the table of effects
+player's decisions, the history, the figures of the last two months, the last election and the table of effects
 (`Session::save` in `crates/core/src/session.rs`, version 10; versions 0 to 9 still load). In
 version 10 the engine's save of a month earlier stands right after the last one, as most of the
 two is the same and they pack well side by side.

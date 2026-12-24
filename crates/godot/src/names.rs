@@ -1,4 +1,4 @@
-//! Stage S50.1: the placing of the names on the board (stage S19: `client/scripts/web.gd`,
+//! The placing of the names on the board (`client/scripts/web.gd`,
 //! `_place_labels`). It was written in GDScript, where a crowded board took some 100 ms each
 //! time its names were placed, a hundred times what it takes here, and a layout places them
 //! some tens of times.
@@ -324,7 +324,7 @@ impl Names {
     fn place(&mut self) {
         let count = self.nodes.len();
         let mut moved = vec![true; count];
-        // Stage S20: the names held where they stood: each stays (frozen) where it is still clear
+        // The names held where they stood: each stays (frozen) where it is still clear
         // of everything round it, the new names and those that must move being placed round them.
         let mut held = Vec::new();
         for i in 0..count {
@@ -380,7 +380,7 @@ impl Names {
             let mut any = false;
             for i in self.turn_order.clone() {
                 if self.frozen[i] {
-                    continue; // stage S20: held where it stood
+                    continue; // Held where it stood
                 }
                 // Again only where a name that moved could have stood, or stands, in its way.
                 let node = &self.nodes[i];
@@ -410,7 +410,7 @@ impl Names {
     /// leader): the cheapest place under that which only other names rule out, kept if each of
     /// those (three at most) then finds a place under `ceiling` of its own, and the names
     /// together are the better for it. True when it did.
-    /// Stage S50.1: a name in the way that finds no such place may make room for itself the same
+    /// A name in the way that finds no such place may make room for itself the same
     /// way, `deeper` times over, but not in the place of one it makes room for (`fixed`).
     fn make_room(&mut self, i: usize, ceiling: f64, deeper: usize, fixed: &mut Vec<usize>) -> bool {
         let mut tries = 0;
@@ -430,7 +430,7 @@ impl Names {
             if in_way.len() > 3 || in_way.iter().any(|j| fixed.contains(j)) {
                 continue;
             }
-            // Stage S20: a name held where it stood moves only to give another a clear place.
+            // A name held where it stood moves only to give another a clear place.
             if ceiling < HARD && in_way.iter().any(|&j| self.frozen[j]) {
                 continue;
             }
@@ -731,7 +731,7 @@ fn cross(l: &Segment, m: &Segment) -> bool {
     side(l, m.x0, m.y0) * side(l, m.x1, m.y1) <= 0.0 && side(m, l.x0, l.y0) * side(m, l.x1, l.y1) <= 0.0
 }
 
-/// Stage S50.1: places the names of the board (`class Names` in `client/scripts/web.gd`).
+/// Places the names of the board (`class Names` in `client/scripts/web.gd`).
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
 struct NamePlacer {}
@@ -756,7 +756,7 @@ impl NamePlacer {
         PackedFloat64Array::from(placed(board.as_slice(), letters.as_slice(), nodes.as_slice()))
     }
 
-    /// Stage S55: the names that do not read as their own node's (`_name_faults` in
+    /// The names that do not read as their own node's (`_name_faults` in
     /// `client/scripts/web.gd`, by the rule of `label_faults` in `client/tests/board_check.gd`).
     /// `shown`, for each node or name: its middle and reach (a reach under nought: no node, only a
     /// name), its name's left, top, width and height (no width: no name), its text's size, 1 with
