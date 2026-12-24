@@ -114,8 +114,8 @@ release runner, `target/release/polisim`, so build it first with
 python tools/run_tests.py
 ```
 
-`python -m unittest discover -s tests` runs the same tests in one process. There are 602 tests in
-48 files.
+`python -m unittest discover -s tests` runs the same tests in one process. There are 622 tests in
+50 files.
 
 The recorded state hashes and the UK hindcast, checked against the committed files (also on
 the release runner):
