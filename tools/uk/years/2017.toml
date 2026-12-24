@@ -3302,3 +3302,87 @@ expr = "disposable_income / disposable_income_first / consumer_price_index"
 file = "statistics.toml"
 old = '''(1.0 - homes_price_effect * homes_extra) *'''
 new = '''(1.0 - homes_price_effect * homes_extra) * (1.0 - homes_price_effect * homes_growth * months_elapsed / 12.0) * pow(house_income_index, house_price_income_effect) * (1.0 + house_prices_behind) *'''
+
+# ---- The hooks of the eighth batch of new policies (tools/uk/new_policies.py).
+
+[[edit]]
+file = "policies.toml"
+old = '''clean_air_cost + family_visa_cost"'''
+new = '''clean_air_cost + family_visa_cost + loan_threshold_cost + pupil_premium_cost + education_places_cost + infant_meals_cost + legal_aid_cost + post_study_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''right_to_buy_cost + prison_places_cost"'''
+new = '''right_to_buy_cost + prison_places_cost + high_speed_2_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''plastic_tax_receipts + carrier_bag_vat"'''
+new = '''plastic_tax_receipts + carrier_bag_vat + insurance_premium_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''health_surcharge_change + investment_allowance_change"'''
+new = '''health_surcharge_change + investment_allowance_change + digital_services_receipts"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''cgt_change + dividend_tax_change"'''
+new = '''cgt_change + dividend_tax_change + entrepreneurs_relief_change"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''rail_fares_cost + bus_services_cost + rd_tax_credit_cost"'''
+new = '''rail_fares_cost + bus_services_cost + rd_tax_credit_cost + social_rents_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''tv_licences_cost + pension_credit_cost"'''
+new = '''tv_licences_cost + pension_credit_cost + education_maintenance_cost"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''standing_s57 + standing_s60"'''
+new = '''standing_s57 + standing_s60 + standing_s70"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''family_visa_migration) - migration_change) / 12.0'''
+new = '''family_visa_migration) + visa_migration_scale * post_study_arrivals - migration_change) / 12.0'''
+
+[[edit]]
+file = "policies.toml"
+old = '''the health surcharge and the family visa income over about a year'''
+new = '''the health surcharge, the family visa income and work visas after study over about a year'''
+
+[[edit]]
+file = "policies.toml"
+old = '''attainment_service_effect * (service_level[function: 1] - 1.0)'''
+new = '''attainment_service_effect * (service_level[function: 1] + pupil_premium_money - 1.0)'''
+
+[[edit]]
+file = "policies.toml"
+old = '''+ social_homes_rate + council_homes_rate"'''
+new = '''+ social_homes_rate + council_homes_rate + social_rent_homes"'''
+
+[[edit]]
+file = "households.toml"
+old = '''housing_benefit * benefit_cash_index * lha_factor)'''
+new = '''housing_benefit * benefit_cash_index * lha_factor * spare_room_factor)'''
+
+[[edit]]
+file = "households.toml"
+old = '''disability_award_rise, 0)) * price_index)'''
+new = '''disability_award_rise, 0)) * price_index * disability_policy_level)'''
+
+[[edit]]
+file = "households.toml"
+old = '''[param.employment_allowance_per_job]'''
+new = '''[var.employment_allowance_per_job]
+doc = "The relief for each job at the Employment Allowance now in force"
+type = "money"
+unit = "GBP/year/household"
+phase = "income"
+expr = "round(employment_allowance_per_job_2017 * (1.0 + employment_allowance_share_2017 * (employment_allowance / employment_allowance_2017 - 1.0) * select(employment_allowance > employment_allowance_2017, employment_allowance_more, 1.0)))"
+
+[param.employment_allowance_per_job_2017]'''

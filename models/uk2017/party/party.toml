@@ -1939,6 +1939,202 @@ unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 0.24375000000000002"
 
+[var.party_at_loan_repayment_threshold_state]
+doc = "Where loan_repayment_threshold would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (loan_repayment_threshold - stance_base_loan_repayment_threshold) / stance_step_loan_repayment_threshold + (party_mine[party_stance: state] - stance_state) / 0.2 - 0.0) / 2.25"
+
+[var.party_rate_loan_repayment_threshold_state]
+doc = "Rebels for moving loan_repayment_threshold its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.45"
+
+[var.party_at_education_maintenance_state]
+doc = "Where education_maintenance would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (education_maintenance - stance_base_education_maintenance) / stance_step_education_maintenance + (party_mine[party_stance: state] - stance_state) / 0.3 - 0.0) / 1.0"
+
+[var.party_rate_education_maintenance_state]
+doc = "Rebels for moving education_maintenance its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.3"
+
+[var.party_at_pupil_premium_state]
+doc = "Where pupil_premium would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (pupil_premium - stance_base_pupil_premium) / stance_step_pupil_premium + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 2.0)) / 4.0"
+
+[var.party_rate_pupil_premium_state]
+doc = "Rebels for moving pupil_premium its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 1.2"
+
+[var.party_at_infant_meals_state]
+doc = "Where infant_meals would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (infant_meals - stance_base_infant_meals) / stance_step_infant_meals + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 1.0)) / 1.0"
+
+[var.party_rate_infant_meals_state]
+doc = "Rebels for moving infant_meals its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.3"
+
+[var.party_at_entrepreneurs_relief_state]
+doc = "Where entrepreneurs_relief would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (entrepreneurs_relief - stance_base_entrepreneurs_relief) / stance_step_entrepreneurs_relief + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.3) - (0.0 - 2.0)) / 2.0"
+
+[var.party_rate_entrepreneurs_relief_state]
+doc = "Rebels for moving entrepreneurs_relief its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.6"
+
+[var.party_at_insurance_premium_tax_state]
+doc = "Where insurance_premium_tax would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (insurance_premium_tax - stance_base_insurance_premium_tax) / stance_step_insurance_premium_tax + (party_mine[party_stance: state] - stance_state) / 0.3 - (0.0 - 6.0)) / 10.0"
+
+[var.party_rate_insurance_premium_tax_state]
+doc = "Rebels for moving insurance_premium_tax its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 3.0"
+
+[var.party_at_digital_services_tax_state]
+doc = "Where digital_services_tax would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (digital_services_tax - stance_base_digital_services_tax) / stance_step_digital_services_tax + (party_mine[party_stance: state] - stance_state) / 0.3 - 0.0) / 3.0"
+
+[var.party_rate_digital_services_tax_state]
+doc = "Rebels for moving digital_services_tax its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.8999999999999999"
+
+[var.party_at_employment_allowance_state]
+doc = "Where employment_allowance would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (employment_allowance - stance_base_employment_allowance) / stance_step_employment_allowance + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.2) - (0.0 - 3.0)) / 6.0"
+
+[var.party_rate_employment_allowance_state]
+doc = "Rebels for moving employment_allowance its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 1.2000000000000002"
+
+[var.party_at_spare_room_rule_state]
+doc = "Where spare_room_rule would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (spare_room_rule - stance_base_spare_room_rule) / stance_step_spare_room_rule + (party_mine[party_stance: state] - stance_state) / 0.3 - 0.0) / 1.0"
+
+[var.party_rate_spare_room_rule_state]
+doc = "Rebels for moving spare_room_rule its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.3"
+
+[var.party_at_sickness_top_up_state]
+doc = "Where sickness_top_up would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (sickness_top_up - stance_base_sickness_top_up) / stance_step_sickness_top_up + (party_mine[party_stance: state] - stance_state) / 0.3 - 0.0) / 1.0"
+
+[var.party_rate_sickness_top_up_state]
+doc = "Rebels for moving sickness_top_up its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.3"
+
+[var.party_at_carers_allowance_state]
+doc = "Where carers_allowance would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (carers_allowance - stance_base_carers_allowance) / stance_step_carers_allowance + (party_mine[party_stance: state] - stance_state) / 0.2 - (0.0 - 1.2700000000000002)) / 5.0"
+
+[var.party_rate_carers_allowance_state]
+doc = "Rebels for moving carers_allowance its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 1.0"
+
+[var.party_at_social_rents_state]
+doc = "Where social_rents would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (social_rents - stance_base_social_rents) / stance_step_social_rents + (party_mine[party_stance: state] - stance_state) / (0.0 - 0.2) - 0.0) / 1.0"
+
+[var.party_rate_social_rents_state]
+doc = "Rebels for moving social_rents its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.2"
+
+[var.party_at_legal_aid_state]
+doc = "Where legal_aid would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (legal_aid - stance_base_legal_aid) / stance_step_legal_aid + (party_mine[party_stance: state] - stance_state) / 0.2 - 0.0) / 1.0"
+
+[var.party_rate_legal_aid_state]
+doc = "Rebels for moving legal_aid its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.2"
+
+[var.party_at_high_speed_2_state]
+doc = "Where high_speed_2 would bring stance_state to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (high_speed_2 - stance_base_high_speed_2) / stance_step_high_speed_2 + (party_mine[party_stance: state] - stance_state) / 0.2 - (0.0 - 1.0)) / 1.0"
+
+[var.party_rate_high_speed_2_state]
+doc = "Rebels for moving high_speed_2 its whole range away from your party's place on stance_state"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.2"
+
 [var.party_at_trade_union_law_order]
 doc = "Where trade_union_law would bring stance_order to your party's place, as a share of its range from its least"
 type = "real"
@@ -2120,6 +2316,20 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 0.7999999904000001"
+
+[var.party_at_legal_aid_order]
+doc = "Where legal_aid would bring stance_order to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (legal_aid - stance_base_legal_aid) / stance_step_legal_aid + (party_mine[party_stance: order] - stance_order) / (0.0 - 0.2) - 0.0) / 1.0"
+
+[var.party_rate_legal_aid_order]
+doc = "Rebels for moving legal_aid its whole range away from your party's place on stance_order"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.2"
 
 [var.party_at_spending_environment_housing_green]
 doc = "Where spending_environment_housing would bring stance_green to your party's place, as a share of its range from its least"
@@ -2484,6 +2694,20 @@ type = "real"
 unit = "1"
 phase = "politics"
 expr = "party_rebels_per_move * 1.6"
+
+[var.party_at_post_study_visa_nation]
+doc = "Where post_study_visa would bring stance_nation to your party's place, as a share of its range from its least"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "(1.0 * (post_study_visa - stance_base_post_study_visa) / stance_step_post_study_visa + (party_mine[party_stance: nation] - stance_nation) / (0.0 - 0.5) - 0.0) / 1.0"
+
+[var.party_rate_post_study_visa_nation]
+doc = "Rebels for moving post_study_visa its whole range away from your party's place on stance_nation"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "party_rebels_per_move * 0.5"
 
 # ---------------------------------------------------------------- money
 
@@ -2901,6 +3125,62 @@ rebels_most = "party_rebel_share"
 rebels = [{ place = "party_at_investment_allowance_state", rate = "party_rate_investment_allowance_state" }]
 rebels_most = "party_rebel_share"
 
+[patch.lever.loan_repayment_threshold]
+rebels = [{ place = "party_at_loan_repayment_threshold_state", rate = "party_rate_loan_repayment_threshold_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.education_maintenance]
+rebels = [{ place = "party_at_education_maintenance_state", rate = "party_rate_education_maintenance_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.pupil_premium]
+rebels = [{ place = "party_at_pupil_premium_state", rate = "party_rate_pupil_premium_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.infant_meals]
+rebels = [{ place = "party_at_infant_meals_state", rate = "party_rate_infant_meals_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.entrepreneurs_relief]
+rebels = [{ place = "party_at_entrepreneurs_relief_state", rate = "party_rate_entrepreneurs_relief_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.insurance_premium_tax]
+rebels = [{ place = "party_at_insurance_premium_tax_state", rate = "party_rate_insurance_premium_tax_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.digital_services_tax]
+rebels = [{ place = "party_at_digital_services_tax_state", rate = "party_rate_digital_services_tax_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.employment_allowance]
+rebels = [{ place = "party_at_employment_allowance_state", rate = "party_rate_employment_allowance_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.spare_room_rule]
+rebels = [{ place = "party_at_spare_room_rule_state", rate = "party_rate_spare_room_rule_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.sickness_top_up]
+rebels = [{ place = "party_at_sickness_top_up_state", rate = "party_rate_sickness_top_up_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.carers_allowance]
+rebels = [{ place = "party_at_carers_allowance_state", rate = "party_rate_carers_allowance_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.social_rents]
+rebels = [{ place = "party_at_social_rents_state", rate = "party_rate_social_rents_state" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.legal_aid]
+rebels = [{ place = "party_at_legal_aid_state", rate = "party_rate_legal_aid_state" }, { place = "party_at_legal_aid_order", rate = "party_rate_legal_aid_order" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.high_speed_2]
+rebels = [{ place = "party_at_high_speed_2_state", rate = "party_rate_high_speed_2_state" }]
+rebels_most = "party_rebel_share"
+
 [patch.lever.sentencing]
 rebels = [{ place = "party_at_sentencing_order", rate = "party_rate_sentencing_order" }]
 rebels_most = "party_rebel_share"
@@ -3031,4 +3311,8 @@ rebels_most = "party_rebel_share"
 
 [patch.lever.family_visa_income]
 rebels = [{ place = "party_at_family_visa_income_nation", rate = "party_rate_family_visa_income_nation" }]
+rebels_most = "party_rebel_share"
+
+[patch.lever.post_study_visa]
+rebels = [{ place = "party_at_post_study_visa_nation", rate = "party_rate_post_study_visa_nation" }]
 rebels_most = "party_rebel_share"

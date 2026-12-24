@@ -402,10 +402,16 @@ SIXTH = ("council_borrowing", "right_to_buy", "public_health_grant", "care_cost_
 SEVENTH = ("rough_sleeping_help", "second_home_surcharge", "school_fees_vat", "school_breakfasts", "violence_reduction",
            "prison_places", "clean_air_zones", "plastic_packaging_tax", "bag_charge", "tv_licences",
            "pension_credit_claims", "investment_allowance", "family_visa_income")
-# Those of the seventh that stand on the card of an older policy, and that policy.
+EIGHTH = {"loan_repayment_threshold": "tuition_fee_cap", "pupil_premium": "schools", "education_maintenance": "schools",
+          "infant_meals": "free_school_meals", "entrepreneurs_relief": "capital_gains_tax", "insurance_premium_tax": "vat",
+          "digital_services_tax": "corporation_tax", "employment_allowance": "employer_ni",
+          "spare_room_rule": "local_housing_allowance", "sickness_top_up": "disability_rules",
+          "carers_allowance": "disability_rules", "social_rents": "housing", "legal_aid": "policing",
+          "post_study_visa": "visa_threshold", "high_speed_2": "transport"}
+# Those of the seventh and eighth that stand on the card of an older policy, and that policy.
 JOINED = {"prison_places": "policing", "violence_reduction": "youth_services", "rough_sleeping_help": "housing",
           "second_home_surcharge": "first_time_buyer_relief", "school_fees_vat": "vat", "investment_allowance": "corporation_tax",
-          "family_visa_income": "visa_threshold"}
+          "family_visa_income": "visa_threshold", **EIGHTH}
 
 
 class Batch(unittest.TestCase):
@@ -770,6 +776,145 @@ class SeventhBatch(Batch):
                 self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{JOINED.get(key, key)}")), 0.002)
 
 
+class EighthBatch(Batch):
+    """The same for the eighth batch."""
+
+    def test_loan_repayment_threshold(self):
+        # £2.3bn a year for £25,000 (IFS, 2017).
+        for moved, base in self.pairs({"loan_repayment_threshold": 25_000}):
+            self.between(self.year(moved, base, ("loan_threshold_cost",), 0), 2250.0, 2450.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -1500.0)
+
+    def test_pupil_premium(self):
+        # £2,174m a year in 2017-18 (DfE).
+        for level, sign in ((0, -1), (2640, 1)):
+            for moved, base in self.pairs({"pupil_premium": level}):
+                self.between(sign * self.year(moved, base, ("pupil_premium_cost",), 0), 2100.0, 2300.0)
+                self.assertLess(sign * self.year(moved, base, ("budget_balance",), 0), -1300.0)
+                self.between(sign * (moved[48]["school_attainment"] - base[48]["school_attainment"]), 0.001, 0.006)
+
+    def test_sixth_form_allowance(self):
+        # £374m a year, 8,100 places at £4,644, and 0.7 to 0.9 points more in full-time education (DfE).
+        cost = ("education_maintenance_cost", "education_places_cost")
+        for moved, base in self.pairs({"education_maintenance": 30}):
+            self.between(self.year(moved, base, cost, 1), 390.0, 450.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 1), -150.0)
+            self.assertAlmostEqual(base[0]["students_16_17"], 0.8245, delta=0.001)
+            self.between(moved[36]["students_16_17"] - base[36]["students_16_17"], 0.007, 0.009)
+
+    def test_infant_meals(self):
+        # £649m a year (DfE); a third had a school lunch when they paid, 85% when it was free (ISER).
+        for moved, base in self.pairs({"infant_meals": 0}):
+            self.between(-self.year(moved, base, ("infant_meals_cost",), 0), 630.0, 690.0)
+            self.assertGreater(self.year(moved, base, ("budget_balance",), 0), 350.0)
+            self.between(moved[12]["infant_lunches"] - base[12]["infant_lunches"], -0.56, -0.49)
+        # Nothing is saved while every pupil of every age has a free meal.
+        for moved, base in zip(self.pairs({"infant_meals": 0, "free_school_meals": 2}), self.pairs({"free_school_meals": 2})):
+            self.assertEqual(self.year(moved[0], base[0], ("infant_meals_cost",), 0), 0.0)
+
+    def test_entrepreneurs_relief(self):
+        # A £1m limit: £215m, £1,120m, £1,470m and £1,670m (Budget 2020), at 2017's money income.
+        for moved, base in self.pairs({"entrepreneurs_relief": 1_000_000}):
+            for year, source in enumerate((195.0, 975.0, 1240.0, 1360.0)):
+                self.between(self.year(moved, base, ("entrepreneurs_relief_change",), year) / source, 0.85, 1.3)
+            self.assertGreater(self.year(moved, base, ("budget_balance",), 2), 700.0)
+
+    def test_insurance_premium_tax(self):
+        # £840m a year for two points (Autumn Statement 2016), passed on to prices.
+        for level, sign in ((0.10, -1), (0.14, 1)):
+            for moved, base in self.pairs({"insurance_premium_tax": level}):
+                self.between(sign * self.year(moved, base, ("insurance_premium_change",), 0), 790.0, 880.0)
+                self.assertGreater(sign * self.year(moved, base, ("budget_balance",), 0), 450.0)
+                self.between(sign * (moved[24]["consumer_price_index"] - base[24]["consumer_price_index"]), 0.0002, 0.0015)
+
+    def test_digital_services_tax(self):
+        # £370m in 2021-22 at 2% (Budget 2018), £320m at 2017's money income.
+        for moved, base in self.pairs({"digital_services_tax": 0.02}):
+            self.between(self.year(moved, base, ("digital_services_receipts",), 0), 305.0, 345.0)
+            self.assertGreater(self.year(moved, base, ("budget_balance",), 0), 180.0)
+
+    def test_employment_allowance(self):
+        # £670m for the £1,000 below £3,000 (Summer Budget 2015); above it about £480m (Budgets 2018 and 2020).
+        for level, low, high in ((2000, 600.0, 740.0), (4000, -530.0, -430.0)):
+            for moved, base in self.pairs({"employment_allowance": level}):
+                self.between(self.year(moved, base, ("employer_ni_total",), 0), low, high)
+                self.assertGreater(self.year(moved, base, ("budget_balance",), 0) / (low + high), 0.25)
+
+    def test_spare_room_rule(self):
+        # 414,000 homes at £15.21 a week: £330m a year (DWP).
+        for moved, base in self.pairs({"spare_room_rule": 1}):
+            self.between(self.year(moved, base, ("housing_benefit_total",), 0), 300.0, 360.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 0), -100.0)
+
+    def test_sickness_top_up(self):
+        # £55m, £225m, £445m and £640m a year (Summer Budget 2015), at 2017's money income.
+        for moved, base in self.pairs({"sickness_top_up": 1}):
+            for year, source in enumerate((55.0, 217.0, 415.0, 577.0)):
+                self.between(self.year(moved, base, ("disability_benefits_total",), year) - source, -40.0, 40.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 3), -200.0)
+
+    def test_carers_allowance(self):
+        # £42m a year for each £1 a week: 810,000 people (DWP).
+        for level, sign in ((72.7, 1), (52.7, -1)):
+            for moved, base in self.pairs({"carers_allowance": level}):
+                self.between(sign * self.year(moved, base, ("disability_benefits_total",), 0), 380.0, 460.0)
+                self.assertLess(sign * self.year(moved, base, ("budget_balance",), 0), -150.0)
+
+    def test_social_rents(self):
+        # £400m a year for each of the two Aprils left (Summer Budget 2015); 1,400 homes a year for each (OBR, July 2015).
+        for moved, base in self.pairs({"social_rents": 1}):
+            self.assertEqual(self.year(moved, base, ("social_rents_cost",), 0), 0.0)
+            self.between(self.year(moved, base, ("social_rents_cost",), 1), 380.0, 440.0)
+            self.between(self.year(moved, base, ("social_rents_cost",), 3), 800.0, 920.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 3), -500.0)
+            self.between(moved[48]["homes_built"] - base[48]["homes_built"], 1200.0, 2800.0)
+
+    def test_legal_aid(self):
+        # £250m a year and 260,000 cases (Ministry of Justice, 2019).
+        for moved, base in self.pairs({"legal_aid": 1}):
+            self.between(self.year(moved, base, ("legal_aid_cost",), 1), 235.0, 275.0)
+            self.assertLess(self.year(moved, base, ("budget_balance",), 1), -80.0)
+            self.assertAlmostEqual(base[0]["legal_aid_cases"], 140708.0, delta=1.0)
+            self.between(moved[36]["legal_aid_cases"] - base[36]["legal_aid_cases"], 240e3, 262e3)
+
+    def test_post_study_visa(self):
+        # Two years of 67,600 applications and 55,000 more students (Home Office, 2021): 190,000 people in the end.
+        for moved, base in self.pairs({"post_study_visa": 1}):
+            self.between(moved[24]["net_migration_annual"] - base[24]["net_migration_annual"], 25e3, 50e3)
+            self.between(moved[48]["population_total"] - base[48]["population_total"], 95e3, 190e3)
+            self.assertLess(moved[48]["net_migration_annual"] - base[48]["net_migration_annual"],
+                            moved[24]["net_migration_annual"] - base[24]["net_migration_annual"])
+            self.between(self.year(moved, base, ("post_study_cost",), 3), 400.0, 700.0)
+
+    def test_high_speed_2(self):
+        # £1.9bn in 2017-18 and £2.6bn in 2018-19 (DfT).
+        for moved, base in self.pairs({"high_speed_2": 0}):
+            self.between(-self.year(moved, base, ("high_speed_2_change",), 0), 1850.0, 2500.0)
+            self.between(-self.year(moved, base, ("high_speed_2_change",), 1), 2450.0, 2750.0)
+            self.assertGreater(self.year(moved, base, ("budget_balance",), 1), 1500.0)
+            self.assertLess(moved[6]["gdp"], base[6]["gdp"])
+
+    def test_someone_is_for_or_against_each(self):
+        # Several share a card, whose row adds them up: each is moved alone.
+        for lever, level in {"loan_repayment_threshold": 25_000, "pupil_premium": 2640, "education_maintenance": 30, "infant_meals": 0,
+                             "entrepreneurs_relief": 1_000_000, "insurance_premium_tax": 0.2, "digital_services_tax": 0.06,
+                             "employment_allowance": 6000, "spare_room_rule": 1, "sickness_top_up": 1, "carers_allowance": 100,
+                             "social_rents": 1, "legal_aid": 1, "post_study_visa": 1, "high_speed_2": 0}.items():
+            with self.subTest(lever=lever):
+                sim = Simulation(load(UK2017), seed=2017, levers={lever: level})
+                sim.run(12)
+                self.assertGreater(max(abs(float(x)) for x in sim.column(f"group_law_{EIGHTH[lever]}")), 0.002)
+
+    def test_each_starts_as_it_was_in_june_2017(self):
+        start = {"loan_repayment_threshold": 21_000, "pupil_premium": 1320, "education_maintenance": 0, "infant_meals": 1,
+                 "entrepreneurs_relief": 10_000_000, "insurance_premium_tax": 0.12, "digital_services_tax": 0.0,
+                 "employment_allowance": 3000, "spare_room_rule": 0, "sickness_top_up": 0, "carers_allowance": 62.7,
+                 "social_rents": 0, "legal_aid": 0, "post_study_visa": 0, "high_speed_2": 1}
+        self.assertEqual(set(start), set(EIGHTH))
+        for lever, level in start.items():
+            self.assertEqual(load(UK2017).symbols[lever].spec["default"], level, lever)
+
+
 class ChildPoverty(Batch):
     """What the records of households cannot show of who is poor, by published estimates."""
 
@@ -868,7 +1013,7 @@ class Board(unittest.TestCase):
               "working_age_uprating", "minimum_unit_price", "national_living_wage", "apprenticeship_levy",
               "business_rates_multiplier", "tax_inspectors", "energy_price_cap", "flood_defences", "help_to_buy",
               "first_time_buyer_relief", "uc_child_limit", "benefit_cap", "local_housing_allowance", "bank_surcharge",
-              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads", "disability_rules", *SIXTH, *SEVENTH)
+              "bank_levy", "maintenance_grant", "rail_fare_rise", "strategic_roads", "disability_rules", *SIXTH, *SEVENTH, *EIGHTH)
 
     def test_each_new_policy_is_on_the_board_in_full(self):
         web = tomllib.loads(SCENARIO.read_text())["play"]["web"]

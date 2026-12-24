@@ -144,6 +144,30 @@ The policies:
 - Clean air zones; nitrogen dioxide on the worst roads. A plastic packaging tax; emissions. The carrier bag charge; bags.
 - Free TV licences and how Pension Credit is claimed; pensioner poverty.
 - The Annual Investment Allowance; business investment. The family visa income; net migration.
+
+Stage S70, the eighth batch. Read in that stage:
+- Institute for Fiscal Studies, BN217, "Higher education finance: what are the options?" (October 2017) on the repayment threshold.
+- DfE, "Evaluation of the 16 to 19 Bursary Fund: year 3 report" (RR346); "Participation in education, training and
+  employment: 2016" (SFR29/2017); IFS working paper 25/06 on Education Maintenance Allowance.
+- DfE, "Pupil premium 2017 to 2018: allocations" and the conditions of grant for infant free school meals; ISER, University
+  of Essex, on the take-up of infant meals.
+- HM Treasury, policy costings: Summer Budget 2015, Autumn Statement 2016, Budget 2018 and Budget 2020; HMRC, non-structural
+  tax relief statistics.
+- DWP, statistical summary, November 2017; "Proposed benefit and pension rates 2018 to 2019".
+- DWP, "Evaluation of removal of the spare room subsidy" (2015). OBR, July 2015, on social rents and affordable homes.
+- Ministry of Justice, "Post-implementation review of Part 1 of LASPO" (2019); Legal Aid Practitioners Group on the legal aid
+  statistics of December 2018.
+- Home Office, impact assessment of the Graduate Route (2021).
+- DfT, annual report and accounts 2018-19, core expenditure tables.
+Search results only:
+- £649m for infant meals in 2017/18 (DfE, a written answer); 414,000 homes with the cut for a spare room in May 2017 and £15.21
+  a week on average (DWP); 810,000 people paid Carer's Allowance (DWP, a written answer).
+The policies:
+- The student loan repayment threshold; the pupil premium, GCSEs; Education Maintenance Allowance, 16 and 17 year olds in
+  full-time education; infant school meals, infants who have a school lunch.
+- Entrepreneurs' relief, insurance premium tax, a digital services tax and the Employment Allowance.
+- The cut for a spare room, the sickness benefit top-up and Carer's Allowance. Social rents; homes built.
+- Legal aid; civil cases helped. Work visas after study; net migration. High Speed 2.
 """
 
 from __future__ import annotations
@@ -210,6 +234,21 @@ STANCES_2017 = {
     "pension_credit_claims": (1, {"state": 0.3}),
     "investment_allowance": (400_000, {"state": -0.1}),
     "family_visa_income": (10_000, {"nation": 0.4}),
+    "loan_repayment_threshold": (4000, {"state": 0.2}),
+    "education_maintenance": (30, {"state": 0.3}),
+    "pupil_premium": (660, {"state": 0.3}),
+    "infant_meals": (1, {"state": 0.3}),
+    "entrepreneurs_relief": (4_500_000, {"state": -0.3}),
+    "insurance_premium_tax": (0.02, {"state": 0.3}),
+    "digital_services_tax": (0.02, {"state": 0.3}),
+    "employment_allowance": (1000, {"state": -0.2}),
+    "spare_room_rule": (1, {"state": 0.3}),
+    "sickness_top_up": (1, {"state": 0.3}),
+    "carers_allowance": (10, {"state": 0.2}),
+    "social_rents": (1, {"state": -0.2}),
+    "legal_aid": (1, {"state": 0.2, "order": -0.2}),
+    "post_study_visa": (1, {"nation": -0.5}),
+    "high_speed_2": (1, {"state": 0.2}),
 }
 
 
@@ -3299,4 +3338,666 @@ unit = "1"
 phase = "politics"
 dims = ["voter_type"]
 expr = "(0.004 * group_member[group: remain] + 0.003 * group_member[group: low_income]) * rough_sleeping_help / rough_sleeping_step + (0.004 * group_member[group: renters] + 0.003 * group_member[group: young] - 0.006 * group_member[group: high_income]) * (second_home_surcharge - second_home_surcharge_2017) / 0.02 + (0.0 - 0.02 * group_member[group: high_income] + 0.006 * group_member[group: low_income] + 0.006 * group_member[group: trade_unionists]) * school_fees_vat / school_fees_vat_full + (0.012 * group_member[group: parents] + 0.005 * group_member[group: low_income]) * school_breakfasts + (0.004 * group_member[group: young] + 0.004 * group_member[group: parents]) * violence_reduction / violence_reduction_step + (0.006 * group_member[group: leave] + 0.004 * group_member[group: pensioner]) * prison_places / prison_places_step + (0.0 - 0.016 * group_member[group: motorists] - 0.008 * group_member[group: self_employed] + 0.006 * group_member[group: young]) * clean_air_zones + (0.004 * group_member[group: remain] + 0.004 * group_member[group: young] - 0.002 * group_member[group: self_employed]) * plastic_packaging_tax / plastic_tax_rate + (0.003 * group_member[group: young] + 0.003 * group_member[group: remain] - 0.002 * group_member[group: low_income]) * bag_charge + 0.014 * group_member[group: pensioner] * (tv_licences - 2) + (0.012 * group_member[group: pensioner] + 0.006 * group_member[group: low_income]) * pension_credit_claims + (0.0015 * group_member[group: self_employed] + 0.0005 * group_member[group: high_income]) * (investment_allowance / investment_allowance_2017 - 1.0) + (0.008 * group_member[group: leave] - 0.008 * group_member[group: remain]) * (family_visa_income / family_visa_income_2017 - 1.0)"
+
+# ---- What graduates earn before they repay
+# IFS, October 2017 (read): raising the threshold from £21,000 to £25,000 costs £2.3bn a year in the end, in 2017 prices, for each year's students; a
+# graduate above it pays £360 a year less, and 83% do not repay in full, up from 77%. It is counted as the loans are lent, as for fees above.
+
+[lever.loan_repayment_threshold]
+label = "Loan repayment threshold"
+group = "Education"
+type = "money"
+unit = "GBP/year"
+default = 21000
+range = [21000, 30000]
+leaning = "left"
+doc = "What a graduate earns a year before repaying a student loan: £21,000 in 2017. They repay 9% of what they earn above it. £25,000 leaves them £360 a year better off and costs the public £2.3bn a year in loans never repaid."
+
+[param.loan_threshold_2017]
+doc = "The threshold in 2017: £21,000 (IFS; read)"
+type = "money"
+unit = "GBP/year"
+value = 21000
+
+[param.loan_threshold_step]
+doc = "The rise the cost is for: £4,000 (the same; read). The cost of other rises is in proportion (a judgement)"
+type = "money"
+unit = "GBP/year"
+value = 4000
+
+[param.loan_threshold_step_cost]
+doc = "Loans never repaid with £4,000 on the threshold, a month: £2.3bn a year (the same; read)"
+type = "money"
+unit = "GBP/month"
+value = 191666666.67
+
+[var.loan_threshold_cost]
+label = "Loan repayment threshold: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(loan_threshold_step_cost * (loan_repayment_threshold - loan_threshold_2017) / loan_threshold_step * trend_index)"
+
+# ---- The pupil premium
+# DfE, allocations for 2017 to 2018 (read): £1,320 for each of 1.08 million primary pupils and £935 for each of 800,000 in secondary schools, £2,174m. The two rates move
+# together. No study gives its effect on every pupil's results, so the money counts as much as other school money (a judgement).
+
+[lever.pupil_premium]
+label = "Pupil premium"
+group = "Education"
+type = "money"
+unit = "GBP/year"
+default = 1320
+range = [0, 2640]
+leaning = "left"
+doc = "Extra money for schools for each pupil from a poorer home: £1,320 a year in primary schools and £935 in secondary schools in 2017, £2.2bn in all. The two rates move together."
+
+[param.pupil_premium_2017]
+doc = "The primary rate in 2017 to 2018: £1,320 (DfE; read)"
+type = "money"
+unit = "GBP/year"
+value = 1320
+
+[param.pupil_premium_bill]
+doc = "The premium's cost in 2017 to 2018, a month: £2,173.6m a year (DfE, allocations; read)"
+type = "money"
+unit = "GBP/month"
+value = 181133333.33
+
+[var.pupil_premium_cost]
+label = "Pupil premium: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(pupil_premium_bill * (pupil_premium / pupil_premium_2017 - 1.0) * trend_index)"
+
+[var.pupil_premium_money]
+doc = "The change in the premium as a share of what schools and universities get in 2017"
+type = "real"
+unit = "1"
+plain = true
+phase = "labour"
+expr = "pupil_premium_bill * (pupil_premium / pupil_premium_2017 - 1.0) / function_spending[function: 1]"
+
+# ---- Education Maintenance Allowance
+# DfE, RR346 (read): it cost £560m a year at up to £30 a week and ended in England in 2011; a £180m bursary took its place, £374m less in all. Its end cut full-time
+# education by 0.7 points in the first year after GCSEs and 0.9 in the second, 8,100 students at £4,644 a place. DfE, SFR29/2017 (read): 87.5% of those aged 16 and
+# 77.4% of those aged 17 were in full-time education at the end of 2016. IFS, 2025 (read): it raised staying on, not results.
+
+[lever.education_maintenance]
+label = "Sixth form allowance"
+group = "Education"
+type = "money"
+unit = "GBP/person"
+default = 0
+range = [0, 30]
+leaning = "left"
+doc = "A weekly payment to students aged 16 to 18 from poorer homes. The Education Maintenance Allowance paid up to £30 a week until 2011 in England. It would cost about £410m a year, and about 0.8% more of those aged 16 and 17 would stay in full-time education."
+
+[param.education_maintenance_full]
+doc = "The allowance until 2011: £30 a week (DfE; read)"
+type = "money"
+unit = "GBP/person"
+value = 30
+
+[param.education_maintenance_payments]
+doc = "What it costs a month at £30, beyond the bursary that took its place: £374m a year (DfE; read)"
+type = "money"
+unit = "GBP/month"
+value = 31166666.67
+
+[param.education_maintenance_places]
+doc = "Places for the 8,100 who stay on, a month: £4,644 each (DfE; read)"
+type = "money"
+unit = "GBP/month"
+value = 3134700
+
+[param.education_maintenance_effect]
+doc = "How much more of the 16 and 17 year olds stay on at £30: 0.8 points (DfE; read)"
+type = "real"
+unit = "1"
+value = 0.008
+
+[param.students_16_17_2016]
+doc = "16 and 17 year olds in full-time education at the end of 2016: 82.4%, half way between 87.5% and 77.4% (DfE; read)"
+type = "real"
+unit = "1"
+value = 0.8245
+
+[state.education_maintenance_stay]
+doc = "The share of the effect that has come: over about a year, as new students start (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "education_maintenance_stay + (education_maintenance / education_maintenance_full - education_maintenance_stay) / 8.0"
+
+[var.education_maintenance_cost]
+label = "Sixth form allowance: payments"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(education_maintenance_payments * education_maintenance / education_maintenance_full * trend_index)"
+
+[var.education_places_cost]
+label = "Sixth form allowance: more places"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(education_maintenance_places * education_maintenance_stay * trend_index)"
+
+[var.students_16_17]
+label = "Staying in education at 16 and 17"
+doc = "The share of 16 and 17 year olds in England in full-time education: 82.4% at the end of 2016. An allowance keeps more of them there"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "students_16_17_2016 + education_maintenance_effect * education_maintenance_stay"
+
+# ---- Infant school meals
+# DfE (read): every pupil in the first three years has had a free meal since 2014, at £2.30 a meal, £437 a year. DfE, a written answer (search result): £649m in 2017/18.
+# ISER (read): 30% to 35% of infants who paid had a school lunch before, and about 85% after. The Conservative manifesto of 2017 would have ended it.
+
+[lever.infant_meals]
+label = "Infant school meals"
+group = "Education"
+type = "int"
+unit = "1"
+default = 1
+range = [0, 1]
+leaning = "left"
+# Levels: 0 poorer homes only, 1 every infant (2017).
+doc = "Free lunches in the first three years of school: for every infant since 2014. Keeping them for poorer homes only saves £649m a year and costs other families about £437 a child."
+
+[param.infant_meals_saved]
+doc = "Saved a month with free meals for poorer infants only: £649m a year (DfE, a written answer; search result)"
+type = "money"
+unit = "GBP/month"
+value = 54083333.33
+
+[param.infant_lunches_free]
+doc = "Infants from other homes who have a school lunch when it is free: 85% (ISER; read)"
+type = "real"
+unit = "1"
+value = 0.85
+
+[param.infant_lunches_paid]
+doc = "The same when they must pay: 32.5%, half way between 30% and 35% (ISER; read)"
+type = "real"
+unit = "1"
+value = 0.325
+
+[var.infant_meals_cost]
+label = "Infant school meals: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "0 - round(select(infant_meals == 0 and free_school_meals < 2, infant_meals_saved, 0) * trend_index)"
+
+[var.infant_lunches]
+label = "Infants having school lunch"
+doc = "The share of infants outside the poorest homes who have a school lunch: about 85% while it is free, about a third when they had to pay"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "select(infant_meals == 0 and free_school_meals < 2, infant_lunches_paid, infant_lunches_free)"
+
+# ---- Entrepreneurs' relief
+# HM Treasury, Budget 2020 (read): a lifetime limit of £1m, not £10m, raises £215m, £1,120m, £1,470m, £1,670m and £1,820m in its first five years, about £1.4bn a year in the end at
+# 2017's money income. The tax is paid the January after the sale.
+
+[lever.entrepreneurs_relief]
+label = "Entrepreneurs' relief limit"
+group = "Tax and benefits"
+type = "money"
+unit = "GBP/person"
+default = 10000000
+range = [1000000, 10000000]
+leaning = "right"
+doc = "How much a person may gain in a lifetime from selling a business and pay 10% tax, not 20%: £10m since 2011. A limit of £1m raises little in its first year and about £1.4bn a year in time."
+
+[table.entrepreneurs_relief_cut]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# How much of the yield of a £1m limit comes, against the limit over £10m: each halving counts alike (a judgement).
+points = [{ x = 0.1, y = 1.0 }, { x = 0.2, y = 0.7 }, { x = 0.5, y = 0.3 }, { x = 1.0, y = 0.0 }]
+
+[param.entrepreneurs_relief_2017]
+doc = "The lifetime limit in 2017: £10m (HM Treasury; read)"
+type = "money"
+unit = "GBP/person"
+value = 10000000
+
+[param.entrepreneurs_relief_yield]
+doc = "What a £1m limit raises a month in time: £1.4bn a year at 2017's money income (HM Treasury, Budget 2020, scaled; read)"
+type = "money"
+unit = "GBP/month"
+value = 116666666.67
+
+[state.entrepreneurs_sales]
+doc = "The part of the yield on sales made so far, before it is paid"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "entrepreneurs_sales + (curve(entrepreneurs_relief / entrepreneurs_relief_2017, entrepreneurs_relief_cut) - entrepreneurs_sales) / 8.0"
+
+[state.entrepreneurs_tax_paid]
+doc = "The part of the yield paid: it follows the sales, so that the first year brings in about a sixth and the third nine tenths, as in the costing"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "entrepreneurs_tax_paid + (entrepreneurs_sales - entrepreneurs_tax_paid) / 8.0"
+
+[var.entrepreneurs_relief_change]
+label = "Entrepreneurs' relief: yield against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(entrepreneurs_relief_yield * entrepreneurs_tax_paid * trend_index)"
+
+# ---- Insurance premium tax
+# HM Treasury, Autumn Statement 2016 (read): from 10% to 12% raises £840m a year, £420m a point, with fewer policies bought already taken off; about £410m at 2017's money income.
+
+[lever.insurance_premium_tax]
+label = "Insurance premium tax"
+group = "Tax and benefits"
+type = "real"
+unit = "1"
+default = 0.12
+range = [0, 0.2]
+leaning = "left"
+doc = "Tax on car, home and other insurance: 12% since June 2017. Each point brings in about £410m a year and is passed on in premiums."
+
+[param.insurance_premium_tax_2017]
+doc = "The rate from June 2017: 12% (HM Treasury; read)"
+type = "real"
+unit = "1"
+value = 0.12
+
+[param.insurance_premium_point]
+doc = "What a point raises a month: £410m a year at 2017's money income (HM Treasury, Autumn Statement 2016; read)"
+type = "money"
+unit = "GBP/month"
+value = 34166666.67
+
+[var.insurance_premium_change]
+label = "Insurance premium tax: change from the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(insurance_premium_point * (insurance_premium_tax - insurance_premium_tax_2017) * 100.0 * trend_index)"
+
+# ---- A digital services tax
+# HM Treasury, Budget 2018 (read): 2% of what search engines, social media and online marketplaces earn from UK users raises £275m in 2020-21 and £370m in 2021-22, about £320m at 2017's
+# money income.
+
+[lever.digital_services_tax]
+label = "Digital services tax"
+group = "Tax and benefits"
+type = "real"
+unit = "1"
+default = 0.0
+range = [0, 0.06]
+leaning = "left"
+doc = "A tax on what large search engines, social media and online marketplaces earn from people in the UK. There was none in 2017. 2% brings in about £320m a year."
+
+[param.digital_services_rate]
+doc = "The rate the figure is for: 2% (HM Treasury; read). Other rates raise in proportion (a judgement)"
+type = "real"
+unit = "1"
+value = 0.02
+
+[param.digital_services_yield]
+doc = "What 2% raises a month: £320m a year at 2017's money income (HM Treasury, Budget 2018, scaled; read)"
+type = "money"
+unit = "GBP/month"
+value = 26666666.67
+
+[var.digital_services_receipts]
+label = "Digital services tax"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(digital_services_yield * digital_services_tax / digital_services_rate * trend_index)"
+
+# ---- The Employment Allowance
+# HMRC (read): £3,000 off each employer's National Insurance costs £2,100m in 2017-18. HM Treasury, Summer Budget 2015 (read): from £2,000 to £3,000 costs £670m in 2017-18. Budget
+# 2020 (read): to £4,000 costs £445m in 2020-21 for small firms, about £400m at 2017's money income; Budget 2018 (read): larger firms take £225m to £320m of the £3,000.
+
+[lever.employment_allowance]
+label = "Employment Allowance"
+group = "Tax and benefits"
+type = "money"
+unit = "GBP/firm"
+default = 3000
+range = [0, 6000]
+leaning = "right"
+doc = "What each employer takes off its National Insurance bill a year: £3,000 since 2016. At £4,000 it costs about £480m a year more, most of it for small firms."
+
+[param.employment_allowance_2017]
+doc = "The allowance since April 2016: £3,000 (HM Treasury; read)"
+type = "money"
+unit = "GBP/firm"
+value = 3000
+
+[param.employment_allowance_share_2017]
+doc = "The part of the relief for each job that is the Employment Allowance: £2,100m of £2,210m (HMRC; read)"
+type = "real"
+unit = "1"
+value = 0.95
+
+[param.employment_allowance_more]
+doc = "What a pound above £3,000 costs, against one below it: £480m for £1,000 more, against £700m, as small firms run out of tax to take it from (from the costings above; a judgement)"
+type = "real"
+unit = "1"
+value = 0.69
+
+# ---- The cut for a spare room
+# DWP (search result): 414,000 homes in May 2017, £15.21 a week each on average, £330m a year. DWP, 2015 (read): 14% of the rent for one spare room and 25% for two or more.
+# The records do not hold spare rooms, so each working-age home with Housing Benefit has its share of the money (a judgement).
+
+[lever.spare_room_rule]
+label = "Cut for a spare room"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+# Levels: 0 cut (2017), 1 no cut.
+doc = "Council and housing association tenants of working age lose 14% of their Housing Benefit for one spare room and 25% for two or more, since 2013. Ending the cut gives 414,000 homes about £15 a week more and costs £330m a year."
+
+[param.spare_room_share]
+doc = "The cut against Housing Benefit for people of working age in 2017: £330m of £16.7bn a year (DWP; search result)"
+type = "real"
+unit = "1"
+value = 0.0198
+
+[var.spare_room_factor]
+doc = "Housing Benefit against what it is with the cut"
+type = "real"
+unit = "1"
+plain = true
+phase = "income"
+expr = "1.0 + spare_room_share * spare_room_rule"
+
+# ---- The sickness benefit top-up
+# HM Treasury, Summer Budget 2015 (read): ending the extra for new claimants of sickness benefit who may work later saves £55m, £225m, £445m and £640m a year from April 2017, about £29 a week each.
+# £660m a year after four years at 2017's money income.
+
+[lever.sickness_top_up]
+label = "Sickness benefit top-up"
+group = "Welfare"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+# Levels: 0 ended for new claims (2017), 1 paid again.
+doc = "About £29 a week more for people too ill to work now who may work later. New claimants stopped getting it in April 2017. Paying it again costs about £80m in the first year and £580m in the fourth, as claims build up."
+
+[param.sickness_top_up_share]
+doc = "What the top-up adds to disability benefits for people of working age once every claimant has it: £660m of £20.1bn a year (HM Treasury, scaled; read)"
+type = "real"
+unit = "1"
+value = 0.0329
+
+[state.sickness_top_up_paid]
+doc = "The part of claimants who have the top-up: it builds up evenly over four years as new claims come in, as in the costing"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "clamp(sickness_top_up_paid + select(sickness_top_up == 1, 1.0, 0.0 - 1.0) / 48.0, 0.0, 1.0)"
+
+# ---- Carer's Allowance
+# DWP, proposed rates (read): £62.70 a week in 2017-18. DWP, November 2017 (read): 1.2 million entitled, a third of them not paid; a written answer (search result): 810,000 paid. £1 a week costs £42m
+# a year. The records hold it with disability benefits, so homes with those benefits share the money (a judgement).
+
+[lever.carers_allowance]
+label = "Carer's Allowance"
+group = "Welfare"
+type = "money"
+unit = "GBP/person"
+default = 62.7
+range = [50, 100]
+leaning = "left"
+doc = "Paid to people who care for someone for 35 hours a week or more: £62.70 a week in 2017. 810,000 people get it. £10 a week more costs £420m a year."
+
+[param.carers_allowance_2017]
+doc = "The rate in 2017-18: £62.70 a week (DWP; read)"
+type = "money"
+unit = "GBP/person"
+value = 62.7
+
+[param.carers_allowance_pound]
+doc = "£1 a week, the rise the cost is for"
+type = "money"
+unit = "GBP/person"
+value = 1
+
+[param.carers_allowance_share]
+doc = "What £1 a week adds to disability benefits and Carer's Allowance for people of working age: £42m of £20.1bn a year (DWP; search result)"
+type = "real"
+unit = "1"
+value = 0.0021
+
+[var.disability_policy_level]
+doc = "Disability benefits and Carer's Allowance against 2017's rates: the sickness top-up and the carers' rate"
+type = "real"
+unit = "1"
+plain = true
+phase = "income"
+expr = "1.0 + sickness_top_up_share * sickness_top_up_paid + carers_allowance_share * (carers_allowance - carers_allowance_2017) / carers_allowance_pound"
+
+# ---- Rents of council and housing association homes
+# HM Treasury, Summer Budget 2015 (read): rents cut by 1% a year for four years from April 2016, not raised by prices plus 1%, save £165m, £475m, £875m and £1,320m a year of Housing Benefit. A year's
+# step is about £400m at 2017's money income. OBR, July 2015 (read): 14,000 fewer homes built over the four years, about 1,400 a year for each step. Two steps were left in 2017.
+
+[lever.social_rents]
+label = "Council and social rents"
+group = "Housing"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "right"
+# Levels: 0 cut 1% a year to 2020 (2017), 1 prices plus 1%.
+doc = "Rents of council and housing association homes were cut by 1% a year from 2016 to 2020. If they rise with prices plus 1%, landlords build about 1,400 more homes a year for each April that passes until 2020, and Housing Benefit costs £400m a year more for each."
+
+[param.social_rent_step_cost]
+doc = "Housing Benefit for one April's rise in place of a cut, a month: £400m a year at 2017's money income (HM Treasury, scaled; read)"
+type = "money"
+unit = "GBP/month"
+value = 33333333.33
+
+[param.social_rent_step_homes]
+doc = "Homes built a year for each such April: 1,400, from 14,000 over four years (OBR; read)"
+type = "real"
+unit = "home/year"
+value = 1400.0
+
+[param.social_rent_end]
+doc = "Months from May 2017 to the last April of the cut, 2019"
+type = "int"
+unit = "1"
+value = 24
+
+[state.social_rent_steps]
+doc = "The Aprils in which rents rose in place of a cut"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "social_rent_steps + select(social_rents == 1 and calendar_month == 3 and months_elapsed <= social_rent_end, 1.0, 0.0)"
+
+[state.social_rent_homes]
+doc = "Homes a year that landlords build with the higher rents, over about two years (a judgement)"
+type = "real"
+unit = "home/year"
+phase = "accounts"
+initial = 0.0
+next = "social_rent_homes + (social_rent_step_homes * social_rent_steps - social_rent_homes) / 24.0"
+
+[var.social_rents_cost]
+label = "Social rents: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(social_rent_step_cost * social_rent_steps * trend_index)"
+
+# ---- Legal aid
+# Ministry of Justice, 2019 (read): the cuts of 2013 took about £90m a year from civil cases and £160m from family cases by 2017-18, and about 260,000 fewer cases a year got legal help.
+# Legal Aid Practitioners Group, on the Ministry's statistics (read): 140,708 cases in 2017-18.
+
+[lever.legal_aid]
+label = "Legal aid"
+group = "Law and order"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+# Levels: 0 as cut in 2013 (2017), 1 as before 2013.
+doc = "Who gets a lawyer the public pays for in family, debt, housing and benefits cases. Most lost it in 2013. Bringing it back costs £250m a year and helps about 260,000 more cases a year."
+
+[param.legal_aid_restored]
+doc = "What the wider legal aid costs a month: £250m a year in 2017-18 (Ministry of Justice; read)"
+type = "money"
+unit = "GBP/month"
+value = 20833333.33
+
+[param.legal_aid_cases_2017]
+doc = "Civil and family cases given legal help in 2017-18 (Legal Aid Practitioners Group; read)"
+type = "real"
+unit = "incident/year"
+value = 140708.0
+
+[param.legal_aid_cases_more]
+doc = "Cases a year that lost legal help with the cuts (Ministry of Justice; read)"
+type = "real"
+unit = "incident/year"
+value = 260000.0
+
+[state.legal_aid_reach]
+doc = "The part of the wider legal aid in place: over about a year, as law firms take the work up again (a judgement)"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "legal_aid_reach + (legal_aid - legal_aid_reach) / 6.0"
+
+[var.legal_aid_cases]
+label = "Legal aid cases"
+doc = "Civil and family cases in England and Wales given legal help a year: 140,708 in 2017-18, a quarter of the number before the cuts of 2013"
+type = "real"
+unit = "incident/year"
+phase = "labour"
+expr = "legal_aid_cases_2017 + legal_aid_cases_more * legal_aid_reach"
+
+[var.legal_aid_cost]
+label = "Legal aid: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(legal_aid_restored * legal_aid_reach * trend_index)"
+
+# ---- Work visas after study
+# Home Office, 2021 (read): with two years to work after a degree, 67,600 people apply in the first year, and 55,000 more foreign students are here after five years. Public services for them cost £7.0bn
+# over ten years. Its extra taxes are left out: here they follow the people. The visa was closed in 2012.
+
+[lever.post_study_visa]
+label = "Work visa after study"
+group = "Foreign and trade"
+type = "int"
+unit = "1"
+default = 0
+range = [0, 1]
+leaning = "left"
+# Levels: 0 closed (2017), 1 two years.
+doc = "Whether foreign students may stay for two years to work after a degree. The visa closed in 2012. With it, about 190,000 more people are here in the end, most of them within four years."
+
+[param.post_study_people]
+doc = "People here in the end because of the visa, in thousands: two years of 67,600 applications, and 55,000 more students (Home Office; read)"
+type = "real"
+unit = "1"
+value = 190.0
+
+[param.post_study_service_cost]
+doc = "Public services for each thousand of them, a month: £3.7m a year at 2017's money income, from £7.0bn over ten years (Home Office, scaled; read)"
+type = "money"
+unit = "GBP/month"
+value = 308333.33
+
+[state.post_study_stock]
+doc = "People here because of the visa, in thousands: over about three years (a judgement). Net migration rises while they come, and falls back once as many leave"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "post_study_stock + (post_study_people * post_study_visa - post_study_stock) / 36.0"
+
+[var.post_study_arrivals]
+doc = "Net migration a year from the visa, in thousands"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "(post_study_people * post_study_visa - post_study_stock) / 3.0"
+
+[var.post_study_cost]
+label = "Work visas after study: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(post_study_service_cost * post_study_stock * trend_index)"
+
+# ---- High Speed 2
+# DfT, core tables 2018-19 (read): £1.9bn spent on it in 2017-18 and £2.6bn in 2018-19. Parliament approved the first part in February 2017. Later years were to cost more,
+# and nothing is counted for ending contracts (a judgement).
+
+[lever.high_speed_2]
+label = "High-speed railway"
+group = "Transport"
+type = "int"
+unit = "1"
+default = 1
+range = [0, 1]
+leaning = "left"
+# Levels: 0 stopped, 1 going ahead (2017).
+doc = "High Speed 2, the new railway from London to the Midlands and the North, approved in February 2017. It costs about £1.9bn in the first year and £2.5bn a year after. The trains would run years after this game ends."
+
+[table.high_speed_2_spending]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+# What it costs a year, in £bn at 2017's money income, against years since May 2017: £1,868m in 2017-18 and £2,583m in 2018-19 (DfT; read), then level.
+points = [{ x = 0.0, y = 1.87 }, { x = 1.0, y = 2.5 }]
+
+[var.high_speed_2_change]
+label = "High-speed railway: cost against the start"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "0 - round(select(high_speed_2 == 1, 0, billion_a_year * curve(months_elapsed / 12.0, high_speed_2_spending)) * trend_index)"
+
+# ---- What the groups think of the eighth batch (judgements, sized as the terms above).
+
+[var.standing_s70]
+doc = "£4,000 on the loan repayment threshold: the young +0.014, Remain voters +0.003. The pupil premium doubled: parents +0.008, low incomes +0.006. £30 a week in the sixth form: the young +0.008, parents +0.006, low incomes +0.006. Infant meals for poorer homes only: parents -0.016. Entrepreneurs' relief cut to £1m: high incomes -0.01, the self-employed -0.012, low incomes +0.003. Two points of insurance premium tax: motorists -0.006, home owners -0.004. A digital services tax of 2%: low incomes +0.003, trade unionists +0.004. £1,000 on the Employment Allowance: the self-employed +0.01. No cut for a spare room: renters +0.008, low incomes +0.01, trade unionists +0.006, high incomes -0.003. The sickness top-up paid again: low incomes +0.008, trade unionists +0.004. £10 a week on Carer's Allowance: mid-life +0.005, pensioners +0.005, low incomes +0.006. Social rents up with prices: renters -0.01, low incomes -0.006. Legal aid as before 2013: low incomes +0.006, Remain voters +0.004, Leave voters -0.003. Work visas after study: Leave voters -0.012, Remain voters +0.008, the young +0.004. High Speed 2 stopped: the countryside +0.012, Leave voters +0.004, towns -0.006, high incomes -0.004 (judgements, at the scale of the terms above)"
+type = "real"
+unit = "1"
+phase = "politics"
+dims = ["voter_type"]
+expr = "(0.014 * group_member[group: young] + 0.003 * group_member[group: remain]) * (loan_repayment_threshold - loan_threshold_2017) / loan_threshold_step + (0.008 * group_member[group: parents] + 0.006 * group_member[group: low_income]) * (pupil_premium / pupil_premium_2017 - 1.0) + (0.008 * group_member[group: young] + 0.006 * group_member[group: parents] + 0.006 * group_member[group: low_income]) * education_maintenance / education_maintenance_full + (0.0 - 0.016 * group_member[group: parents]) * (1 - infant_meals) + (0.0 - 0.01 * group_member[group: high_income] - 0.012 * group_member[group: self_employed] + 0.003 * group_member[group: low_income]) * curve(entrepreneurs_relief / entrepreneurs_relief_2017, entrepreneurs_relief_cut) + (0.0 - 0.006 * group_member[group: motorists] - 0.004 * group_member[group: home_owners]) * (insurance_premium_tax - insurance_premium_tax_2017) / 0.02 + (0.003 * group_member[group: low_income] + 0.004 * group_member[group: trade_unionists]) * digital_services_tax / digital_services_rate + (0.01 * group_member[group: self_employed]) * 3.0 * (employment_allowance / employment_allowance_2017 - 1.0) + (0.008 * group_member[group: renters] + 0.01 * group_member[group: low_income] + 0.006 * group_member[group: trade_unionists] - 0.003 * group_member[group: high_income]) * spare_room_rule + (0.008 * group_member[group: low_income] + 0.004 * group_member[group: trade_unionists]) * sickness_top_up + (0.005 * group_member[group: midlife] + 0.005 * group_member[group: pensioner] + 0.006 * group_member[group: low_income]) * (carers_allowance - carers_allowance_2017) / (10 * carers_allowance_pound) + (0.0 - 0.01 * group_member[group: renters] - 0.006 * group_member[group: low_income]) * social_rents + (0.006 * group_member[group: low_income] + 0.004 * group_member[group: remain] - 0.003 * group_member[group: leave]) * legal_aid + (0.0 - 0.012 * group_member[group: leave] + 0.008 * group_member[group: remain] + 0.004 * group_member[group: young]) * post_study_visa + (0.012 * group_member[group: countryside] + 0.004 * group_member[group: leave] - 0.006 * group_member[group: town] - 0.004 * group_member[group: high_income]) * (1 - high_speed_2)"
 '''

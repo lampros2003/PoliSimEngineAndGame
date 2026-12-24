@@ -480,7 +480,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.0 - (0.02 * group_with_high_income * (cgt_higher_rate - cgt_rate_2017) / 0.1)) + belief_effect * ((0.5 * (cgt_higher_rate - stance_base_cgt_higher_rate) / stance_step_cgt_higher_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - (0.02 * group_with_high_income * (cgt_higher_rate - cgt_rate_2017) / 0.1)) + (0.0 - 0.01 * group_with_high_income - 0.012 * group_with_self_employed + 0.003 * group_with_low_income) * curve(entrepreneurs_relief / entrepreneurs_relief_2017, entrepreneurs_relief_cut) + belief_effect * ((0.5 * (cgt_higher_rate - stance_base_cgt_higher_rate) / stance_step_cgt_higher_rate * group_stance_weight_state + -0.3 * (entrepreneurs_relief - stance_base_entrepreneurs_relief) / stance_step_entrepreneurs_relief * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_carbon_price]
 doc = "What the law carbon_price does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -528,7 +528,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.0015 * group_with_self_employed + 0.0005 * group_with_high_income) * (investment_allowance / investment_allowance_2017 - 1.0) + belief_effect * ((1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate * group_stance_weight_state + -0.1 * (investment_allowance - stance_base_investment_allowance) / stance_step_investment_allowance * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0015 * group_with_self_employed + 0.0005 * group_with_high_income) * (investment_allowance / investment_allowance_2017 - 1.0) + (0.003 * group_with_low_income + 0.004 * group_with_trade_unionists) * digital_services_tax / digital_services_rate + belief_effect * ((1.0 * (corporation_tax_rate - stance_base_corporation_tax_rate) / stance_step_corporation_tax_rate * group_stance_weight_state + -0.1 * (investment_allowance - stance_base_investment_allowance) / stance_step_investment_allowance * group_stance_weight_state + 0.3 * (digital_services_tax - stance_base_digital_services_tax) / stance_step_digital_services_tax * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_council_borrowing]
 doc = "What the law council_borrowing does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -568,7 +568,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.01 * group_with_low_income + 0.01 * group_with_out_of_work - 0.002) * (disability_rules - 1) + belief_effect * ((0.3 * (disability_rules - stance_base_disability_rules) / stance_step_disability_rules * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.01 * group_with_low_income + 0.01 * group_with_out_of_work - 0.002) * (disability_rules - 1) + (0.008 * group_with_low_income + 0.004 * group_with_trade_unionists) * sickness_top_up + (0.005 * group_with_midlife + 0.005 * group_with_pensioner + 0.006 * group_with_low_income) * (carers_allowance - carers_allowance_2017) / (10 * carers_allowance_pound) + belief_effect * ((0.3 * (disability_rules - stance_base_disability_rules) / stance_step_disability_rules * group_stance_weight_state + 0.3 * (sickness_top_up - stance_base_sickness_top_up) / stance_step_sickness_top_up * group_stance_weight_state + 0.2 * (carers_allowance - stance_base_carers_allowance) / stance_step_carers_allowance * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_dividend_allowance]
 doc = "What the law dividend_allowance does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -592,7 +592,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "belief_effect * ((0.7 * (ni_employer_rate - stance_base_ni_employer_rate) / stance_step_ni_employer_rate * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.01 * group_with_self_employed) * 3.0 * (employment_allowance / employment_allowance_2017 - 1.0) + belief_effect * ((0.7 * (ni_employer_rate - stance_base_ni_employer_rate) / stance_step_ni_employer_rate * group_stance_weight_state + -0.2 * (employment_allowance - stance_base_employment_allowance) / stance_step_employment_allowance * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_energy_bill_help]
 doc = "What the law energy_bill_help does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -656,7 +656,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.01 * group_with_parents + 0.02 * group_with_lone_parents - 0.003 * group_with_high_income) * free_school_meals + belief_effect * ((0.5 * (free_school_meals - stance_base_free_school_meals) / stance_step_free_school_meals * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.01 * group_with_parents + 0.02 * group_with_lone_parents - 0.003 * group_with_high_income) * free_school_meals + (0.0 - 0.016 * group_with_parents) * (1 - infant_meals) + belief_effect * ((0.5 * (free_school_meals - stance_base_free_school_meals) / stance_step_free_school_meals * group_stance_weight_state + 0.3 * (infant_meals - stance_base_infant_meals) / stance_step_infant_meals * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_fuel_duty]
 doc = "What the law fuel_duty does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -696,7 +696,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.004 * group_with_remain + 0.003 * group_with_low_income) * rough_sleeping_help / rough_sleeping_step + belief_effect * ((0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing * group_stance_weight_state + 0.2 * (rough_sleeping_help - stance_base_rough_sleeping_help) / stance_step_rough_sleeping_help * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)) + (0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing * group_stance_weight_green) * 1.0 / (1.0 + abs(stance_green)))"
+expr = "(0.004 * group_with_remain + 0.003 * group_with_low_income) * rough_sleeping_help / rough_sleeping_step + (0.0 - 0.01 * group_with_renters - 0.006 * group_with_low_income) * social_rents + belief_effect * ((0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing * group_stance_weight_state + 0.2 * (rough_sleeping_help - stance_base_rough_sleeping_help) / stance_step_rough_sleeping_help * group_stance_weight_state + -0.2 * (social_rents - stance_base_social_rents) / stance_step_social_rents * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)) + (0.3 * (spending_environment_housing - stance_base_spending_environment_housing) / stance_step_spending_environment_housing * group_stance_weight_green) * 1.0 / (1.0 + abs(stance_green)))"
 
 [var.group_law_identity_cards]
 doc = "What the law identity_cards does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -736,7 +736,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "0.015 * group_with_renters * local_housing_allowance + belief_effect * ((0.2 * (local_housing_allowance - stance_base_local_housing_allowance) / stance_step_local_housing_allowance * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "0.015 * group_with_renters * local_housing_allowance + (0.008 * group_with_renters + 0.01 * group_with_low_income + 0.006 * group_with_trade_unionists - 0.003 * group_with_high_income) * spare_room_rule + belief_effect * ((0.2 * (local_housing_allowance - stance_base_local_housing_allowance) / stance_step_local_housing_allowance * group_stance_weight_state + 0.3 * (spare_room_rule - stance_base_spare_room_rule) / stance_step_spare_room_rule * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_maintenance_grant]
 doc = "What the law maintenance_grant does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -848,7 +848,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.006 * group_with_leave + 0.004 * group_with_pensioner) * prison_places / prison_places_step + belief_effect * ((0.7 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order * group_stance_weight_order + 0.4 * (prison_places - stance_base_prison_places) / stance_step_prison_places * group_stance_weight_order) * 1.0 / (1.0 + abs(stance_order)))"
+expr = "(0.006 * group_with_leave + 0.004 * group_with_pensioner) * prison_places / prison_places_step + (0.006 * group_with_low_income + 0.004 * group_with_remain - 0.003 * group_with_leave) * legal_aid + belief_effect * ((0.2 * (legal_aid - stance_base_legal_aid) / stance_step_legal_aid * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)) + (0.7 * (spending_public_order - stance_base_spending_public_order) / stance_step_spending_public_order * group_stance_weight_order + 0.4 * (prison_places - stance_base_prison_places) / stance_step_prison_places * group_stance_weight_order + -0.2 * (legal_aid - stance_base_legal_aid) / stance_step_legal_aid * group_stance_weight_order) * 1.0 / (1.0 + abs(stance_order)))"
 
 [var.group_law_prescription_charge]
 doc = "What the law prescription_charge does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -952,7 +952,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "belief_effect * ((1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.008 * group_with_parents + 0.006 * group_with_low_income) * (pupil_premium / pupil_premium_2017 - 1.0) + (0.008 * group_with_young + 0.006 * group_with_parents + 0.006 * group_with_low_income) * education_maintenance / education_maintenance_full + belief_effect * ((1.0 * (spending_education - stance_base_spending_education) / stance_step_spending_education * group_stance_weight_state + 0.3 * (education_maintenance - stance_base_education_maintenance) / stance_step_education_maintenance * group_stance_weight_state + 0.3 * (pupil_premium - stance_base_pupil_premium) / stance_step_pupil_premium * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_self_employed_ni]
 doc = "What the law self_employed_ni does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -1064,7 +1064,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.05 * (group_with_town - group_share[group: town]) + 0.02 * (group_with_countryside - group_share[group: countryside])) * (spending_transport / spending_transport_2024 - 1.0) + belief_effect * ((0.3 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.012 * group_with_countryside + 0.004 * group_with_leave - 0.006 * group_with_town - 0.004 * group_with_high_income) * (1 - high_speed_2) + (0.05 * (group_with_town - group_share[group: town]) + 0.02 * (group_with_countryside - group_share[group: countryside])) * (spending_transport / spending_transport_2024 - 1.0) + belief_effect * ((0.3 * (spending_transport - stance_base_spending_transport) / stance_step_spending_transport * group_stance_weight_state + 0.2 * (high_speed_2 - stance_base_high_speed_2) / stance_step_high_speed_2 * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_tuition_fee_cap]
 doc = "What the law tuition_fee_cap does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -1072,7 +1072,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(group_with_young * (0.005 * max(tuition_fee_2024 - tuition_fee_cap, 0) - 0.01 * max(tuition_fee_cap - tuition_fee_2024, 0)) - group_with_parents * 0.003 * max(tuition_fee_cap - tuition_fee_2024, 0) - 0.006 * (tuition_fee_cap - tuition_fee_2024)) / tuition_fee_step + belief_effect * ((-0.5 * (tuition_fee_cap - stance_base_tuition_fee_cap) / stance_step_tuition_fee_cap * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(group_with_young * (0.005 * max(tuition_fee_2024 - tuition_fee_cap, 0) - 0.01 * max(tuition_fee_cap - tuition_fee_2024, 0)) - group_with_parents * 0.003 * max(tuition_fee_cap - tuition_fee_2024, 0) - 0.006 * (tuition_fee_cap - tuition_fee_2024)) / tuition_fee_step + (0.014 * group_with_young + 0.003 * group_with_remain) * (loan_repayment_threshold - loan_threshold_2017) / loan_threshold_step + belief_effect * ((-0.5 * (tuition_fee_cap - stance_base_tuition_fee_cap) / stance_step_tuition_fee_cap * group_stance_weight_state + 0.2 * (loan_repayment_threshold - stance_base_loan_repayment_threshold) / stance_step_loan_repayment_threshold * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_tv_licences]
 doc = "What the law tv_licences does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -1112,7 +1112,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.0 - 0.02 * group_with_high_income + 0.006 * group_with_low_income + 0.006 * group_with_trade_unionists) * school_fees_vat / school_fees_vat_full + belief_effect * ((0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate * group_stance_weight_state + 0.7 * (school_fees_vat - stance_base_school_fees_vat) / stance_step_school_fees_vat * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - 0.02 * group_with_high_income + 0.006 * group_with_low_income + 0.006 * group_with_trade_unionists) * school_fees_vat / school_fees_vat_full + (0.0 - 0.006 * group_with_motorists - 0.004 * group_with_home_owners) * (insurance_premium_tax - insurance_premium_tax_2017) / 0.02 + belief_effect * ((0.5 * (vat_rate - stance_base_vat_rate) / stance_step_vat_rate * group_stance_weight_state + 0.7 * (school_fees_vat - stance_base_school_fees_vat) / stance_step_school_fees_vat * group_stance_weight_state + 0.3 * (insurance_premium_tax - stance_base_insurance_premium_tax) / stance_step_insurance_premium_tax * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_vat_home_energy]
 doc = "What the law vat_home_energy does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
@@ -1136,7 +1136,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.01 * group_with_pensioner - 0.01 * group_with_young - 0.005 * group_with_self_employed) * (visa_threshold - visa_threshold_2024) / visa_reaction_step + (0.008 * group_with_leave - 0.008 * group_with_remain) * (family_visa_income / family_visa_income_2017 - 1.0) + belief_effect * ((0.5 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold * group_stance_weight_order) * 1.0 / (1.0 + abs(stance_order)) + (0.7 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold * group_stance_weight_nation + 0.4 * (family_visa_income - stance_base_family_visa_income) / stance_step_family_visa_income * group_stance_weight_nation) * 1.0 / (1.0 + abs(stance_nation)))"
+expr = "(0.01 * group_with_pensioner - 0.01 * group_with_young - 0.005 * group_with_self_employed) * (visa_threshold - visa_threshold_2024) / visa_reaction_step + (0.008 * group_with_leave - 0.008 * group_with_remain) * (family_visa_income / family_visa_income_2017 - 1.0) + (0.0 - 0.012 * group_with_leave + 0.008 * group_with_remain + 0.004 * group_with_young) * post_study_visa + belief_effect * ((0.5 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold * group_stance_weight_order) * 1.0 / (1.0 + abs(stance_order)) + (0.7 * (visa_threshold - stance_base_visa_threshold) / stance_step_visa_threshold * group_stance_weight_nation + 0.4 * (family_visa_income - stance_base_family_visa_income) / stance_step_family_visa_income * group_stance_weight_nation + -0.5 * (post_study_visa - stance_base_post_study_visa) / stance_step_post_study_visa * group_stance_weight_nation) * 1.0 / (1.0 + abs(stance_nation)))"
 
 [var.group_law_wealth_tax]
 doc = "What the law wealth_tax does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"

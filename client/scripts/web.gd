@@ -432,12 +432,13 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 				a["policies"].append(key)
 				# How its first lever reads (levels, a unit, what an amount is for),
 				# written into the catalogue entry so every screen says it the same way (`pers`
-				# has what the amounts of its other levers are for); and the setting at which it
+				# has the same for its other levers: what an amount is for, or a table with the levels); and the setting at which it
 				# is not in force, held as the engine stores it.
 				_describe(entries.get(own[0], {}), p)
 				var pers: Dictionary = p.get("pers", {})
 				for lever in pers:
-					_describe(entries.get(str(lever), {}), {"per": pers[lever]})
+					var words: Variant = pers[lever]
+					_describe(entries.get(str(lever), {}), words if words is Dictionary else {"per": words})
 				nodes[key]["line"] = str(p.get("line", ""))
 				if p.has("off") and own.size() == 1:
 					var off := float(p["off"])
