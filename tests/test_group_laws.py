@@ -9,7 +9,7 @@ import re
 import tomllib
 import unittest
 
-from tests.support import UK, UK_SCENARIO as SCENARIO
+from tests.support import UK, UK_SCENARIO as SCENARIO, opened
 from engine import Simulation, load_scenario
 
 SEED = 2025
@@ -27,7 +27,7 @@ def web():
 
 def run(commands: dict, steps: int, params: dict | None = None) -> Simulation:
     sc = scenario()
-    sim = Simulation(sc.model, SEED, sc.preset, {**sc.params, **(params or {})}, sc.levers)
+    sim = opened(sc, seed=SEED, params=params)
     for step, values in commands.items():
         sim.commands[step] = values
     for _ in range(steps):

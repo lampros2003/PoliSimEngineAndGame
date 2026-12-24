@@ -264,7 +264,7 @@ BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
 # Stage S80: firms at home take workers to make what the barriers keep out, as they did under a tariff, and imports
 # fall as much as exports do: the OBR has "the UK's export market share and the import intensity of demand hit by
 # similar amounts" (Fiscal risks report, July 2019, paragraph 10.11; read). Exports alone took jobs before, so a deal
-# raised unemployment to 5.7%. They are now 0.052 and 1.2, for the same GDP; prices end up as the figures below say.
+# raised unemployment to 5.7%. They are now 0.052 and 1.64 (no deal's loss builds over ten years), for the same GDP; prices end up as the figures below say.
 ECONOMY = {
     "gdp": {"deal": [-0.010, -0.032, -0.040, -0.048, -0.056], "no_deal": -0.079},
     "prices": {"deal": [0.007, 0.017, 0.023, 0.029, 0.034], "no_deal": 0.062},
@@ -273,33 +273,18 @@ ECONOMY = {
 # How far fewer homes are sold after no deal, by months since exit (OBR, Fiscal risks report, July 2019, table
 # 10.4, against sales of about 1.2 to 1.4 million a year; read): 7% in its first five months, then 25%, 23%, 16%
 # and 12% a year. Offices and shops sell about as many fewer (paragraph 10.15).
-NO_DEAL_SALES = """[table.events_no_deal_sales]
-kind = "curve"
-x_unit = "1"
-unit = "1"
-points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.14 }, { x = 11.0, y = 0.25 }, { x = 23.0, y = 0.23 }, { x = 35.0, y = 0.16 }, { x = 47.0, y = 0.12 }, { x = 53.0, y = 0.11 }]
-"""
+NO_DEAL_SALES = [(0.0, 0.0), (5.0, 0.14), (11.0, 0.25), (23.0, 0.23), (35.0, 0.16), (47.0, 0.12), (53.0, 0.11)]
 
 # How much lower business investment is after no deal beside what uncertainty and lower sales do, by months since exit.
 # The OBR has it 11% below its forecast with a deal in 2020, 14% in 2021, 12% in 2022 and 8% in 2023 (Fiscal risks
 # report, July 2019, table 10.2; read). The game had it 9%, 7%, 3% and 3% lower, so jobs came back in two years.
 # With this it is about 12%, 13%, 10% and 8.5% lower.
-NO_DEAL_INVESTMENT = """[table.events_no_deal_investment]
-kind = "curve"
-x_unit = "1"
-unit = "1"
-points = [{ x = 0.0, y = 0.0 }, { x = 8.0, y = 0.02 }, { x = 20.0, y = 0.042 }, { x = 32.0, y = 0.046 }, { x = 44.0, y = 0.025 }, { x = 72.0, y = 0.0 }]
-"""
+NO_DEAL_INVESTMENT = [(0.0, 0.0), (8.0, 0.02), (20.0, 0.042), (32.0, 0.046), (44.0, 0.025), (72.0, 0.0)]
 
 # How much less households spend after no deal beside what lower incomes do. The OBR has them spend 2.7% less in cash
 # in 2020-21, 3.5% in 2021-22, 3.3% in 2022-23 and 2.1% in 2023-24 (table 10.4; read). The game had them spend up to
 # 1% more. With this it is 2.7%, 2.7%, 2.5% and 2.4% less.
-NO_DEAL_SPENDING = """[table.events_no_deal_spending]
-kind = "curve"
-x_unit = "1"
-unit = "1"
-points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.018 }, { x = 11.0, y = 0.026 }, { x = 23.0, y = 0.024 }, { x = 35.0, y = 0.032 }, { x = 47.0, y = 0.04 }, { x = 84.0, y = 0.0 }]
-"""
+NO_DEAL_SPENDING = [(0.0, 0.0), (5.0, 0.018), (11.0, 0.026), (23.0, 0.024), (35.0, 0.032), (47.0, 0.04), (84.0, 0.0)]
 
 # Uncertainty over Brexit in mid-2017 (the state's first value and the level business
 # investment and the pound are measured from).
@@ -371,8 +356,8 @@ PARAMS = [
     # The loss after no deal builds slowly: the OBR's stress test has output per hour 1.1% lower than with a deal by
     # early 2024, four years and five months after exit, and the loss building "well beyond" (Fiscal risks report, July
     # 2019, paragraphs 10.12 and 10.19; read). It came at the pace of the barriers, about 4% by then, so firms needed
-    # more workers for the same output and unemployment fell below that with a deal. `no_deal_extra` was 1.2; with
-    # the slower path 1.38 gives the same loss fifteen years on.
+    # more workers for the same output and unemployment fell below that with a deal. `no_deal_extra` is higher for the
+    # slower path (it was 1.2).
     ("no_deal_loss_months", "real", 120.0, "Months over which what no deal takes off output per job builds up"),
     ("no_deal_extra", "real", 1.64, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
     ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
@@ -1493,9 +1478,9 @@ def write(out_dir: Path) -> tuple[str, str]:
     state("events_house_fall", "real", 0.0,
           "events_house_fall + (select(events_brexit_stage == 2, events_no_deal_house_prices * events_barrier / events_barrier_most, 0.0) - events_house_fall) / 12.0",
           label="House prices lost to no deal", doc="How much lower house prices are after leaving with no deal, beside what lower incomes do")
-    lines.append(NO_DEAL_SALES)
-    lines.append(NO_DEAL_INVESTMENT)
-    lines.append(NO_DEAL_SPENDING)
+    for name, points in (("sales", NO_DEAL_SALES), ("investment", NO_DEAL_INVESTMENT), ("spending", NO_DEAL_SPENDING)):
+        points = ", ".join(f"{{ x = {x}, y = {y} }}" for x, y in points)
+        lines.append(f'[table.events_no_deal_{name}]\nkind = "curve"\nx_unit = "1"\nunit = "1"\npoints = [{points}]\n')
     var("events_investment_kept", "real", "select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_investment), 1.0)", plain=True, initial=1.0,
         doc="Business investment after leaving with no deal, beside what uncertainty and lower sales do to it")
     var("events_homes_sold", "real",
@@ -1559,57 +1544,62 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines += dilemmas
 
     lines.append("# ---------------------------------------------------------------- into the model\n")
+
+    def patch(kind: str, name: str, expr: str) -> None:
+        """One of the model's own formulas changed; "{base}" in it is what it was."""
+        lines.append(f'[patch.{kind}.{name}]\n{"next" if kind == "state" else "expr"} = "{expr}"\n')
+
     # The model's own questions wait while two others are put in the month, and while one of this
     # deck's is put this month or was last month: in the Brexit years they come later, into the quiet.
     lines.append("# A question of the model's own waits while two others are put in the month, or one of these this month or last.")
     for name, before in rooms:
         if name in OFF:
-            lines.append(f'[patch.var.{name}_room]\nexpr = "false"\n')
+            patch("var", f"{name}_room", "false")
             continue
         # In the pandemic the Bank bought bonds and the state stood behind bank loans:
         # lenders and banks do not fail from its borrowing and its slump, and the virus's questions come.
         quiet = " and not events_world_cover" if name in world.COVERED else ""
-        lines.append(f'[patch.var.{name}_room]\nexpr = "{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and events_room_left{quiet}"\n')
+        patch("var", f"{name}_room", f"{before} + 2 * (events_brexit_opening + events_dated_opening + events_state_opening + events_mine_last) < 2 and not events_talks_busy and events_room_left{quiet}")
     # The party does not challenge its leader while the pandemic's support lasts (the
     # first vote on Johnson's leadership came in June 2022).
-    lines.append('[patch.var.party_due]\nexpr = "{base} and not events_world_cover"\n')
+    patch("var", "party_due", "{base} and not events_world_cover")
     # No scandal strikes the government's own party once the game is nearly full of questions.
-    lines.append('[patch.var.scandal_strikes]\nexpr = "{base} and (coord(bloc) != player_bloc or events_room_left)"\n')
-    lines.append('[patch.var.party_standing_new]\nexpr = "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)"\n')
-    lines.append('[patch.var.cabinet_brexit_done]\nexpr = "events_brexit_stage != 0"\n')
-    lines.append('[patch.var.capital_earned]\nexpr = "{base} + events_capital_now"\n')
-    lines.append('[patch.state.labour_force]\nnext = "{base} * (1.0 - events_leaving_work)"\n')
-    lines.append('[patch.state.consumer_price_index]\nnext = "{base} * (1.0 + events_world_wedge)"\n')
-    lines.append('[patch.var.government_standing]\nexpr = "{base} + events_brexit_standing + events_world_standing"\n')
-    lines.append('[patch.var.election_now]\nexpr = "{base} or events_election_month > 0 and events_month == events_election_month"\n')
+    patch("var", "scandal_strikes", "{base} and (coord(bloc) != player_bloc or events_room_left)")
+    patch("var", "party_standing_new", "clamp({base} + select(party_begun, events_party_now, 0.0), 0.0, 100.0)")
+    patch("var", "cabinet_brexit_done", "events_brexit_stage != 0")
+    patch("var", "capital_earned", "{base} + events_capital_now")
+    patch("state", "labour_force", "{base} * (1.0 - events_leaving_work)")
+    patch("state", "consumer_price_index", "{base} * (1.0 + events_world_wedge)")
+    patch("var", "government_standing", "{base} + events_brexit_standing + events_world_standing")
+    patch("var", "election_now", "{base} or events_election_month > 0 and events_month == events_election_month")
     # An election called early judges the pledges in full, on their course so far.
-    lines.append('[patch.var.pledge_weight]\nexpr = "select(events_election_month > 0 and events_month == events_election_month'
-                 ' and pledge_term and not pledge_opening, 1.0, {base})"\n')
+    patch("var", "pledge_weight", "select(events_election_month > 0 and events_month == events_election_month"
+          " and pledge_term and not pledge_opening, 1.0, {base})")
     # The barriers of Brexit are frictions (checks, rules of origin, rules on services),
     # not tariffs: they cut trade with the EU each way and raise import prices, and raise no revenue.
-    lines.append('[patch.var.exports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)"\n')
-    lines.append('[patch.var.imports_by_partner]\nexpr = "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)"\n')
+    patch("var", "exports_by_partner", "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)")
+    patch("var", "imports_by_partner", "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)")
     # Firms at home sell in place of the imports the barriers keep out, and take workers for it, as under a tariff.
-    lines.append('[patch.var.tariff_home_goods]\nexpr = "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)"\n')
-    lines.append('[patch.var.tax_wedge_target]\nexpr = "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"\n')
-    lines.append('[patch.flow.transfers_abroad]\nexpr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"\n')
-    lines.append('[patch.var.policy_migration_factor]\nexpr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"\n')
+    patch("var", "tariff_home_goods", "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)")
+    patch("var", "tax_wedge_target", "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand")
+    patch("flow", "transfers_abroad", "{base} - prev(events_payments_saved) + prev(events_settlement_now)")
+    patch("var", "policy_migration_factor", "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))")
     # House prices after no deal fall with the barriers, over a year, and less if talks repair some trade.
-    lines.append('[patch.var.house_price_target]\nexpr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"\n')
+    patch("var", "house_price_target", "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))")
     # The taxes on homes and capital fall after no deal with prices and sales.
-    lines.append('[patch.var.policy_stamp_duties]\nexpr = "{base} - round((stamp_duty_2017 * trend_index + {base}) * (1.0 - prev(events_homes_sold) * pow(1.0 - prev(events_house_fall), events_no_deal_stamp_response)))"\n')
-    lines.append('[patch.var.cgt_change]\nexpr = "{base} - round((cgt_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_gains_response)))"\n')
-    lines.append('[patch.var.inheritance_tax_change]\nexpr = "{base} - round((inheritance_tax_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_estates_response)))"\n')
+    patch("var", "policy_stamp_duties", "{base} - round((stamp_duty_2017 * trend_index + {base}) * (1.0 - prev(events_homes_sold) * pow(1.0 - prev(events_house_fall), events_no_deal_stamp_response)))")
+    patch("var", "cgt_change", "{base} - round((cgt_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_gains_response)))")
+    patch("var", "inheritance_tax_change", "{base} - round((inheritance_tax_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_estates_response)))")
     # The economy through the model's own channels (tools/uk/brexit.py, ECONOMY).
-    lines.append('[patch.var.policy_labour_force_growth]\nexpr = "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force"\n')
-    lines.append('[patch.var.business_investment]\nexpr = "round({base} * prev(events_investment_factor) * prev(events_investment_kept) * events_cut_investment)"\n')
-    lines.append('[patch.state.sterling]\nnext = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months"\n')
-    lines.append('[patch.var.productivity_target]\nexpr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"\n')
-    lines.append('[patch.flow.consumption]\nexpr = "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))"\n')
+    patch("var", "policy_labour_force_growth", "{base} - times_step(migrant_labour_share * prev(events_eu_migration_cut) / year) / labour_force")
+    patch("var", "business_investment", "round({base} * prev(events_investment_factor) * prev(events_investment_kept) * events_cut_investment)")
+    patch("state", "sterling", "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months")
+    patch("var", "productivity_target", "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring")
+    patch("flow", "consumption", "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))")
     # The world's shocks through the model's own channels (shocks(), below). With the
     # switch off (`world_events` 0) each formula is the model's own, so the game is as it was.
     for kind, name, expr in WORLD_PATCHES:
-        lines.append(f'[patch.{kind}.{name}]\n{"next" if kind == "state" else "expr"} = "select(world_events == 1, {expr}, {{base}})"\n')
+        patch(kind, name, f"select(world_events == 1, {expr}, {{base}})")
     text = "\n".join(lines).rstrip() + "\n"
     dated = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if not q.get("brexit") and not q.get("state")) or "0"
     text = text.replace("[var.events_brexit_opening]", f'[var.events_dated_opening]\ndoc = "How many questions of the years are put next month"\ntype = "int"\nunit = "1"\nphase = "politics"\nexpr = "{dated}"\n\n[var.events_brexit_opening]', 1)

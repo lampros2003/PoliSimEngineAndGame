@@ -29,7 +29,24 @@ pub fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let packed = PackedByteArray::from(bytes)
         .compress(CompressionMode::ZSTD)
         .map_err(|_| "it could not be packed".to_string())?;
-    std::fs::write(path, sealed(bytes, packed.as_slice())).map_err(|e| e.to_string())
+    std::fs::write(path, sealed(bytes, packed.as_slice())).map_err(|e| e.to_string())?;
+    #[cfg(target_family = "wasm")]
+    keep_user_files();
+    Ok(())
+}
+
+/// In a web browser, user:// is a folder in memory that Godot copies to the
+/// browser's storage (IndexedDB) after it has closed a file it wrote there. The engine writes
+/// its saves with std::fs, which Godot does not see, so a small file written through Godot
+/// after each save has the save kept too. Elsewhere nothing is needed.
+#[cfg(target_family = "wasm")]
+fn keep_user_files() {
+    use godot::classes::FileAccess;
+    use godot::classes::file_access::ModeFlags;
+    if let Some(mut file) = FileAccess::open("user://saved.txt", ModeFlags::WRITE) {
+        let _ = file.store_string("saved\n");
+        file.close();
+    }
 }
 
 /// The saved game in the file at `path`, unpacked if it is packed.

@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import ROOT, UK_SCENARIO as SCENARIO
-from engine import Model, Simulation, load_scenario
+from tests.support import ROOT, UK_SCENARIO as SCENARIO, opened
+from engine import Model, load_scenario
 from party_base import BASES, PARAMS, PLACES, PLAYER
 
 MODS = [ROOT / "models" / "uk" / "cabinet", ROOT / "models" / "uk" / "party"]
@@ -33,9 +33,7 @@ class PartyBase(unittest.TestCase):
         cls.symbols = cls.scenario.model.symbols
 
     def sim(self, commands=None, params=None, plain=False):
-        s = self.scenario
-        return Simulation(self.plain if plain else self.model, s.seed, s.preset, {**s.params, **(params or {})},
-                          s.levers, commands or {})
+        return opened(self.scenario, self.plain if plain else self.model, params=params, commands=commands)
 
     def scaled(self, lever: str, by: float) -> float:
         return round(self.symbols[lever].initial * by, 2)
@@ -96,8 +94,7 @@ class PartyBase(unittest.TestCase):
     def test_standing_starts_near_its_level_and_differs_by_seed(self):
         one = self.sim()
         a = one.step()["party_standing_new"]
-        s = self.scenario
-        b = Simulation(self.model, s.seed + 1, s.preset, s.params, s.levers, {}).step()["party_standing_new"]
+        b = opened(self.scenario, self.model, self.scenario.seed + 1).step()["party_standing_new"]
         self.assertLessEqual(abs(a - SIZE["level"]), SIZE["spread"])
         self.assertLessEqual(abs(b - SIZE["level"]), SIZE["spread"])
         self.assertNotEqual(a, b)

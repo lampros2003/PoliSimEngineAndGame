@@ -1,4 +1,4 @@
-//! Stage S29: a scenario's `[play]` held to the shapes the client reads, before the client
+//! A scenario's `[play]` held to the shapes the client reads, before the client
 //! sees it.
 //!
 //! The engine does not read `[play]` (docs/spec/05-game-client.md); the client reads it with
@@ -126,21 +126,21 @@ const POLITICS: Shape = Table(&[
     ("issue_measure", Text),
     ("issue_measures", Map(&Text)),
 ]);
-// Stage S33: the pledges offered when a game starts (an empty list offers none).
+// The pledges offered when a game starts (an empty list offers none).
 const PLEDGES: Shape = Table(&[("offered", NAMES), ("choose", Count(8)), ("stake", Share)]);
-// Stage S35: the cabinet: the mod that brings it (a folder beside the scenario), and each side
+// The cabinet: the mod that brings it (a folder beside the scenario), and each side
 // a minister may lean to, by the model's name, with the group whose pictogram stands for it.
 const CABINET: Shape = Table(&[("mod", Text), ("sides", Map(&Text))]);
-// Stage S36: the party's base: the mod that brings it (a folder beside the scenario).
+// The party's base: the mod that brings it (a folder beside the scenario).
 const PARTY: Shape = Table(&[("mod", Text)]);
-// Stage S38: more questions: the mod that brings them, and for a question whose answer can go
+// More questions: the mod that brings them, and for a question whose answer can go
 // wrong by chance the words for each outcome ([as hoped, gone wrong]).
 const EVENTS: Shape = Table(&[("mod", Text), ("outcomes", Map(&TEXTS))]);
 const PLATE: Shape = Table(&[("icon", Text), ("tone", Tone), ("beside", TEXTS)]);
 const PLAY: Shape = Table(&[
     ("title", Text),
     ("summary", Text),
-    // Stage S32: false keeps the scenario off the start screen.
+    // False keeps the scenario off the start screen.
     ("listed", Flag),
     ("country", Text),
     ("currency_symbol", Text),
@@ -303,7 +303,7 @@ fn map_file(name: &str, places: &Places) -> Result<(), String> {
     let Some(root) = inside(&places.model_root) else {
         return Err(format!("names {name}, which is not there"));
     };
-    // Stage S29: by its words alone the path must stay inside the model's folder, whether or
+    // By its words alone the path must stay inside the model's folder, whether or
     // not such a file is there: so the note says "outside" on every system (on Windows no
     // "/etc/passwd" exists, and the note had said "not there").
     if !resolved.starts_with(&root) {

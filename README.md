@@ -44,7 +44,7 @@ make a mod; `docs/DESIGN.md` has the interface's rules.
 | `models/mini/` | A tiny model with different names, used to test that the client adapts to any model |
 | `models/cohort/`, `models/raking/` | Test models for format 1: a population by region, sex and age; weights raked to targets |
 | `conformance/` | Frozen fixtures the engine's Rust tests read: formulas with their results, shared cases, random whole models with their hashes |
-| `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), and `run_tests.py` (runs the Python tests in parallel) |
+| `tools/` | Synthetic data generators, the UK pipeline (`tools/uk/`, with `hindcast.py`, `strategies.py`, which plays the balance report's strategies, `beliefs.py`, which writes the stances, and `audit.py`, the statistics audit), `engine.py` (drives `polisim serve` from Python), `record_goldens.py` (records or checks every model's state hashes), `break_files.py` (makes some 1,500 broken saves, models, scenarios, mods and language files by a fixed seed and requires the game to refuse each in words), and `build_client.py` and `check_client.py` (put the bridge in the client in one step; run the client's scripted checks, each with a time limit and its own data folder), `run_tests.py` (runs the Python tests in parallel), and `web/smoke.js` (plays the web build in a browser with no window) |
 | `bench/s0/` | Stage S0 micro-benchmarks and their recorded results |
 | `docs/CHANGELOG.md` | One line for each stage since S53, newest first |
 | `docs/PLAN.md`, `docs/S3-PLAN.md` to `docs/S52-PLAN.md` | The stages before S53 and their plans, and the owner's standing rules |
@@ -60,7 +60,9 @@ branch (Actions tab), unpack it and run `PoliSim.exe`; on Linux, `PoliSim-linux`
 `PoliSim-linux.zip`: unpack it and run `PoliSim.x86_64`. Both are release builds (`python3 tools/build_desktop.py --godot godot`,
 `docs/S46-PLAN.md`). `docs/GUIDE.md` explains the board and what to try.
 In a web browser: `PoliSim-web` from the same CI run, or `python3 tools/build_web.py --godot godot`,
-holds a folder and a zip for itch.io (`docs/S45-PLAN.md` has the upload steps).
+holds a folder and a zip for itch.io (`docs/S45-PLAN.md` has the upload steps). `node tools/web/smoke.js dist/web`
+plays that build: a game started, months run, a save kept and loaded again, each within its time. It needs
+Playwright with its Chromium, and CI runs it.
 To run it from the repository instead, with Godot 4.7.2 installed (close the game first: it
 locks the bridge's library):
 
@@ -170,9 +172,10 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S72 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
+Stages S0 to S83 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
 and `docs/PLAN.md` list them. The later world shocks of the 2017 game (S43.9) are a skeleton that is
-switched off. The tables below are the first stages' exit criteria.
+switched off. The tests play the 2017 game over ten years with nothing changed, and through a second
+term with its questions (`tests/README.md`). The tables below are the first stages' exit criteria.
 
 **Stage S0 (specification, oracle, data gate)**
 

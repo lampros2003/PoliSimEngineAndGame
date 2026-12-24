@@ -21,13 +21,18 @@ Each file says at its top what it holds. By subject:
 | `test_pledges`, `test_cabinet`, `test_party_base`, `test_scandals`, `test_events`, `test_deck_balance` | A term's pledges, cabinet, party, scandals and questions |
 | `test_uk2017`, `test_uk2017_politics`, `test_uk2017_economy`, `test_uk2017_policies`, `test_uk2017_issues`, `test_uk2017_taboo`, `test_uk2017_capital`, `test_wings` | The 2017 game: its first month, its Parliament, its policies and what they cost |
 | `test_uk2017_record`, `test_uk2017_trends` | The 2017 game with nothing done, against what was published for 2017 to 2019 |
+| `test_uk2017_long_run` | Ten years of the 2017 game with no policy changed, on both sides and with each ending of Brexit: unemployment, inflation and Bank Rate stay near what was published |
+| `test_uk2017_later` | A second term of the 2017 game: as many questions as the first, and each answer costs the pounds its words give (`tools/uk/later.py`) |
 | `test_uk2017_balance`, `test_uk2017_newcomer` | Who wins the 2017 game: careful, careless and first-time play, over many seeds |
 | `test_brexit`, `test_brexit_economy`, `test_world` | Brexit's questions and endings, and the shocks after 2019 |
 | `test_words`, `test_plain`, `test_uk2017_figures`, `test_uk2017_terms`, `test_sounds` | What the player reads and hears: words, units, figures and sound files |
 | `test_generated` | Every generated file under `models/uk` is what its generator writes. Change the source under `tools/uk`, never the file. Linux only: the last digits of exp and log differ between platforms |
 | `test_break_files` | Broken saves, models, scenarios and mods are refused in words, with no panic and no hang. `python3 tools/break_files.py` runs every case; `--keep DIR` keeps the files of any that end badly |
 
-`tests/support.py` has what the files share. `python3 tools/uk/strategies.py` plays the strategies of
+`tests/support.py` has what the files share. `opened` starts a scenario's game, `played` runs its months and
+answers its questions, and `ENDINGS_2017` forces how Brexit ends. A test that plays long games plays each once, for
+all its tests: in `setUpClass`, or behind `functools.lru_cache`, with `run_side_by_side` for games that do not
+depend on each other. `tools/run_tests.py` starts the slowest files first (`SLOWEST`). `python3 tools/uk/strategies.py` plays the strategies of
 `docs/S13-BALANCE.md`, and `python3 tools/uk/audit.py` writes `models/uk/STATISTICS.md`.
 
 ## Where the reference implementation's tests went

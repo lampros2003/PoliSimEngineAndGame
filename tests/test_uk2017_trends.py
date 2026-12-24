@@ -12,7 +12,7 @@ import functools
 import statistics
 import unittest
 
-from tests.support import CONSERVATIVE, MODS_2017, UK2017, load, played
+from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, load, opened, played
 from engine import Model, Simulation, load_scenario
 
 SEEDS = (1, 2, 3, 4)
@@ -63,9 +63,8 @@ def term(seed: int, months: int = END + 1, change: tuple = (), answer: int = 1) 
 @functools.lru_cache(maxsize=None)
 def side(name: str, seed: int) -> list[dict]:
     """A full game of a side's middle wing with nothing changed and each question given its first answer."""
-    path = UK2017 / "scenarios" / f"2017_{name}.toml"
-    scenario = load_scenario(path)
-    sim = Simulation(Model(path, mods=MODS_2017[name]), seed, scenario.preset, scenario.params, scenario.levers, {})
+    path = SIDES_2017[name]
+    sim = opened(load_scenario(path), Model(path, mods=MODS_2017[name]), seed)
     return [row for row, _ in played(sim, END + 1)]
 
 

@@ -24,7 +24,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from tests.support import MODS_2017, UK2017, played
+from tests.support import MODS_2017, UK2017, opened, played
 from engine import Model, Simulation, load_scenario, run_side_by_side
 from brexit import WHIPS, WINGS
 import cabinet
@@ -100,7 +100,7 @@ def routes(model: Model, scenario, seed: int, odds: str, months: int = 40) -> di
     first question the goal decides, then on in a copy for each. A second referendum is won for sure
     (`odds`, the parameter of the wing's odds, at one)."""
     rng = random.Random(seed)
-    sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
+    sim = opened(scenario, model, seed)
     while True:
         row = sim.step()
         if any(row.get(name + "_open") for name in DECIDED):
@@ -124,7 +124,7 @@ def routes(model: Model, scenario, seed: int, odds: str, months: int = 40) -> di
 def term(model: Model, scenario, seed: int) -> dict:
     """A term with every question answered at random: the counts a player would weigh."""
     rng = random.Random(seed)
-    sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers, {})
+    sim = opened(scenario, model, seed)
     first = None
     for row, _ in played(sim, MONTHS, lambda row, name, answers: rng.randint(1, answers)):
         if first is None and row.get("events_whip_counted"):
@@ -141,7 +141,7 @@ class Wings(unittest.TestCase):
         cls.whips = {}
         cls.base = {}  # the groups in the player's core constituency
         for name, (scenario, model) in cls.loaded.items():
-            sim = Simulation(model, 1, scenario.preset, scenario.params, scenario.levers, {})
+            sim = opened(scenario, model, 1)
             cls.first[name] = sim.step()
             cls.whips[name] = list(sim.rt.S["events_whip_standing"])
             groups = model.dims["group"].members

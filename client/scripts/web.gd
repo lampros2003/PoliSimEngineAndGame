@@ -247,8 +247,8 @@ var _linked := {}  # the keys the links shown touch
 var _link_key := ""
 var _draw_in := 1.0
 var _flow := 0.0
-var _dim := 0.0
-var _lift := {}  # key -> 0..1
+var _dim := false  # the board faded round the node pointed at
+var _lift := {}  # the node pointed at -> 1: it stands a little larger
 var _pulses := {}  # key -> seconds since the pulse began
 var _animating := false  # a layer moved last frame and wants one still frame after
 var _widths := {}  # measured strings, font -> size -> text -> width
@@ -419,13 +419,11 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 	_entries = entries
 	_consumers.clear()
 	for name in entries:
-		var entry: Dictionary = entries[name]
-		for list in [entry.get("inputs", PackedStringArray()), entry.get("lagged_inputs", PackedStringArray())]:
-			for used in list:
-				if not _consumers.has(used):
-					_consumers[used] = PackedStringArray()
-				if not (_consumers[used] as PackedStringArray).has(name):
-					_consumers[used].append(name)
+		for used in _reads(entries[name]):
+			if not _consumers.has(used):
+				_consumers[used] = PackedStringArray()
+			if not (_consumers[used] as PackedStringArray).has(name):
+				_consumers[used].append(name)
 	nodes.clear()
 	_laid_sig = ""  # new nodes, laid out afresh
 	pledged = {}  # made or shown again after the first figures, so a loaded game's board is the saved one's
@@ -462,91 +460,13 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 		for area in web.get("areas", []):
 			var a := {"name": str(area.get("name", "")), "icon": str(area.get("icon", "")), "policies": [], "indicators": []}
 			for p in area.get("policies", []):
-				var own := PackedStringArray()
-				for lever in p.get("levers", []):
-					if player.has(str(lever)) and not hidden_levers.has(str(lever)):
-						own.append(str(lever))
-				if own.is_empty():
-					continue
-				var key := "policy:" + str(p.get("key", own[0]))
-				# [play] `labels` may give a policy a shorter name for the board, by its
-				# key; its popup keeps the whole name.
-				var long := str(p.get("label", entries[own[0]].get("label", own[0])))
-				var pk := str(p.get("key", ""))
-				var own_row: bool = rows.has(pk) and str(entries.get(rows[pk], {}).get("kind", "")) != "lever"  # a statistic's label, not this
-				var short: String = long if own_row else str(play.get("labels", {}).get(pk, long))
-				_add(key, "policy", short, str(p.get("icon", "")), int(p.get("size", 2)), a["name"], own, "", own[0])
-				nodes[key]["long_label"] = long
-				# The statistics the scenario says this policy moves (`moves`, by row): its
-				# links and the "Driven by" lists show only these, as measured. Without the key, all.
-				if p.has("moves"):
-					nodes[key]["moves"] = PackedStringArray(Array(p["moves"]).map(func(r): return str(r)))
-				a["policies"].append(key)
-				# How its first lever reads (levels, a unit, what an amount is for),
-				# written into the catalogue entry so every screen says it the same way (`pers`
-				# has the same for its other levers: what an amount is for, or a table with the levels); and the setting at which it
-				# is not in force, held as the engine stores it.
-				_describe(entries.get(own[0], {}), p)
-				var pers: Dictionary = p.get("pers", {})
-				nodes[key]["settings_off"] = {}
-				for lever in pers:
-					var words: Variant = pers[lever]
-					var said: Dictionary = words if words is Dictionary else {"per": words}
-					_describe(entries.get(str(lever), {}), said)
-					if said.has("off") and own.has(str(lever)):
-						nodes[key]["settings_off"][str(lever)] = {"off": _stored(str(lever), float(said["off"])),
-							"line": str(said.get("line", "")), "first": said.get("first")}
-				nodes[key]["line"] = str(p.get("line", ""))
-				if p.has("off") and own.size() == 1:
-					var off := float(p["off"])
-					nodes[key]["off"] = off
-					nodes[key]["off_stored"] = _stored(own[0], off)
+				_build_policy(a, p, play.get("labels", {}), player, rows)
 			for i in area.get("indicators", []):
-				var row := str(i.get("row", ""))
-				if not rows.has(row.trim_prefix("-")):
-					continue
-				_describe(entries.get(rows[row.trim_prefix("-")], {}), i)
-				var key := "indicator:" + row
-				_add(key, "indicator", label_of.call(row), str(i.get("icon", "")), int(i.get("size", 2)), a["name"],
-					PackedStringArray(), row, rows[row.trim_prefix("-")], str(i.get("better", "")))
-				if str(i.get("known", "")) != "":  # a row true while the figure means something
-					nodes[key]["known"] = str(i["known"])
-				if i.has("felt"):  # the row voters judge by, where it is another
-					nodes[key]["felt"] = str(i["felt"])
-				if i.has("while"):  # a row that is false once the figure is over
-					nodes[key]["while"] = str(i["while"])
-				a["indicators"].append(key)
+				_build_statistic(a, i, rows, label_of)
 			a["all"] = a["policies"].duplicate()
 			if not a["policies"].is_empty() or not a["indicators"].is_empty():
 				areas.append(a)
-		# A lever the table does not place (a mod's, say) gets a policy of its own, in the
-		# area of its group's name, or a new area of that name.
-		var placed := {}
-		for key in nodes:
-			for lever in nodes[key]["levers"]:
-				placed[lever] = true
-		for entry in levers:
-			var lever := str(entry["name"])
-			if placed.has(lever) or hidden_levers.has(lever):
-				continue
-			var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Other"
-			var home: Dictionary = {}
-			for a in areas:
-				if a["name"] == group:
-					home = a
-			if home.is_empty():
-				home = {"name": group, "icon": "", "policies": [], "indicators": [], "all": []}
-				areas.append(home)
-			var key := "policy:" + lever
-			# Drawn with the pictogram its lever names (`icon`, a file in client/icons),
-			# else its area's, so a mod's policy in Tax looks like the policies beside it; the
-			# generic gear only in an area of its own.
-			var icon := str(entry.get("icon", ""))
-			if icon == "" or not ResourceLoader.exists("res://icons/%s.svg" % icon):
-				icon = str(home.get("icon", ""))
-			_add(key, "policy", str(entry.get("label", lever)), icon, 2, group, PackedStringArray([lever]), "", lever)
-			home["policies"].append(key)
-			home["all"].append(key)
+		_build_unplaced(levers)
 	else:
 		_automatic(entries, play, levers, rows, label_of)
 	for g in groups:
@@ -573,6 +493,101 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 		_sync(lever_of, pending)
 	_order_nodes()  # also for a board with no size yet (no display)
 	layout()
+
+
+## A policy of the scenario's table (`p`) put in its area, with those of its levers the player has
+## (`player`). `labels` has the board's shorter names ([play] `labels`), `rows` each row's element.
+func _build_policy(a: Dictionary, p: Dictionary, labels: Dictionary, player: Dictionary, rows: Dictionary) -> void:
+	var own := PackedStringArray()
+	for lever in p.get("levers", []):
+		if player.has(str(lever)) and not hidden_levers.has(str(lever)):
+			own.append(str(lever))
+	if own.is_empty():
+		return
+	var key := "policy:" + str(p.get("key", own[0]))
+	# [play] `labels` may give a policy a shorter name for the board, by its
+	# key; its popup keeps the whole name.
+	var long := str(p.get("label", _entries[own[0]].get("label", own[0])))
+	var pk := str(p.get("key", ""))
+	var own_row: bool = rows.has(pk) and str(_entries.get(rows[pk], {}).get("kind", "")) != "lever"  # a statistic's label, not this
+	var short: String = long if own_row else str(labels.get(pk, long))
+	_add(key, "policy", short, str(p.get("icon", "")), int(p.get("size", 2)), a["name"], own, "", own[0])
+	nodes[key]["long_label"] = long
+	# The statistics the scenario says this policy moves (`moves`, by row): its
+	# links and the "Driven by" lists show only these, as measured. Without the key, all.
+	if p.has("moves"):
+		nodes[key]["moves"] = PackedStringArray(Array(p["moves"]).map(func(r): return str(r)))
+	a["policies"].append(key)
+	# How its first lever reads (levels, a unit, what an amount is for),
+	# written into the catalogue entry so every screen says it the same way (`pers`
+	# has the same for its other levers: what an amount is for, or a table with the levels);
+	# and the setting at which it is not in force, held as the engine stores it.
+	_describe(_entries.get(own[0], {}), p)
+	var pers: Dictionary = p.get("pers", {})
+	nodes[key]["settings_off"] = {}
+	for lever in pers:
+		var words: Variant = pers[lever]
+		var said: Dictionary = words if words is Dictionary else {"per": words}
+		_describe(_entries.get(str(lever), {}), said)
+		if said.has("off") and own.has(str(lever)):
+			nodes[key]["settings_off"][str(lever)] = {"off": _stored(str(lever), float(said["off"])),
+				"line": str(said.get("line", "")), "first": said.get("first")}
+	nodes[key]["line"] = str(p.get("line", ""))
+	if p.has("off") and own.size() == 1:
+		var off := float(p["off"])
+		nodes[key]["off"] = off
+		nodes[key]["off_stored"] = _stored(own[0], off)
+
+
+## A statistic of the scenario's table (`i`) put in its area, where the model has its row.
+func _build_statistic(a: Dictionary, i: Dictionary, rows: Dictionary, label_of: Callable) -> void:
+	var row := str(i.get("row", ""))
+	var name := str(rows.get(row.trim_prefix("-"), ""))
+	if name == "":
+		return
+	_describe(_entries.get(name, {}), i)
+	var key := "indicator:" + row
+	_add(key, "indicator", label_of.call(row), str(i.get("icon", "")), int(i.get("size", 2)), a["name"],
+		PackedStringArray(), row, name, str(i.get("better", "")))
+	if str(i.get("known", "")) != "":  # a row true while the figure means something
+		nodes[key]["known"] = str(i["known"])
+	if i.has("felt"):  # the row voters judge by, where it is another
+		nodes[key]["felt"] = str(i["felt"])
+	if i.has("while"):  # a row that is false once the figure is over
+		nodes[key]["while"] = str(i["while"])
+	a["indicators"].append(key)
+
+
+## A lever the table does not place (a mod's, say) gets a policy of its own, in the
+## area of its group's name, or a new area of that name.
+func _build_unplaced(levers: Array) -> void:
+	var placed := {}
+	for key in nodes:
+		for lever in nodes[key]["levers"]:
+			placed[lever] = true
+	for entry in levers:
+		var lever := str(entry["name"])
+		if placed.has(lever) or hidden_levers.has(lever):
+			continue
+		var group := _group_of(entry, "Other")
+		var home := area_named(group)
+		if home.is_empty():
+			home = {"name": group, "icon": "", "policies": [], "indicators": [], "all": []}
+			areas.append(home)
+		var key := "policy:" + lever
+		# Drawn with the pictogram its lever names (`icon`, a file in client/icons),
+		# else its area's, so a mod's policy in Tax looks like the policies beside it; the
+		# generic gear only in an area of its own.
+		var icon := _own_pictogram(entry)
+		_add(key, "policy", str(entry.get("label", lever)), icon if icon != "" else str(home.get("icon", "")), 2, group, PackedStringArray([lever]), "", lever)
+		home["policies"].append(key)
+		home["all"].append(key)
+
+
+## The group the model puts a lever in, or `other` for none.
+static func _group_of(entry: Dictionary, other: String) -> String:
+	var group := str(entry.get("group", ""))
+	return group if group != "" else other
 
 
 ## Copies a [play.web] item's description of its value into a catalogue entry.
@@ -630,11 +645,9 @@ static func is_off(n: Dictionary, v: Variant) -> bool:
 ## The policies of an area not in force, in the scenario's order.
 func available_in(area: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for a in areas:
-		if a["name"] == area:
-			for key in a["all"]:
-				if available.has(key):
-					out.append(key)
+	for key in area_named(area).get("all", []):
+		if available.has(key):
+			out.append(key)
 	return out
 
 
@@ -672,10 +685,10 @@ func _sync(lever_of: Callable, pending: Dictionary, value_of := Callable()) -> b
 					changed = true
 		a["policies"] = present
 	if changed:
-		for key in [hover, selected, _link_key]:
-			if key != "" and not nodes.has(key):
-				hover = "" if hover == key else hover
-				selected = "" if selected == key else selected
+		if not nodes.has(hover):
+			hover = ""
+		if not nodes.has(selected):
+			selected = ""
 		_links = []
 		_link_key = ""
 		_order_nodes()
@@ -743,7 +756,7 @@ func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dict
 		areas.append(area)
 		var held := {}  # group -> its levers, in the model's order
 		for entry in levers:
-			var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Policy"
+			var group := _group_of(entry, "Policy")
 			if not held.has(group):
 				held[group] = PackedStringArray()
 			held[group].append(str(entry["name"]))
@@ -757,7 +770,7 @@ func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dict
 			area["policies"].append(key)
 	else:
 		for entry in levers:
-			var group := str(entry.get("group", "")) if str(entry.get("group", "")) != "" else "Policy"
+			var group := _group_of(entry, "Policy")
 			if not by_name.has(group):
 				by_name[group] = {"name": group, "icon": pictogram_for(group), "policies": [], "indicators": [], "unnamed": str(entry.get("group", "")) == ""}
 				areas.append(by_name[group])
@@ -806,10 +819,14 @@ func _automatic(entries: Dictionary, play: Dictionary, levers: Array, rows: Dict
 ## On an automatic board, a lever's pictogram: the one it names (`icon`, which the
 ## bridge passes), else its group's (pictogram_for), else "" (the gear, a policy's own mark).
 static func lever_pictogram(entry: Dictionary, group: String) -> String:
+	var icon := _own_pictogram(entry)
+	return icon if icon != "" else pictogram_for(group)
+
+
+## The pictogram a lever names, where client/icons has it, or "".
+static func _own_pictogram(entry: Dictionary) -> String:
 	var icon := str(entry.get("icon", ""))
-	if icon != "" and ResourceLoader.exists("res://icons/%s.svg" % icon):
-		return icon
-	return pictogram_for(group)
+	return icon if icon != "" and ResourceLoader.exists("res://icons/%s.svg" % icon) else ""
 
 
 ## The pictogram in client/icons a name sensibly stands for, or "": the name as a
@@ -876,14 +893,17 @@ func reaches(start: String, shown: Dictionary) -> PackedStringArray:
 	return out
 
 
+## All that a catalogue entry's formula reads, this month's values and last month's.
+static func _reads(entry: Dictionary) -> PackedStringArray:
+	return entry.get("inputs", PackedStringArray()) + entry.get("lagged_inputs", PackedStringArray())
+
+
 ## What a value's formula reads (data columns and parameters left out: they never change).
 func inputs_of(name: String) -> PackedStringArray:
-	var entry: Dictionary = _entries.get(name, {})
 	var out := PackedStringArray()
-	for list in [entry.get("inputs", PackedStringArray()), entry.get("lagged_inputs", PackedStringArray())]:
-		for used in list:
-			if _entries.has(used) and not out.has(used) and not str(_entries[used].get("kind", "")) in ["column", "param"]:
-				out.append(used)
+	for used in _reads(_entries.get(name, {})):
+		if _entries.has(used) and not out.has(used) and not str(_entries[used].get("kind", "")) in ["column", "param"]:
+			out.append(used)
 	return out
 
 
@@ -955,12 +975,7 @@ class Ring:
 
 	## The point at a fraction of the way round, from the top, clockwise.
 	func at(f: float) -> Vector2:
-		f = fposmod(f, 1.0)
-		var i := s.bsearch(f)
-		i = clampi(i, 1, N)
-		var k := (f - s[i - 1]) / maxf(s[i] - s[i - 1], 1e-12)
-		var u := lerpf(t[i - 1], t[i], k)
-		return c + _spot(u, 0.0)
+		return offset_at(f, 0.0)
 
 	## The fraction of the way round at a polar angle from the top, clockwise.
 	func fraction(angle: float) -> float:
@@ -1187,11 +1202,7 @@ func _lay() -> void:
 		_speak()
 	_plain_names.clear()
 	for key in nodes:
-		var kept := {}
-		for field in NAME_FIELDS:
-			if nodes[key].has(field):
-				kept[field] = nodes[key][field]
-		_plain_names[key] = kept
+		_plain_names[key] = _picked(nodes[key], NAME_FIELDS)
 	_plain_faults = _label_faults
 	_plain = false
 	_laid.clear()
@@ -1223,9 +1234,7 @@ func _relabel() -> void:
 	for way in 3:
 		if _label_faults <= _plain_faults or _two_rows:
 			break
-		var got := _places_now()
-		var got_faults := _label_faults
-		var got_hard := _hard
+		var got := _standing_now()
 		var got_quiet := _quiet.duplicate()
 		_plain_back()
 		_names_dropped = true
@@ -1234,10 +1243,8 @@ func _relabel() -> void:
 		else:
 			_place_labels(way == 1)
 		_names_dropped = false
-		if _label_faults >= got_faults:
-			_restore(got)
-			_label_faults = got_faults
-			_hard = got_hard
+		if _label_faults >= int(got[1]):
+			_back_to(got)
 			_quiet = got_quiet
 	if _label_faults > _plain_faults:
 		_give_way()
@@ -1276,32 +1283,26 @@ func _give_way() -> void:
 		var ways: Array = _lesser_near(key) if _matters(key) else []
 		var gave := false
 		for other in ways:
-			var before := _places_now()
-			var hard := _hard
+			var before := _standing_now()
 			_hidden[other] = true
 			_place_held()
 			if _names_at_fault().size() < bad.size():
 				gave = true
 				break
 			_hidden.erase(other)
-			_restore(before)
-			_hard = hard
+			_back_to(before)
 		if not gave:
 			_hidden[key] = true
 			_place_held()
 	var back: Array = _hidden.keys()
 	back.sort_custom(func(a, b): return _stays_before(a, b, rank))
 	for key in back:
-		var before := _places_now()
-		var hard := _hard
-		var faults := _label_faults
+		var before := _standing_now()
 		_hidden.erase(key)
 		_place_held()
-		if not nodes[key].get("rest", false) or not _names_at_fault().is_empty() or _label_faults > faults:
+		if not nodes[key].get("rest", false) or not _names_at_fault().is_empty() or _label_faults > int(before[1]):
 			_hidden[key] = true
-			_restore(before)
-			_hard = hard
-			_label_faults = faults
+			_back_to(before)
 
 
 ## What is placed round the names once they stand: the groups' names and the badges.
@@ -1317,10 +1318,11 @@ func _finish_names() -> void:
 	_place_badges()
 
 
-## The names placed again with those clear where they stand held.
-func _place_held() -> void:
+## The names placed again with those clear where they stand held, or each afresh (`keep` false);
+## no other way is tried.
+func _place_held(keep := true) -> void:
 	_held = true
-	_place_labels_once(true)
+	_place_labels_once(keep)
 	_held = false
 	_label_faults += _name_faults().size()
 
@@ -1556,6 +1558,7 @@ func _flags_short() -> int:
 var _draft := false
 var _try_flag := ""  # the statistic taken as flagged (_flags_short)
 var _quick := false  # a beginning of the rim only looked at (_lay_out)
+var _mends_left := 0  # the work _mend may still do
 var _crowded := false  # the rim's two rows left two discs too close (_layout_from)
 var _flat_need: Array = []  # each area's least share of the statistics' ring above and below the groups (_allocate)
 var _hard: Array = []  # the statistics whose names found no clear place (_place_labels_once)
@@ -1571,7 +1574,7 @@ const MEND_MOST := 40  # at the best of them, where none is clear
 const MEND_FULL := 12  # on a full rim, where names may give way instead
 const MEND_AFRESH := 1
 ## The ways a statistic whose name has no clear place is moved to make one (_mend),
-## in units: outwards and along the ring (_mend_steps).
+## in units: outwards and along the ring (_mend_places).
 const MEND_OUT := [0.0, 10.0, -8.0, 18.0, 26.0, 34.0, 44.0]
 const MEND_ALONG := [0.0, 10.0, -10.0, 18.0, -18.0, 28.0, -28.0]
 
@@ -1581,98 +1584,68 @@ const MEND_ALONG := [0.0, 10.0, -10.0, 18.0, -18.0, 28.0, -28.0]
 ## its ring, where its disc stands clear, and its name placed again round the others, held; the
 ## first move that leaves fewer faults is kept. Bounded: a few moves for each such statistic.
 func _mend(most: int) -> void:
-	var tries := 0
+	_mends_left = most
 	for once in 3:
-		if _label_faults == 0:
-			return
-		var bad: Array = _hard.filter(func(k): return nodes.has(k) and nodes[k]["kind"] == "indicator")
-		for key in _name_faults():
-			if nodes[key]["kind"] == "indicator" and not bad.has(key):
-				bad.append(key)
-		if bad.is_empty():
-			return
+		var bad := _names_at_fault() if _label_faults > 0 else []
 		var mended := false
 		for key in bad:
-			var n: Dictionary = nodes[key]
-			var home: Vector2 = n["pos"]
-			var out := (home - _c).normalized()
-			var along := Vector2(-out.y, out.x)
-			var before := _places_now()
-			var faults := _label_faults
-			var hard := _hard
-			# First its place is swapped with each other statistic's of its area (a long name
-			# goes where there is room for it) ...
-			var area: Dictionary = area_named(area_of(key))
-			var stats: Array = area.get("indicators", [])
-			var swapped := false
-			for other in stats.duplicate():
-				if other == key or not nodes.has(other) or tries >= most:
-					continue
-				_swap_places(area, key, other)
-				if not _disc_clear(key, nodes[key]["pos"]) or not _disc_clear(other, nodes[other]["pos"]):
-					_swap_places(area, key, other)  # discs of other sizes: the swap does not fit
-					continue
-				tries += 5
-				_held = true
-				_place_labels_once(false)
-				_held = false
-				_label_faults += _name_faults().size()
-				if _label_faults < faults:
-					swapped = true
-					break
-				_swap_places(area, key, other)
-				_restore(before)
-				_label_faults = faults
-				_hard = hard
-			if swapped:
-				mended = true
-				if _label_faults == 0:
-					return
-				continue
-			# ... then it is moved a little.
-			var clear := 0
-			for step in _mend_steps():
-				var p: Vector2 = home + (out * step.x + along * step.y) * _unit
-				if not _disc_clear(key, p):
-					continue
-				if tries >= most:
-					_restore(before)
-					_label_faults = faults
-					_hard = hard
-					return
-				tries += 1
-				n["pos"] = p
-				_held = true
-				_place_labels_once(true)
-				_label_faults += _name_faults().size()
-				# The first place clear for the disc is tried with every name placed again
-				# too (some five times the work).
-				clear += 1
-				if _label_faults >= faults and clear <= MEND_AFRESH:
-					tries += 5
-					_place_labels_once(false)
-					_label_faults += _name_faults().size()
-				_held = false
-				if _label_faults < faults:
-					mended = true
-					break
-				_restore(before)
-				_label_faults = faults
-				_hard = hard
-			if _label_faults == 0:
+			# First its place is swapped with another statistic's, then it is moved a little.
+			mended = _mend_by_swap(key) or _mend_by_move(key) or mended
+			if _label_faults == 0 or _mends_left <= 0:
 				return
 		if not mended:
 			return
 
 
+## A statistic changes places with another of its area, a long name going where there is room for
+## it: the first that leaves fewer names at fault. False when none does.
+func _mend_by_swap(key: String) -> bool:
+	var before := _standing_now()
+	var area := area_named(area_of(key))
+	for other in area.get("indicators", []).duplicate():
+		if other == key or not nodes.has(other) or _mends_left <= 0:
+			continue
+		_swap_places(area, key, other)
+		if not _disc_clear(key, nodes[key]["pos"]) or not _disc_clear(other, nodes[other]["pos"]):
+			_swap_places(area, key, other)  # discs of other sizes: the swap does not fit
+			continue
+		_mends_left -= 5
+		_place_held(false)
+		if _label_faults < int(before[1]):
+			return true
+		_swap_places(area, key, other)
+		_back_to(before)
+	return false
+
+
+## A statistic moved to the nearest place that leaves fewer names at fault. False when none does.
+func _mend_by_move(key: String) -> bool:
+	var before := _standing_now()
+	var faults := _label_faults
+	var clear := 0
+	for p in _mend_places(nodes[key]["pos"]):
+		if not _disc_clear(key, p):
+			continue
+		if _mends_left <= 0:
+			return false
+		_mends_left -= 1
+		nodes[key]["pos"] = p
+		_place_held()
+		# The first place clear for the disc is tried with every name placed again
+		# too (some five times the work).
+		clear += 1
+		if _label_faults >= faults and clear <= MEND_AFRESH:
+			_mends_left -= 5
+			_place_held(false)
+		if _label_faults < faults:
+			return true
+		_back_to(before)
+	return false
+
+
 ## Two statistics of an area change places (and places in its order).
 func _swap_places(area: Dictionary, a: String, b: String) -> void:
-	for field in ["pos", "ring_f", "rim_row"]:
-		var x: Variant = nodes[a].get(field)
-		var y: Variant = nodes[b].get(field)
-		if x != null and y != null:
-			nodes[a][field] = y
-			nodes[b][field] = x
+	_trade(a, b)
 	var stats: Array = area["indicators"]
 	var i := stats.find(a)
 	var j := stats.find(b)
@@ -1680,15 +1653,20 @@ func _swap_places(area: Dictionary, a: String, b: String) -> void:
 	stats[j] = a
 
 
-## The moves _mend tries, nearest first.
-static func _mend_steps() -> Array:
+## The places tried for a statistic at `home`, nearest first.
+func _mend_places(home: Vector2) -> Array[Vector2]:
+	var out := (home - _c).normalized()
+	var along := Vector2(-out.y, out.x)
 	var steps: Array = []
 	for o in MEND_OUT:
 		for a in MEND_ALONG:
 			if o != 0.0 or a != 0.0:
 				steps.append(Vector2(o, a))
 	steps.sort_custom(func(x, y): return x.length() < y.length())
-	return steps
+	var places: Array[Vector2] = []
+	for step in steps:
+		places.append(home + (out * step.x + along * step.y) * _unit)
+	return places
 
 
 ## Two statistics whose discs stand too close (two rows of them on a short share)
@@ -1701,14 +1679,9 @@ func _part_statistics() -> bool:
 			return true
 		var moved := false
 		for key in [pair[1], pair[0]]:
-			var n: Dictionary = nodes[key]
-			var home: Vector2 = n["pos"]
-			var out := (home - _c).normalized()
-			var along := Vector2(-out.y, out.x)
-			for step in _mend_steps():
-				var p: Vector2 = home + (out * step.x + along * step.y) * _unit
+			for p in _mend_places(nodes[key]["pos"]):
 				if _disc_clear(key, p, false):
-					n["pos"] = p
+					nodes[key]["pos"] = p
 					moved = true
 					break
 			if moved:
@@ -1748,7 +1721,7 @@ func _disc_clear(key: String, p: Vector2, ring := true) -> bool:
 		return false
 	if _inner_ring != null and _outer_ring != null:
 		var a := fposmod((p - _c).angle() + PI / 2.0, TAU)  # from the top, as Ring takes it
-		var rim := _outer_ring.offset_at(_outer_ring.fraction(a), 0.0).distance_to(_c)
+		var rim := _outer_ring.at(_outer_ring.fraction(a)).distance_to(_c)
 		if p.distance_to(_c) > rim - (RADIUS[3] * 2.0 + 8.0) * _unit:
 			return false
 	return true
@@ -1778,9 +1751,40 @@ func _layout_from(turn: float) -> bool:
 	_outer_ring = outer
 	_inner_ring = inner
 	_area_gap = area_gap
+	var needs := _area_needs(area_gap)
+	_flat_need = _flat_needs(area_gap)
+	var start := outer.fraction(TAU - PI * turn) if areas.size() > 2 else 0.0
+	_ring_start = start
+	var shares := _allocate(needs[0], needs[1], start, outer, middle)
+	# A board with more nodes than its rings hold draws them smaller, never
+	# overlapping (down to two thirds of their size).
+	var fits := outer.length() / _sum(shares)
+	_node_scale = clampf(fits, 0.66, 1.0)
+	# A rim far shorter than its policies need (1440x900: 0.46 of it, where the other
+	# sizes played at have 0.62 to 0.66) set two discs 3 px apart and their hit circles over one
+	# another (Fuel duty and Transport): there the discs are smaller still, never so small that
+	# the least of them takes under 24 px with its margin (node_at).
+	if fits < 0.55:
+		_node_scale = clampf(0.66 * fits / 0.62, minf(8.0 / (RADIUS[1] * u * _small()), 0.66), 0.66)
+	if fits < 1.0:
+		shares = _short_shares(needs, start, outer, middle)
+	_rim_ring = Ring.new(_c, outer.rx + RADIUS[3] * u + 16.0 * u, outer.ry + RADIUS[3] * u + 12.0 * u)
+	_place_areas(shares, start, outer, middle, inner)
+	_crowded = false
+	if not _settle_row(outer):
+		return false
+	_finish_places(minf(inner.ry, middle.ry))
+	return true
+
+
+## What each area needs of the outer ring: [for its policies, for its statistics on the middle ring,
+## for its name on the rim], each a list in the areas' order. Each area's "rows" is set to one.
+func _area_needs(area_gap: float) -> Array:
+	var u := _unit
+	var name_font := Palette.display_turned(600, 2)
 	var p_need := []
 	var i_need := []
-	var name_need := []  # what each area's name on the rim needs
+	var name_need := []
 	for a in areas:
 		var p := area_gap
 		for key in a["policies"]:
@@ -1790,84 +1794,75 @@ func _layout_from(turn: float) -> bool:
 		var m := area_gap
 		for key in a["indicators"]:
 			m += (2.0 * RADIUS[nodes[key]["tier"]] + 20.0) * u
-		var name_font := Palette.display_turned(600, 2)
 		var name_w := name_font.get_string_size(str(a["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(roundf(14.0 * u))).x
-		p_need.append(maxf(p, name_w * 1.15 + area_gap))
 		name_need.append(name_w * 1.15 + area_gap)
+		p_need.append(maxf(p, name_need[-1]))
 		i_need.append(m)
 		a["rows"] = 1
-	# Above and below the group ring the statistics' names stand side by side, over or
-	# under their nodes, in two staggered levels at most: an area there takes at least half the
-	# width of its statistics' names (down the sides they stack, and their discs set the need).
+	return [p_need, i_need, name_need]
+
+
+## Above and below the group ring the statistics' names stand side by side, over or
+## under their nodes, in two staggered levels at most: an area there takes at least half the
+## width of its statistics' names (down the sides they stack, and their discs set the need).
+func _flat_needs(area_gap: float) -> Array:
 	_mark_figured()
-	_flat_need = []
-	var name_font := Palette.display(500)
+	var font := Palette.display(500)
+	var needs := []
 	for a in areas:
 		var w := area_gap
 		for key in a["indicators"]:
 			var n: Dictionary = nodes[key]
-			w += (minf(_name_wide(n, name_font), maxf(_text_w(name_font, str(n["label"]), node_label_size(n)), _figure_room(n) if n.get("figured", false) else 0.0)) + 8.0 * u) * 0.5
-		_flat_need.append(w)
-	var start := outer.fraction(TAU - PI * turn) if areas.size() > 2 else 0.0
-	_ring_start = start
-	var shares := _allocate(p_need, i_need, start, outer, middle)
-	var total_share := _sum(shares)
-	# A board with more nodes than its rings hold draws them smaller, never
-	# overlapping (down to two thirds of their size).
-	var fits := outer.length() / total_share
-	_node_scale = clampf(fits, 0.66, 1.0)
-	if fits < 1.0:
-		# An area's share of the rim follows its statistics as much as its
-		# policies, and a disc is never drawn under DISC_LEAST: an area whose share is shorter than
-		# its discs need at their size as drawn (with 1.5 px between gauges) asks for more, a few
-		# times, the room coming from areas with length to spare.
-		var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * u
-		var k := _small()
-		var scale := _node_scale
-		if fits < 0.55:
-			scale = clampf(0.66 * fits / 0.62, minf(8.0 / (RADIUS[1] * u * k), 0.66), 0.66)
-		var boost := []
-		var least := []  # each area's length in px for its discs at the step they need
+			w += (minf(_name_wide(n, font), maxf(_text_w(font, str(n["label"]), node_label_size(n)), _figure_room(n) if n.get("figured", false) else 0.0)) + 8.0 * _unit) * 0.5
+		needs.append(w)
+	return needs
+
+
+## The areas' shares of a rim shorter than they need (`needs`, _area_needs).
+## An area's share of the rim follows its statistics as much as its
+## policies, and a disc is never drawn under DISC_LEAST: an area whose share is shorter than
+## its discs need at their size as drawn (with 1.5 px between gauges) asks for more, a few
+## times, the room coming from areas with length to spare.
+func _short_shares(needs: Array, start: float, outer: Ring, middle: Ring) -> Array:
+	var gauge := (GAUGE_OFFSET + GAUGE_WIDTH / 2.0) * _unit
+	var k := _small()
+	var boost := []
+	var least := []  # each area's length in px for its discs at the step they need
+	for a in areas:
+		boost.append(1.0)
+		var px := _area_gap
+		for key in a["policies"]:
+			px += 2.0 * (maxf(RADIUS[nodes[key]["tier"]] * _unit * _node_scale * k, DISC_LEAST) + gauge) + 6.0  # 1.5 px between gauges, and the rim's curve
+		least.append(px)
+	var shares := []
+	for attempt in 8:
+		var floor_need := []
 		for i in areas.size():
-			boost.append(1.0)
-			var px := area_gap
-			for key in areas[i]["policies"]:
-				px += 2.0 * (maxf(RADIUS[nodes[key]["tier"]] * u * scale * k, DISC_LEAST) + gauge) + 6.0  # 1.5 px between gauges, and the rim's curve
-			least.append(px)
-		for attempt in 8:
-			var floor_need := []
-			for i in areas.size():
-				floor_need.append(maxf(float(p_need[i]) * float(boost[i]), float(name_need[i])))
-			var floored := _allocate(floor_need, i_need, start, outer, middle)
-			var floored_total := _sum(floored)
-			var short := false
-			for i in areas.size():
-				var span: float = floored[i] / floored_total * outer.length()
-				if span < float(least[i]):
-					boost[i] = float(boost[i]) * float(least[i]) / maxf(span, 1.0) * 1.03
-					short = true
-			shares = floored
-			total_share = floored_total
-			if not short:
-				break
-	# A rim far shorter than its policies need (1440x900: 0.46 of it, where the other
-	# sizes played at have 0.62 to 0.66) set two discs 3 px apart and their hit circles over one
-	# another (Fuel duty and Transport): there the discs are smaller still, never so small that
-	# the least of them takes under 24 px with its margin (node_at).
-	if fits < 0.55:
-		var least := 8.0 / (RADIUS[1] * u * _small())
-		_node_scale = clampf(0.66 * fits / 0.62, minf(least, 0.66), 0.66)
-	var rim := Ring.new(_c, outer.rx + RADIUS[3] * u + 16.0 * u, outer.ry + RADIUS[3] * u + 12.0 * u)
-	_rim_ring = rim
-	_arcs.clear()
-	_arc_ends.clear()
-	_rim.clear()
-	_rim_boxes.clear()
+			floor_need.append(maxf(float(needs[0][i]) * float(boost[i]), float(needs[2][i])))
+		shares = _allocate(floor_need, needs[1], start, outer, middle)
+		var total := _sum(shares)
+		var short := false
+		for i in areas.size():
+			var span: float = shares[i] / total * outer.length()
+			if span < float(least[i]):
+				boost[i] = float(boost[i]) * float(least[i]) / maxf(span, 1.0) * 1.03
+				short = true
+		if not short:
+			break
+	return shares
+
+
+## Places each area's policies on the outer ring and its statistics on the middle one, and on the
+## inner where they take two rows, by the areas' `shares` from `start`; and its name on the rim.
+func _place_areas(shares: Array, start: float, outer: Ring, middle: Ring, inner: Ring) -> void:
+	_clear_rim()
+	var total := _sum(shares)
+	var half_gap := _area_gap * 0.5
 	var f := start
 	for i in areas.size():
 		var a: Dictionary = areas[i]
-		var share: float = shares[i] / total_share
-		var pad := area_gap * 0.5 / outer.length()
+		var share: float = shares[i] / total
+		var pad := half_gap / outer.length()
 		a["pf0"] = f + pad
 		a["pf1"] = f + share - pad
 		_place_row(a["policies"], outer, f + pad, f + share - pad)
@@ -1877,7 +1872,7 @@ func _layout_from(turn: float) -> bool:
 		a["to"] = to
 		var m0 := middle.fraction(from)
 		var m1 := m0 + _span(middle, from, to)
-		var mpad := area_gap * 0.5 / middle.length()
+		var mpad := half_gap / middle.length()
 		if a["rows"] == 2:
 			var front := []
 			var back := []
@@ -1886,20 +1881,28 @@ func _layout_from(turn: float) -> bool:
 			_place_row(front, middle, m0 + mpad, m1 - mpad)
 			var i0 := inner.fraction(from)
 			var i1 := i0 + _span(inner, from, to)
-			var ipad := area_gap * 0.5 / inner.length()
+			var ipad := half_gap / inner.length()
 			# The back row sits between the front row's nodes.
 			var step := (i1 - i0 - 2.0 * ipad) / maxf(front.size(), 1)
 			_place_row(back, inner, i0 + ipad + step * 0.5, i1 - ipad + (step * 0.5 if back.size() < front.size() else 0.0))
 		else:
 			_place_row(a["indicators"], middle, m0 + mpad, m1 - mpad)
-		var polar_share := fposmod(to - from, TAU)
-		_rim_name(a, rim, from + polar_share * 0.5, polar_share)
+		_name_area(a)
 		f += share
-	_crowded = false
-	if not _settle_row(outer):
-		return false
-	_finish_places(minf(inner.ry, middle.ry))
-	return true
+
+
+func _clear_rim() -> void:
+	_arcs.clear()
+	_arc_ends.clear()
+	_rim.clear()
+	_rim_boxes.clear()
+
+
+## An area's arc and name along the rim, from where it begins and ends.
+func _name_area(a: Dictionary) -> void:
+	var from := float(a["from"])
+	var polar_share := fposmod(float(a["to"]) - from, TAU)
+	_rim_name(a, _rim_ring, from + polar_share * 0.5, polar_share)
 
 
 ## The rest of a layout once the policies and statistics stand: the statistics set apart, the
@@ -1987,7 +1990,7 @@ func _name_wide(n: Dictionary, font: Font) -> float:
 	var px := node_label_size(n)
 	var text := str(n["label"])
 	var split := _wrapped(text, font, px)
-	var wide := maxf(_text_w(font, split[0], px), _text_w(font, split[1], px)) if split.size() == 2 else _text_w(font, text, px)
+	var wide := _lines_w(font, split, px) if split.size() == 2 else _text_w(font, text, px)
 	return maxf(wide, _figure_room(n)) if n.get("figured", false) else wide
 
 
@@ -2064,11 +2067,11 @@ func _place_zigzag(keys: Array, ring: Ring, f0: float, f1: float) -> void:
 var _area_scale := {}  # area name -> how much smaller its policies are drawn (_settle_row)
 
 
-## The least room to spare between two policies near each other on the rim, in px
-## (under nought: too near).
 var _short_pair: Array = []  # the two policies nearest each other when rows_short last looked
 
 
+## The least room to spare between two policies near each other on the rim, in px
+## (under nought: too near).
 func rows_short() -> float:
 	var keys := _along_rim()
 	var count := keys.size()
@@ -2154,7 +2157,7 @@ var _rows_least := 0.0
 var _full_r := 0.0  # its middling disc
 
 
-## How far a policy's gauge reaches out from its disc.
+## How far from its disc a policy's gauge is drawn (its middle line).
 func gauge_offset() -> float:
 	return (FULL_GAUGE if _two_rows else GAUGE_OFFSET) * _unit
 
@@ -2597,11 +2600,13 @@ func _change_places(key: String) -> bool:
 const PLACES_TRIED := 4
 
 
+## Two nodes change places on their ring.
 func _trade(a: String, b: String) -> void:
 	for field in ["pos", "ring_f", "rim_row"]:
-		var was: Variant = nodes[a][field]
-		nodes[a][field] = nodes[b][field]
-		nodes[b][field] = was
+		if nodes[a].has(field) and nodes[b].has(field):
+			var was: Variant = nodes[a][field]
+			nodes[a][field] = nodes[b][field]
+			nodes[b][field] = was
 
 
 ## Whether the name of a policy that matters now finds a place once the statistics' names near it
@@ -2636,9 +2641,8 @@ func _name_more() -> void:
 		var moved := 0
 		for key in back:
 			await _breathe()
-			var before := _places_now()
+			var before := _standing_now()
 			var faults := _label_faults
-			var hard := _hard
 			_gone.erase(key)
 			_place_held()
 			_label_faults += _unplaced().size()
@@ -2650,9 +2654,7 @@ func _name_more() -> void:
 				if _label_faults <= faults:
 					continue
 			_gone[key] = true
-			_restore(before)
-			_label_faults = faults
-			_hard = hard
+			_back_to(before)
 			break
 
 
@@ -2740,10 +2742,15 @@ func _place_groups(keys: Array) -> void:
 		var text := str(families[i][0]).to_upper()
 		names.append([text, text_ring.fraction(_group_ring.angle(mid)), name_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_px).x / text_ring.length()])
 		f += FAMILY_GAP * u / length
-	# Every family named once. A name longer than its family's arc takes room from
-	# its neighbours' where theirs are shorter: the names are pushed apart round the ring until
-	# none overlaps (when they cannot all fit, the last are left out).
-	var pad := 14.0 * u / text_ring.length()
+	_name_families(names, text_ring, name_px)
+
+
+## The families' names inside the ring (`names`: [text, centre, width], as fractions of `ring`),
+## each once. A name longer than its family's arc takes room from
+## its neighbours' where theirs are shorter: the names are pushed apart round the ring until
+## none overlaps (when they cannot all fit, the last are left out).
+func _name_families(names: Array, ring: Ring, size_px: int) -> void:
+	var pad := 14.0 * _unit / ring.length()
 	var total := 0.0
 	for n in names:
 		total += float(n[2]) + pad
@@ -2763,7 +2770,7 @@ func _place_groups(keys: Array) -> void:
 			break
 	for n in names:
 		if total <= 1.0:
-			_curved_text(n[0], text_ring, n[1], INF, name_px, _families)
+			_curved_text(n[0], ring, n[1], INF, size_px, _families)
 
 
 ## How far the group ring reaches out from its middle line: the band and the approval arc.
@@ -2810,16 +2817,15 @@ static func share_lengths(shares: Array, room: float, least: float) -> Array:
 
 ## What a group is drawn by: the band of its arc and the track of its approval.
 func _shape_group(n: Dictionary) -> void:
-	n["band_poly"] = _band_polygon(n["f0"], n["f1"], _group_band / 2.0)
+	n["band_poly"] = _band(_group_ring, n["f0"], n["f1"], _group_band / 2.0, -_group_band / 2.0)
 	n["track"] = _group_ring.path(n["f0"], n["f1"], _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH / 2.0) * _unit, 3.0)
 
 
-## The band of a group's arc, `half` pixels either side of the ring's middle line.
-func _band_polygon(f0: float, f1: float, half: float) -> PackedVector2Array:
-	var outside := _group_ring.path(f0, f1, half, 4.0)
-	var inside := _group_ring.path(f0, f1, -half, 4.0)
-	inside.reverse()
-	return outside + inside
+## The band along a ring from fraction `f0` to `f1`, from `outside` pixels out to `inside`.
+static func _band(ring: Ring, f0: float, f1: float, outside: float, inside: float) -> PackedVector2Array:
+	var back := ring.path(f0, f1, inside, 4.0)
+	back.reverse()
+	return ring.path(f0, f1, outside, 4.0) + back
 
 
 ## For the board check: what is wrong with the group ring, as text: a group's arc
@@ -2868,11 +2874,9 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 			size_px = maxi(12, smaller)
 		else:
 			lines = split
-			var wide := maxf(_text_w(font, split[0], size_px), _text_w(font, split[1], size_px))
+			var wide := _lines_w(font, split, size_px)
 			size_px = clampi(int(floorf(size_px * room / wide)), 12, size_px)
-		width = 0.0
-		for line in lines:
-			width = maxf(width, _text_w(font, line, size_px))
+		width = _lines_w(font, lines, size_px)
 	a["rim_lines"] = lines  # for the checks
 	var fa := ring.fraction(middle - share * 0.44)
 	var fb := ring.fraction(middle + share * 0.44)
@@ -2908,10 +2912,7 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 		var in_d := -(size_px * 0.5 + 5.0 * _unit)
 		var f0 := f_mid - (width / 2.0 + 8.0 * _unit) * per - early
 		var f1 := f_mid + (width / 2.0 + 8.0 * _unit) * per + late
-		var outside := ring.path(f0, f1, out_d, 4.0)
-		var inside := ring.path(f0, f1, in_d, 4.0)
-		inside.reverse()
-		a["band"] = outside + inside
+		a["band"] = _band(ring, f0, f1, out_d, in_d)
 		a["name_at"] = ring.offset_at(f_mid, (out_d + in_d) / 2.0)
 	if lines.size() == 2:
 		# Read top line first: over the top half the line further out is the upper one, along the
@@ -3126,7 +3127,7 @@ func _name_faults() -> Dictionary:
 	shown.resize(order.size() * 13)
 	shown.fill(0.0)
 	var end := 0
-	var gauge := gauge_offset() + GAUGE_WIDTH / 2.0 * _unit  # as node_reach has it
+	var gauge := _gauge_reach()  # as node_reach has it
 	for key in order:
 		var n: Dictionary = nodes[key]
 		var forms: Array = _name_forms.get(key, [])
@@ -3181,7 +3182,6 @@ func _name_faults() -> Dictionary:
 func _place_labels_once(keep := false) -> void:
 	var faults_before := _label_faults
 	_label_faults = 0
-	var hard: Array = []  # the statistics whose names found no clear place
 	if size.x < 10.0 or size.y < 10.0:
 		return
 	_read_names()
@@ -3197,105 +3197,10 @@ func _place_labels_once(keep := false) -> void:
 		ranked.append([-_label_rank(_name_keys[i]), i])
 	ranked.sort()
 	var keys: Array = ranked.map(func(r: Array) -> String: return _name_keys[r[1]])
-	var names := Names.new()
-	names.unit = _unit
-	names.board = size
-	names.keep = _c
-	if _group_ring != null:
-		names.keep_r = _group_ring.rx + _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH + 3.0) * _unit
-	elif nodes.has("centre"):
-		names.keep_r = float(nodes["centre"]["r"]) + 4.0 * _unit
-	if _rim_ring != null:
-		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
-	if _rim_boxes.is_empty():
-		for g in _rim:
-			names.keep_off(_glyph_box(g).grow(3.0))
-		_rim_boxes = names.letters.duplicate()
-	else:
-		names.letters = _rim_boxes.duplicate()
-	# On a full rim: room for the chevron after each area's name, and for its count where some of its
-	# policies have no name.
-	for a in areas:
-		if not _two_rows or int(a["rim_to"]) <= int(a["rim_from"]):
-			continue
-		var last: Array = _rim[int(a["rim_to"]) - 1]
-		if (a["policies"] as Array).any(func(k: String) -> bool: return _gone.has(k)):
-			for g in _count_glyphs(a, _in_force(a)):
-				names.keep_off(_glyph_box(g).grow(3.0))
-				last = g
-		last = last.duplicate()
-		last[1] += Vector2.from_angle(last[2]) * (float(last[3]) + 3.0 * _unit)
-		names.keep_off(_glyph_box(last))
-	for box in keep_clear:
-		names.keep_off(box)
-	for key in node_flags:
-		if nodes.has(key) and not _plain:
-			for i in (node_flags[key] as Array).size():
-				names.keep_off(flag_box(nodes[key], i).grow(2.0))
-	if _try_flag != "":
-		names.keep_off(flag_box(nodes[_try_flag], 0).grow(2.0))
-	var gauge := gauge_offset() + GAUGE_WIDTH / 2.0 * _unit  # as node_reach has it
-	names.expect(keys.size())
-	for i in keys.size():
-		var key: String = keys[i]
-		var node: Dictionary = nodes[key]
-		var policy: bool = node["kind"] == "policy"
-		var at: Vector2 = node["pos"]
-		var reach: float = node["r"] + (gauge if policy else 0.0)
-		var forms: Array = _name_forms[key]
-		if _hidden.has(key) or (policy and (_names_dropped or not named_at_rest(key))):
-			# A policy whose name does not stand at rest is only in the way of the others'.
-			# So is a statistic whose name gave way (_give_way).
-			names.add(i, at, reach, 2.0 * _unit, 0, [], forms[2])
-			continue
-		var halves: Array = forms[1]
-		if forms[3] > 0.0:
-			node["figure_room"] = forms[3]
-		# Where its name is looked for first: a policy's towards the centre, a statistic's away
-		# from it; beside the node down the board's sides, over or under it elsewhere.
-		var out := at - _c
-		out = Vector2(out.x / maxf(size.x, 1.0), out.y / maxf(size.y, 1.0)).normalized()
-		var way := Vector2(signf(out.x) if out.x != 0.0 else 1.0, 0.0) if absf(out.x) > 0.8 else Vector2(0.0, 1.0 if out.y > 0.0 else -1.0)
-		if policy and not (_two_rows and int(node.get("rim_row", 0)) == 0):
-			way = -way
-		var quarter := 0 if way.x > 0.5 else (2 if way.x < -0.5 else (1 if way.y > 0.0 else 3))
-		names.add(i, at, reach, (2.0 if policy else 4.0) * _unit, quarter * (Names.TURNS / 4), halves, forms[2])
-		# With `keep`, each name that was set stays where it stood if its node has not
-		# moved, its box is the same size and the place is still clear; only the others are placed.
-		if keep and node.get("rest", false) and node.has("name_place") and not _release.has(key):
-			var p: Array = node["name_place"]
-			if (node["name_pos"] as Vector2).is_equal_approx(at) and int(p[3]) < halves.size() \
-					and (halves[int(p[3])] as Vector2).is_equal_approx(node["name_half"]):
-				names.hold(i, node["name_at"], p)
+	var names := _names_board()
+	_add_names(names, keys, keep)
 	names.place()
-	_named = {}
-	for i in keys.size():
-		var node: Dictionary = nodes[keys[i]]
-		var policy: bool = node["kind"] == "policy"
-		var cost := names.cost(i)
-		# A name with no clear place is not shown at rest (its disc shows it when pointed
-		# at); only a statistic's name is always placed.
-		if names.silent[i] == 1 or (policy and cost >= Names.HARD):
-			_drop_name(node)
-			continue
-		if policy:
-			_named[keys[i]] = true
-		var rect := names.rect(i)
-		var form := names.form(i)
-		var c: Vector2 = node["pos"]
-		node["label_rect"] = rect
-		node["lines"] = _name_forms[keys[i]][0][form]
-		node["rest"] = true
-		node["leader"] = names.leader(i)
-		node["name_place"] = [names.prior(i), names.level(i), 0, form]
-		node["name_at"] = rect.get_center() - c
-		node["name_pos"] = c
-		node["name_half"] = rect.size / 2.0
-		# Which side of its box the words stand against: the side by its node.
-		node["align"] = -1 if rect.position.x >= c.x - 1.0 else (1 if rect.end.x <= c.x + 1.0 else 0)
-		if cost >= Names.HARD:
-			_label_faults += 1
-			hard.append(keys[i])
+	var hard := _take_names(names, keys)
 	# And where any name is left without a clear place (on a full board a name held
 	# can keep another from the place it needs).
 	_hard = hard
@@ -3335,6 +3240,120 @@ func _place_labels_once(keep := false) -> void:
 		_names_dropped = false
 
 
+## What the names keep clear of beside the nodes and one another: the board's edge, the middle, the
+## rim's lettering, the boxes over the board and the flags.
+func _names_board() -> Names:
+	var names := Names.new()
+	names.unit = _unit
+	names.board = size
+	names.keep = _c
+	if _group_ring != null:
+		names.keep_r = _group_ring.rx + _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH + 3.0) * _unit
+	elif nodes.has("centre"):
+		names.keep_r = float(nodes["centre"]["r"]) + 4.0 * _unit
+	if _rim_ring != null:
+		names.rim = Vector2(_rim_ring.rx, _rim_ring.ry)
+	if _rim_boxes.is_empty():
+		for g in _rim:
+			names.keep_off(_glyph_box(g).grow(3.0))
+		_rim_boxes = names.letters.duplicate()
+	else:
+		names.letters = _rim_boxes.duplicate()
+	# On a full rim: room for the chevron after each area's name, and for its count where some of its
+	# policies have no name.
+	for a in areas:
+		if not _two_rows or int(a["rim_to"]) <= int(a["rim_from"]):
+			continue
+		var last: Array = _rim[int(a["rim_to"]) - 1]
+		if (a["policies"] as Array).any(func(k: String) -> bool: return _gone.has(k)):
+			for g in _count_glyphs(a, _in_force(a)):
+				names.keep_off(_glyph_box(g).grow(3.0))
+				last = g
+		last = last.duplicate()
+		last[1] += Vector2.from_angle(last[2]) * (float(last[3]) + 3.0 * _unit)
+		names.keep_off(_glyph_box(last))
+	for box in keep_clear:
+		names.keep_off(box)
+	for key in node_flags:
+		if nodes.has(key) and not _plain:
+			for i in (node_flags[key] as Array).size():
+				names.keep_off(flag_box(nodes[key], i).grow(2.0))
+	if _try_flag != "":
+		names.keep_off(flag_box(nodes[_try_flag], 0).grow(2.0))
+	return names
+
+
+## Gives each of these nodes and its name to be placed; with `keep`, holds those that stood.
+func _add_names(names: Names, keys: Array, keep: bool) -> void:
+	var gauge := _gauge_reach()  # as node_reach has it
+	names.expect(keys.size())
+	for i in keys.size():
+		var key: String = keys[i]
+		var node: Dictionary = nodes[key]
+		var policy: bool = node["kind"] == "policy"
+		var at: Vector2 = node["pos"]
+		var reach: float = node["r"] + (gauge if policy else 0.0)
+		var forms: Array = _name_forms[key]
+		if _hidden.has(key) or (policy and (_names_dropped or not named_at_rest(key))):
+			# A policy whose name does not stand at rest is only in the way of the others'.
+			# So is a statistic whose name gave way (_give_way).
+			names.add(i, at, reach, 2.0 * _unit, 0, [], forms[2])
+			continue
+		var halves: Array = forms[1]
+		if forms[3] > 0.0:
+			node["figure_room"] = forms[3]
+		# Where its name is looked for first: a policy's towards the centre, a statistic's away
+		# from it; beside the node down the board's sides, over or under it elsewhere.
+		var out := at - _c
+		out = Vector2(out.x / maxf(size.x, 1.0), out.y / maxf(size.y, 1.0)).normalized()
+		var way := Vector2(signf(out.x) if out.x != 0.0 else 1.0, 0.0) if absf(out.x) > 0.8 else Vector2(0.0, 1.0 if out.y > 0.0 else -1.0)
+		if policy and not (_two_rows and int(node.get("rim_row", 0)) == 0):
+			way = -way
+		var quarter := 0 if way.x > 0.5 else (2 if way.x < -0.5 else (1 if way.y > 0.0 else 3))
+		names.add(i, at, reach, (2.0 if policy else 4.0) * _unit, quarter * (Names.TURNS / 4), halves, forms[2])
+		# With `keep`, each name that was set stays where it stood if its node has not
+		# moved, its box is the same size and the place is still clear; only the others are placed.
+		if keep and node.get("rest", false) and node.has("name_place") and not _release.has(key):
+			var p: Array = node["name_place"]
+			if (node["name_pos"] as Vector2).is_equal_approx(at) and int(p[3]) < halves.size() \
+					and (halves[int(p[3])] as Vector2).is_equal_approx(node["name_half"]):
+				names.hold(i, node["name_at"], p)
+
+
+## Takes back where each name stands. The statistics whose names found no clear place.
+func _take_names(names: Names, keys: Array) -> Array:
+	var hard: Array = []
+	_named = {}
+	for i in keys.size():
+		var node: Dictionary = nodes[keys[i]]
+		var policy: bool = node["kind"] == "policy"
+		var cost := names.cost(i)
+		# A name with no clear place is not shown at rest (its disc shows it when pointed
+		# at); only a statistic's name is always placed.
+		if names.silent[i] == 1 or (policy and cost >= Names.HARD):
+			_drop_name(node)
+			continue
+		if policy:
+			_named[keys[i]] = true
+		var rect := names.rect(i)
+		var form := names.form(i)
+		var c: Vector2 = node["pos"]
+		node["label_rect"] = rect
+		node["lines"] = _name_forms[keys[i]][0][form]
+		node["rest"] = true
+		node["leader"] = names.leader(i)
+		node["name_place"] = [names.prior(i), names.level(i), 0, form]
+		node["name_at"] = rect.get_center() - c
+		node["name_pos"] = c
+		node["name_half"] = rect.size / 2.0
+		# Which side of its box the words stand against: the side by its node.
+		node["align"] = -1 if rect.position.x >= c.x - 1.0 else (1 if rect.end.x <= c.x + 1.0 else 0)
+		if cost >= Names.HARD:
+			_label_faults += 1
+			hard.append(keys[i])
+	return hard
+
+
 ## What placing the names needs of each policy's and statistic's name, read once for a size of type
 ## and of node: [its lines on one line and on two, half the width and height of each, its size, the
 ## room for its figure or 0]; and their keys in order.
@@ -3368,7 +3387,7 @@ func _read_names() -> void:
 			halves.append(Vector2(whole, line) / 2.0)
 		if split.size() == 2:
 			forms.append(split)
-			halves.append(Vector2(maxf(_text_w(font, split[0], size_px), _text_w(font, split[1], size_px)), line * 2.0) / 2.0)
+			halves.append(Vector2(_lines_w(font, split, size_px), line * 2.0) / 2.0)
 		# A figure under the name takes a row of the box, as wide as the room kept for it, which
 		# depends only on the figure's shape (see _figure_room).
 		var room := _figure_room(node) if node.get("figured", false) else 0.0
@@ -3470,10 +3489,7 @@ func _hover_name(n: Dictionary) -> void:
 	var whole := _text_w(font, text, size_px)
 	var split := wrap_label(text, font, size_px, 0.0)
 	var lines := PackedStringArray([text]) if split.size() < 2 or whole <= 130.0 * _unit else split
-	var w := 0.0
-	for line in lines:
-		w = maxf(w, _text_w(font, line, size_px))
-	var half := Vector2(w, lines.size() * (size_px + 2.0)) / 2.0
+	var half := Vector2(_lines_w(font, lines, size_px), lines.size() * (size_px + 2.0)) / 2.0
 	var dir := (_c - (n["pos"] as Vector2)).normalized()
 	var d := node_reach(n) + 4.0 * _unit + absf(dir.x) * half.x + absf(dir.y) * half.y
 	n["hover_rect"] = Rect2((n["pos"] as Vector2) + dir * d - half, half * 2.0)
@@ -3678,7 +3694,7 @@ func _place_group_labels(placed: Array, font: Font) -> void:
 ## ring's outward normal at the middle of its arc, in the smallest labels' size: [rect if
 ## clear of everything in `placed`, else empty; the rect itself, for when pointed at].
 func _group_label(node: Dictionary, key: String, placed: Array, font: Font) -> Array:
-	var size_px := maxi(12, int(roundf(label_size() * 0.86)))
+	var size_px := _small_label()
 	node["lines"] = PackedStringArray([str(node["label"])])
 	var w := _text_w(font, str(node["label"]), size_px)
 	var h := size_px + 4.0
@@ -3746,19 +3762,36 @@ func _ring_touches(rect: Rect2) -> bool:
 	return false
 
 
+## The square `half` pixels to each side of a point.
+static func _square(at: Vector2, half: float) -> Rect2:
+	return Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0)
+
+
+## Whether a box comes within `r` of a point.
 static func _rect_circle(rect: Rect2, c: Vector2, r: float) -> bool:
 	var q := Vector2(clampf(c.x, rect.position.x, rect.end.x), clampf(c.y, rect.position.y, rect.end.y))
 	return q.distance_to(c) < r
 
 
+## The size of a large node's name.
 func label_size() -> int:
 	return int(roundf(clampf(14.0 * _unit, 13.0, 22.0)))
+
+
+## The size of the smallest labels.
+func _small_label() -> int:
+	return maxi(12, int(roundf(label_size() * 0.86)))
 
 
 ## How far from its middle a node is drawn at rest: a policy to the outer edge of
 ## its gauge, any other node to its own edge. A name is set against this, and measured from it.
 func node_reach(n: Dictionary) -> float:
-	return float(n["r"]) + (gauge_offset() + GAUGE_WIDTH / 2.0 * _unit if n["kind"] == "policy" else 0.0)
+	return float(n["r"]) + (_gauge_reach() if n["kind"] == "policy" else 0.0)
+
+
+## How far a policy's gauge reaches out from its disc, to its outer edge.
+func _gauge_reach() -> float:
+	return gauge_offset() + GAUGE_WIDTH / 2.0 * _unit
 
 
 ## Two sizes of label, the larger for the largest nodes.
@@ -3766,9 +3799,9 @@ func node_label_size(n: Dictionary) -> int:
 	# A crowded rim's smaller nodes take smaller labels too (never
 	# under 12 pixels).
 	if n["kind"] == "group":
-		return maxi(12, int(roundf(label_size() * 0.86)))  # as the smallest labels
+		return _small_label()  # as the smallest labels
 	var crowd := _node_scale if n["kind"] in ["policy", "indicator"] else 1.0
-	var full := label_size() if n["tier"] == 3 else maxi(12, int(roundf(label_size() * 0.86)))
+	var full := label_size() if n["tier"] == 3 else _small_label()
 	return maxi(12, int(roundf(full * lerpf(1.0, crowd, 0.6))))
 
 
@@ -3785,6 +3818,14 @@ func _text_w(font: Font, text: String, size_px: int) -> float:
 	if w == null:
 		w = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 		by_text[text] = w
+	return w
+
+
+## The width of the longest of some lines.
+func _lines_w(font: Font, lines: PackedStringArray, size_px: int) -> float:
+	var w := 0.0
+	for line in lines:
+		w = maxf(w, _text_w(font, line, size_px))
 	return w
 
 
@@ -3877,7 +3918,7 @@ func overlaps() -> PackedStringArray:
 			if _group_ring.encloses(a["pos"], _group_band / 2.0 + (ARC_OFFSET + ARC_WIDTH) * _unit + a["r"]):
 				out.append("%s in the group ring" % keys[i])
 		var r: float = a["r"]
-		if not Rect2(Vector2.ZERO, size).grow(-2.0).encloses(Rect2(a["pos"] - Vector2(r, r), Vector2(r, r) * 2.0)):
+		if not Rect2(Vector2.ZERO, size).grow(-2.0).encloses(_square(a["pos"], r)):
 			out.append("%s off the board" % keys[i])
 	return out
 
@@ -3930,16 +3971,14 @@ func toggle_area(name: String) -> void:
 		open_the_area(name)
 
 
+## Opens an area; the one open, if any, is shut for it.
 func open_the_area(name: String) -> void:
 	var a := area_named(name)
 	if a.is_empty() or (a["policies"] as Array).filter(func(k): return nodes.has(k)).is_empty() or demo:
 		return
 	if open_area != "":
 		_close_now()
-	var was := {}
-	for key in a["policies"]:
-		if nodes.has(key):
-			was[key] = nodes[key]["pos"]
+	var was := _stood(a["policies"])
 	_open_now(name)
 	_move_open(was, true)
 
@@ -3947,12 +3986,18 @@ func open_the_area(name: String) -> void:
 func close_area() -> void:
 	if open_area == "":
 		return
-	var was := {}
-	for key in _open_keys:
-		if nodes.has(key):
-			was[key] = nodes[key]["pos"]
+	var was := _stood(_open_keys)
 	_close_now()
 	_move_open(was, false)
+
+
+## Where these nodes stand, for _move_open.
+func _stood(keys: Array) -> Dictionary:
+	var out := {}
+	for key in keys:
+		if nodes.has(key):
+			out[key] = nodes[key]["pos"]
+	return out
 
 
 ## The discs glide from where they stood (`was`) to where they stand now, and the card fades in or
@@ -3965,10 +4010,12 @@ func _move_open(was: Dictionary, opening: bool) -> void:
 			nodes[key]["from_pos"] = was[key]
 	_card_alpha = 1.0 if opening else 0.0
 	_open_k = 1.0
-	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+	var land := func() -> void:
 		for key in was:
 			if nodes.has(key):
 				nodes[key].erase("from_pos")
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		land.call()
 	else:
 		_open_k = 0.0
 		_open_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -3978,9 +4025,7 @@ func _move_open(was: Dictionary, opening: bool) -> void:
 			_redraw_nodes()
 			_link_layer.queue_redraw(), 0.0, 1.0, OPEN_TIME)
 		_open_tween.tween_callback(func() -> void:
-			for key in was:
-				if nodes.has(key):
-					nodes[key].erase("from_pos")
+			land.call()
 			queue_layers())
 	if _link_key != "":
 		_set_links(links_for(_link_key))
@@ -4009,15 +4054,12 @@ func _open_now(name: String) -> void:
 	_open_saved.clear()
 	for key in keys:
 		_open_set[key] = true
-		var n: Dictionary = nodes[key]
-		var kept := {"pos": n["pos"], "r": n["r"]}
-		for field in NAME_FIELDS + ["hover_rect", "hover_lines"]:
-			if n.has(field):
-				kept[field] = n[field]
-		_open_saved[key] = kept
+		_open_saved[key] = _picked(nodes[key], ["pos", "r", "hover_rect", "hover_lines"] + NAME_FIELDS)
+	_light_open()
 	var plan := _card_plan(keys)
 	_open_card = plan["card"]
 	_open_head = plan["head"]
+	_open_head_px = plan["head_px"]
 	for key in keys:
 		var n: Dictionary = nodes[key]
 		var item: Array = plan["items"][key]
@@ -4029,7 +4071,6 @@ func _open_now(name: String) -> void:
 		n["rest"] = true
 		n["leader"] = PackedVector2Array()
 		n["align"] = -1
-	_light_open()
 	_speak()
 
 
@@ -4074,7 +4115,7 @@ func _reopen(name: String) -> void:
 			_set_links(links_for(_link_key))
 
 
-## The card of an open area: its box, where its heading stands, its discs' radius, and for each
+## The card of an open area: its box, where its heading stands and its size, its discs' radius, and for each
 ## policy [where its disc stands, its name's box, its name's lines, the row it takes]. Columns
 ## filled downwards, each as wide as its names; 1 to 8 columns, placed as below.
 ## Where no place is clear of the lit statistics, the card is laid out again
@@ -4097,11 +4138,9 @@ func _card_plan(keys: Array) -> Dictionary:
 func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 	var u := _unit
 	var k := _small()
-	var r := clampf(RADIUS[2] * u * k * 0.8, DISC_LEAST + 2.0, RADIUS[2] * u * k)
-	if tight:
-		r = DISC_LEAST + 2.0
+	var r := DISC_LEAST + 2.0 if tight else clampf(RADIUS[2] * u * k * 0.8, DISC_LEAST + 2.0, RADIUS[2] * u * k)
 	var reach := r + gauge_offset() + GAUGE_WIDTH / 2.0 * u
-	var size_px := maxi(12, int(roundf(label_size() * 0.86)))
+	var size_px := _small_label()
 	var font := Palette.display(500)
 	var line_h := size_px + 2.0
 	var most := (80.0 if narrow else 200.0) * maxf(u, 1.0)
@@ -4113,10 +4152,7 @@ func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 		if _text_w(font, text, size_px) > most:
 			lines = wrap_label(text, font, size_px, 0.0)
 		lines_of[key] = lines
-		var lw := 0.0
-		for line in lines:
-			lw = maxf(lw, _text_w(font, line, size_px))
-		width_of[key] = lw
+		width_of[key] = _lines_w(font, lines, size_px)
 	var two := lines_of.values().any(func(l): return (l as PackedStringArray).size() > 1)
 	var row_h := maxf(2.0 * reach + (4.0 if tight else 8.0) * u, (2.0 if two else 1.0) * line_h + (4.0 if tight else 8.0) * u)
 	var gap := 8.0 * u
@@ -4124,40 +4160,12 @@ func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 	var pad := (12.0 if tight else 16.0) * u
 	var head_px := maxi(12, int(roundf(13.0 * u)))
 	var head_h := head_px + 12.0 * u
-	var lit: Array = []
-	for key in keys:
-		for other in linked(key):
-			if nodes.has(other) and nodes[other]["kind"] == "indicator" and not lit.has(other):
-				lit.append(other)
 	var room := Rect2(Vector2.ZERO, size).grow(-8.0)
 	# The card stands beside its own area, on the board, clear of the
 	# approval medallion, of every lit statistic and its name, and of the areas' names; among the
-	# places that are, the nearest its area. Each shape (1 to 6 columns) is tried at points over
+	# places that are, the nearest its area. Each shape (1 to 8 columns) is tried at points over
 	# the board every 16 px.
-	var keep_out: Array = []  # [rect, cost]
-	if nodes.has("centre"):
-		var cr := float(nodes["centre"]["r"]) + 4.0 * u
-		keep_out.append([Rect2(_c - Vector2(cr, cr), Vector2(cr, cr) * 2.0), 1e5])
-	for g in _rim:
-		# The open area's own name must show (it closes the area); another
-		# area's, dimmed while one is open, the card covers only where nothing else will do.
-		keep_out.append([_glyph_box(g).grow(2.0), 1e5 if str(g[0]) == open_area else 300.0])
-	var dim: Array = []
-	for key in nodes:
-		var n: Dictionary = nodes[key]
-		if n["kind"] != "indicator":
-			continue
-		var nr := float(n["r"]) + 4.0
-		var disc := Rect2(n["pos"] - Vector2(nr, nr), Vector2(nr, nr) * 2.0)
-		if lit.has(key):
-			keep_out.append([disc, 1e4])
-			if n.get("rest", false) and (n["label_rect"] as Rect2).size != Vector2.ZERO:
-				keep_out.append([(n["label_rect"] as Rect2).grow(4.0), 1e4])
-			elif _hidden.has(key):
-				# A name that gave way shows while its area is open, so the card leaves it clear.
-				keep_out.append([name_rect(n).grow(4.0), 2e3])
-		else:
-			dim.append(disc)
+	var avoid := _card_avoids()
 	var home := _c
 	var step := 8.0 if tight else 16.0  # a tight card looks at places between too
 	var own := area_named(open_area)
@@ -4172,40 +4180,14 @@ func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 		var h := 2.0 * pad + head_h + rows * row_h
 		if w > room.size.x or h > room.size.y:
 			continue
-		# The places nearest the area first: once one costs less than the next is from home, the
-		# rest cannot do better.
-		var spots: Array = []
-		var y := room.position.y
-		while y + h <= room.end.y:
-			var x := room.position.x
-			while x + w <= room.end.x:
-				spots.append([(Vector2(x, y) + Vector2(w, h) / 2.0).distance_to(home) + w * h / 4000.0, x, y])
-				x += step
-			y += step
-		spots.sort_custom(func(p, q): return p[0] < q[0])
-		for spot in spots:
-			var score: float = spot[0]
-			if score >= best_score:
-				break
-			var card := Rect2(spot[1], spot[2], w, h)
-			for item in keep_out:
-				if (item[0] as Rect2).intersects(card):
-					score += item[1]
-					if score >= best_score:
-						break
-			if score >= best_score:
-				continue
-			for d in dim:
-				if (d as Rect2).intersects(card):
-					score += 6.0
-			if score < best_score:
-				best_score = score
-				best = {"card": card, "rows": rows, "widths": widths, "score": score}
+		var found := _card_spot(w, h, room, home, step, avoid, best_score)
+		if not found.is_empty():
+			best_score = found[0]
+			best = {"card": found[1], "rows": rows, "widths": widths, "score": best_score}
 	if best.is_empty():
 		var widths := _card_columns(keys, keys.size(), width_of, reach, gap)
-		var w := 2.0 * pad + float(widths[0])
-		var rows := keys.size()
-		best = {"card": Rect2(_c - Vector2(w, 2.0 * pad + head_h + rows * row_h) / 2.0, Vector2(w, 2.0 * pad + head_h + rows * row_h)), "rows": rows, "widths": widths, "score": INF}
+		var box := Vector2(2.0 * pad + float(widths[0]), 2.0 * pad + head_h + keys.size() * row_h)
+		best = {"card": Rect2(_c - box / 2.0, box), "rows": keys.size(), "widths": widths, "score": INF}
 	var card: Rect2 = best["card"]
 	var rows: int = best["rows"]
 	var col_ws: Array = best["widths"]
@@ -4219,14 +4201,74 @@ func _card_try(keys: Array, tight: bool, narrow := false) -> Dictionary:
 		var col_w := float(col_ws[col])
 		var at := card.position + Vector2(pad + reach + left, pad + head_h + row * row_h + row_h / 2.0)
 		var lines: PackedStringArray = lines_of[keys[i]]
-		var lw := 0.0
-		for line in lines:
-			lw = maxf(lw, _text_w(font, line, size_px))
-		var name := Rect2(at.x + reach + gap, at.y - lines.size() * line_h / 2.0, lw, lines.size() * line_h)
+		var name := Rect2(at.x + reach + gap, at.y - lines.size() * line_h / 2.0, width_of[keys[i]], lines.size() * line_h)
 		var whole := Rect2(at.x - reach - 4.0 * u, at.y - row_h / 2.0, col_w + 8.0 * u, row_h)
 		items[keys[i]] = [at, name, lines, whole]
-	_open_head_px = head_px
 	return {"card": card, "head": card.position + Vector2(pad, pad + head_px * 0.85), "r": r, "items": items, "head_px": head_px, "score": best["score"]}
+
+
+## What an open area's card keeps off: [[[box, cost], ...], the discs of the statistics not lit].
+func _card_avoids() -> Array:
+	var keep_out: Array = []
+	if nodes.has("centre"):
+		keep_out.append([_square(_c, float(nodes["centre"]["r"]) + 4.0 * _unit), 1e5])
+	for g in _rim:
+		# The open area's own name must show (it closes the area); another
+		# area's, dimmed while one is open, the card covers only where nothing else will do.
+		keep_out.append([_glyph_box(g).grow(2.0), 1e5 if str(g[0]) == open_area else 300.0])
+	var dim: Array = []
+	for key in nodes:
+		var n: Dictionary = nodes[key]
+		if n["kind"] != "indicator":
+			continue
+		var disc := _square(n["pos"], float(n["r"]) + 4.0)
+		if not _open_lit.has(key):
+			dim.append(disc)
+			continue
+		keep_out.append([disc, 1e4])
+		if n.get("rest", false) and (n["label_rect"] as Rect2).size != Vector2.ZERO:
+			keep_out.append([(n["label_rect"] as Rect2).grow(4.0), 1e4])
+		elif _hidden.has(key):
+			# A name that gave way shows while its area is open, so the card leaves it clear.
+			keep_out.append([name_rect(n).grow(4.0), 2e3])
+	return [keep_out, dim]
+
+
+## The place in `room` for a card `w` by `h` that costs least by its distance from `home` and what it
+## covers of `avoid` (_card_avoids), tried every `step` px: [cost, box], or [] when none costs
+## less than `best_score`.
+func _card_spot(w: float, h: float, room: Rect2, home: Vector2, step: float, avoid: Array, best_score: float) -> Array:
+	var best: Array = []
+	# The places nearest the area first: once one costs less than the next is from home, the
+	# rest cannot do better.
+	var spots: Array = []
+	var y := room.position.y
+	while y + h <= room.end.y:
+		var x := room.position.x
+		while x + w <= room.end.x:
+			spots.append([(Vector2(x, y) + Vector2(w, h) / 2.0).distance_to(home) + w * h / 4000.0, x, y])
+			x += step
+		y += step
+	spots.sort_custom(func(p, q): return p[0] < q[0])
+	for spot in spots:
+		var score: float = spot[0]
+		if score >= best_score:
+			break
+		var card := Rect2(spot[1], spot[2], w, h)
+		for item in avoid[0]:
+			if (item[0] as Rect2).intersects(card):
+				score += item[1]
+				if score >= best_score:
+					break
+		if score >= best_score:
+			continue
+		for d in avoid[1]:
+			if (d as Rect2).intersects(card):
+				score += 6.0
+		if score < best_score:
+			best_score = score
+			best = [score, card]
+	return best
 
 
 var _open_head_px := 12
@@ -4440,14 +4482,10 @@ func _key_input(event: InputEventKey) -> void:
 	var mods := event.ctrl_pressed or event.alt_pressed or event.meta_pressed
 	var dir := Vector2.ZERO
 	if not mods and not event.shift_pressed:
-		if event.is_action_pressed("ui_left", true):
-			dir = Vector2.LEFT
-		elif event.is_action_pressed("ui_right", true):
-			dir = Vector2.RIGHT
-		elif event.is_action_pressed("ui_up", true):
-			dir = Vector2.UP
-		elif event.is_action_pressed("ui_down", true):
-			dir = Vector2.DOWN
+		for i in ARROWS.size():
+			if event.is_action_pressed(ARROW_KEYS[i], true):
+				dir = ARROWS[i]
+				break
 	if dir != Vector2.ZERO:
 		if not by_key or not (nodes.has(key_lit) or _area_lit()):
 			# Nothing lit by the keys: the first arrow lights the node the pointer or a popup
@@ -4534,7 +4572,7 @@ func _set_by_key(on: bool) -> void:
 	_speak()
 
 
-## The node the arrow `dir` (a unit vector on the screen) goes to from `from`, or ""
+## The node the arrow `dir` (one of ARROWS) goes to from `from`, or ""
 ## at the board's edge. A node lies in that direction when it is within 45 degrees of it, so
 ## each node round another lies in one direction only, as on a grid; of those, the nearest,
 ## a step aside counting as two along. Where none is within 45 degrees, the nearest anywhere on
@@ -4549,10 +4587,7 @@ func step_from(from: String, dir: Vector2) -> String:
 	if sig != _steps_sig:
 		_steps_sig = sig
 		_steps = _find_steps(targets)
-	for i in ARROWS.size():
-		if dir.is_equal_approx(ARROWS[i]):
-			return _steps[from][i]
-	return _nearest_step(from, dir, targets, _rim_neighbours(from))
+	return _steps[from][ARROWS.find(dir)]
 
 
 ## Where each arrow goes from each place on the board: the nearest in its direction.
@@ -4609,36 +4644,29 @@ func _steps_reach(steps: Dictionary, start: String) -> Dictionary:
 
 
 const ARROWS: Array[Vector2] = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
+const ARROW_KEYS := ["ui_left", "ui_right", "ui_up", "ui_down"]
 var _steps := {}  # place -> where each of ARROWS goes from it (_find_steps)
 var _steps_sig := 0  # the places it was worked out for
 
 
+## The nearest place from `from` in the direction `dir`, or "": on a crowded rim, where it runs at 45
+## degrees, a policy could be the nearest in no direction, so a policy's neighbours along the rim
+## (`beside`) come first; then all within 45 degrees of the arrow; then all on that side.
 func _nearest_step(from: String, dir: Vector2, targets: Dictionary, beside: Array) -> String:
 	var at: Vector2 = targets[from]
-	# On a crowded rim, where it runs at 45 degrees a policy could be
-	# the nearest in no direction; a policy's neighbours along the rim come first, when they lie
-	# within 45 degrees of the arrow.
+	var looks := [[targets, true], [targets, false]]  # [the places looked among, within 45 degrees]
 	if open_area == "" and nodes.has(from) and nodes[from]["kind"] == "policy":
+		looks.push_front([beside, true])
+	for look in looks:
 		var best := ""
 		var best_score := INF
-		for key in beside:
-			var v: Vector2 = (targets.get(key, at) as Vector2) - at
-			var along := v.dot(dir)
-			if along >= 1.0 and absf(v.cross(dir)) <= along and along + 2.0 * absf(v.cross(dir)) < best_score:
-				best = key
-				best_score = along + 2.0 * absf(v.cross(dir))
-		if best != "":
-			return best
-	for cone in [true, false]:
-		var best := ""
-		var best_score := INF
-		for key in targets:
-			if key == from:
+		for key in look[0]:
+			if key == from or not targets.has(key):
 				continue
 			var v: Vector2 = (targets[key] as Vector2) - at
 			var along := v.dot(dir)
 			var aside := absf(v.cross(dir))
-			if along < 1.0 or (cone and aside > along):
+			if along < 1.0 or (look[1] and aside > along):
 				continue
 			var score := along + 2.0 * aside
 			if score < best_score:
@@ -4649,15 +4677,7 @@ func _nearest_step(from: String, dir: Vector2, targets: Dictionary, beside: Arra
 	return ""
 
 
-## The policies either side of a policy along the rim.
-func _rim_neighbours(key: String) -> Array:
-	var rim := _rim_order()
-	var i := rim.find(key)
-	if i < 0 or rim.size() < 2:
-		return []
-	return [rim[(i + rim.size() - 1) % rim.size()], rim[(i + 1) % rim.size()]]
-
-
+## The policies in their order round the rim.
 func _rim_order() -> Array:
 	var rim: Array = keys_of_unordered("policy").filter(func(k): return nodes[k].has("ring_f"))
 	rim.sort_custom(func(a, b): return float(nodes[a]["ring_f"]) < float(nodes[b]["ring_f"]))
@@ -4748,10 +4768,10 @@ func set_hover(key: String) -> void:
 	if key == hover:
 		return
 	if hover != "":
-		_animate_lift(hover, 0.0)
+		_lift.erase(hover)
 	hover = key
 	if key != "":
-		_animate_lift(key, 1.0)
+		_lift[key] = 1.0
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if key != "" else Control.CURSOR_ARROW
 	_focus_changed()
 	hover_changed.emit(key)
@@ -4775,9 +4795,9 @@ func effects_done() -> void:
 
 
 ## New measured effects arrived. The links on screen stay steady. The same
-## links are updated in place; links read from the formulas give way once, fading, to
-## measured ones; measured links already shown are kept until the pointer moves on (the
-## table's other levers shift each row's scale, which would reshuffle them while looked at).
+## links are updated in place; others already shown are kept until the pointer moves on (the
+## table's other levers shift each row's scale, which would reshuffle them while looked at);
+## where none is shown they fade in.
 ## Nothing is redrawn when no link is shown.
 func effects_changed() -> void:
 	_scales.clear()
@@ -4795,7 +4815,7 @@ func effects_changed() -> void:
 		return
 	# A line from the standing table is measured from the start and does not wait for
 	# the effects; only lines measured from the effects hold the set steady.
-	if _links.any(func(l): return l["measured"] and not l.get("table", false)):
+	if _links.any(func(l): return not l.get("table", false)):
 		return
 	_set_links(fresh)
 	link_sets += 1
@@ -4810,21 +4830,13 @@ static func _same_links(a: Array, b: Array) -> bool:
 	if a.size() != b.size():
 		return false
 	for i in a.size():
-		if a[i]["from"] != b[i]["from"] or a[i]["to"] != b[i]["to"] or a[i]["sign"] != b[i]["sign"] or a[i]["measured"] != b[i]["measured"]:
+		if a[i]["from"] != b[i]["from"] or a[i]["to"] != b[i]["to"] or a[i]["sign"] != b[i]["sign"]:
 			return false
 	return true
 
 
 func focus_key() -> String:
 	return hover if hover != "" else selected
-
-
-## The node pointed at stands a little larger (at once, one redraw).
-func _animate_lift(key: String, to: float) -> void:
-	if to > 0.0:
-		_lift[key] = to
-	else:
-		_lift.erase(key)
 
 
 ## The links shown, and the keys they touch.
@@ -4840,10 +4852,8 @@ func _set_links(links: Array) -> void:
 
 ## A link's colour by what it does to what it reaches: "better" when good for it
 ## (by its `better`; for a group, approval up), "worse" when bad, "steady" when neither can be
-## said, "plain" for a link read from the formulas, not measured.
+## said.
 func link_tone(link: Dictionary) -> String:
-	if not link["measured"]:
-		return "plain"
 	var better := str(nodes.get(link["to"], {}).get("better", ""))
 	if better == "" or float(link["sign"]) == 0.0:
 		return "steady"
@@ -4865,8 +4875,7 @@ func _focus_changed() -> void:
 	_tween_links.tween_property(self, "_draw_in", 1.0, 0.15)
 	# The board dims at once, in one redraw of its nodes (a fade would redraw
 	# them every frame it lasts, and they are the costliest layer); the links still draw in.
-	var dims: bool = key != "" and str(nodes.get(key, {}).get("kind", "")) in ["policy", "indicator", "group"]
-	_dim = 1.0 if dims else 0.0
+	_dim = str(nodes.get(key, {}).get("kind", "")) in ["policy", "indicator", "group"]
 	_wake()
 	# The links and the nodes. The rim's arcs and names do not change with the focus,
 	# and drawing them took about 13 ms.
@@ -4907,91 +4916,95 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------------------- links
 
-## The links of a node: a policy's measured effects a year on (or, until they exist, the
-## nodes its levers reach through the model's formulas, drawn neutral); an indicator's or a
-## group's strongest causes among the policies, the same table read the other way.
+## The links of a node: a policy's measured effects a year on; an indicator's or a
+## group's strongest causes among the policies, the same table read the other way. None before the
+## effects are measured.
 func links_for(key: String) -> Array:
-	if key == "" or not nodes.has(key):
-		return []
-	var node: Dictionary = nodes[key]
+	var node: Dictionary = nodes.get(key, {})
+	if node.is_empty() or node.get("ghost", false):
+		return []  # a policy not in force yet: its popup's "In a year" says what it would do
+	if node["kind"] == "policy":
+		return _links_from(key)
+	return _links_to(key) if node["kind"] in ["indicator", "group"] else []
+
+
+## What a policy moves.
+func _links_from(key: String) -> Array:
 	var out: Array = []
-	var targets := _targets()
 	var by_row := {}  # a row's node, looked up once
-	for t in targets:
+	for t in _targets():
 		var r := str(nodes[t]["row"]).trim_prefix("-")
 		if not by_row.has(r):
 			by_row[r] = t
-	if node.get("ghost", false):
-		return out  # not in force yet; its popup's "In a year" says what it would do
-	if node["kind"] == "policy":
-		var best := {}  # target key -> [signed strength, measured]
-		# A policy of several levers is measured by its first, the one its gauge shows (the
-		# basic rate for Income tax), so a link's direction always means "raising this".
-		# Each effect is weighed against the target's own scale, what a typical
-		# policy does to it, so a rate and an amount of money compare fairly.
-		for lever in (node["levers"] as PackedStringArray).slice(0, 1):
-			if effects.has(lever):
-				for row in effects[lever]:
-					var target: String = by_row.get(row, "")
-					if target == "":
-						continue
-					if not moves_row(key, row):
-						continue  # a move the scenario does not stand behind
-					var raw := float(effects[lever][row])
-					var s := raw / maxf(_row_scale(row), 1e-12)
-					if absf(raw) >= LINK_FLOOR and (not best.has(target) or absf(s) > absf(best[target][0])):
-						best[target] = [s, true]
-		# Nothing is drawn before a move is measured. The lines read from the formulas
-		# joined anything that shares a term ("Tuition fee cap" to "Months to exit day") and
-		# meant nothing (docs/DESIGN.md, rule 9).
-		# Ranked by that weight, capped at ten times the typical (a row few policies touch can
-		# swing wildly), times the importance of the node (its size, squared).
-		var score := func(k: String) -> float: return minf(absf(best[k][0]), 10.0) * pow(float(nodes[k]["tier"]), 2.0)
-		var ranked := best.keys()
-		ranked.sort_custom(func(a, b): return score.call(a) > score.call(b))
-		var chosen: Array = ranked.filter(func(t): return nodes[t]["kind"] == "indicator").slice(0, MAX_LINKS)
-		# The budget balance is always shown for a policy that moves it.
-		var balance: String = by_row.get(str(budget_row), "")
-		if balance != "" and best.has(balance) and not chosen.has(balance):
-			chosen.append(balance)
-		var top_score := 1e-12
-		for t in chosen:
-			top_score = maxf(top_score, score.call(t))
-		for t in chosen:
-			out.append({"from": key, "to": t, "sign": signf(best[t][0]), "strength": clampf(score.call(t) / top_score, 0.15, 1.0) if best[t][1] else 0.35,
-				"measured": best[t][1]})
-		# A line to a group only while the law stands away from where the game began,
-		# or has a change waiting: what it does to the group now, or what the change would do.
-		var stands: Array = []
-		for g in keys_of("group"):
-			var w := standing_weight(key, g)
-			if not w.is_empty():
-				stands.append([g, w])
-		stands.sort_custom(func(x, y): return absf(x[1][0]) > absf(y[1][0]))
-		# From the table, the five groups the policy's card lists ("Most affected now"), no more.
-		var by_table: bool = not stands.is_empty() and stands[0][1][2]
-		stands = stands.slice(0, MAX_TABLE_GROUP_LINKS if by_table else MAX_GROUP_LINKS)
-		var top := 1e-12
-		for item in stands:
-			top = maxf(top, absf(item[1][0]))
-		for item in stands:
-			var w: Array = item[1]
-			if _open_set.has(key):
-				break  # the groups lie under the open area's card
-			out.append({"from": key, "to": item[0], "sign": signf(w[0]), "strength": group_strength(w, top), "measured": w[1], "table": w[2]})
-	elif node["kind"] in ["indicator", "group"]:
-		var causes := movers(key)
-		var top := 1e-12
-		for c in causes:
-			top = maxf(top, absf(c[1]))
-		for c in causes.slice(0, MAX_LINKS):
-			var strength: float = (group_strength([c[1], c[2], c.size() > 3 and c[3]], top) if node["kind"] == "group" else absf(c[1]) / top) if c[2] else 0.35
-			out.append({"from": c[0], "to": key, "sign": signf(c[1]), "strength": strength, "measured": c[2], "table": c.size() > 3 and c[3]})
+	var best := {}  # target key -> signed strength
+	# A policy of several levers is measured by its first, the one its gauge shows (the
+	# basic rate for Income tax), so a link's direction always means "raising this".
+	# Each effect is weighed against the target's own scale, what a typical
+	# policy does to it, so a rate and an amount of money compare fairly.
+	var lever: String = nodes[key]["levers"][0]
+	for row in effects.get(lever, {}):
+		var target: String = by_row.get(row, "")
+		if target == "" or not moves_row(key, row):
+			continue  # not on the board, or a move the scenario does not stand behind
+		var raw := float(effects[lever][row])
+		if absf(raw) >= LINK_FLOOR:
+			best[target] = raw / maxf(_row_scale(row), 1e-12)
+	# Nothing is drawn before a move is measured. The lines read from the formulas
+	# joined anything that shares a term ("Tuition fee cap" to "Months to exit day") and
+	# meant nothing (docs/DESIGN.md, rule 9).
+	# Ranked by that weight, capped at ten times the typical (a row few policies touch can
+	# swing wildly), times the importance of the node (its size, squared).
+	var score := func(k: String) -> float: return minf(absf(best[k]), 10.0) * pow(float(nodes[k]["tier"]), 2.0)
+	var ranked := best.keys()
+	ranked.sort_custom(func(a, b): return score.call(a) > score.call(b))
+	var chosen: Array = ranked.filter(func(t): return nodes[t]["kind"] == "indicator").slice(0, MAX_LINKS)
+	# The budget balance is always shown for a policy that moves it.
+	var balance: String = by_row.get(str(budget_row), "")
+	if balance != "" and best.has(balance) and not chosen.has(balance):
+		chosen.append(balance)
+	var top_score := 1e-12
+	for t in chosen:
+		top_score = maxf(top_score, score.call(t))
+	for t in chosen:
+		out.append({"from": key, "to": t, "sign": signf(best[t]), "strength": clampf(score.call(t) / top_score, 0.15, 1.0), "measured": true})
+	if _open_set.has(key):
+		return out  # the groups lie under the open area's card
+	# A line to a group only while the law stands away from where the game began,
+	# or has a change waiting: what it does to the group now, or what the change would do.
+	var stands: Array = []
+	for g in keys_of("group"):
+		var w := standing_weight(key, g)
+		if not w.is_empty():
+			stands.append([g, w])
+	stands.sort_custom(func(x, y): return absf(x[1][0]) > absf(y[1][0]))
+	# From the table, the five groups the policy's card lists ("Most affected now"), no more.
+	var by_table: bool = not stands.is_empty() and stands[0][1][2]
+	stands = stands.slice(0, MAX_TABLE_GROUP_LINKS if by_table else MAX_GROUP_LINKS)
+	var top := 1e-12
+	for item in stands:
+		top = maxf(top, absf(item[1][0]))
+	for item in stands:
+		var w: Array = item[1]
+		out.append({"from": key, "to": item[0], "sign": signf(w[0]), "strength": group_strength(w, top), "measured": w[1], "table": w[2]})
+	return out
+
+
+## What moves a statistic or a group.
+func _links_to(key: String) -> Array:
+	var causes := movers(key)
+	var top := 1e-12
+	for c in causes:
+		top = maxf(top, absf(c[1]))
+	var grouped: bool = nodes[key]["kind"] == "group"
+	var out: Array = []
+	for c in causes.slice(0, MAX_LINKS):
+		var strength: float = group_strength(c.slice(1), top) if grouped else absf(c[1]) / top
+		out.append({"from": c[0], "to": key, "sign": signf(c[1]), "strength": strength, "measured": c[2], "table": grouped and c[3]})
 	return out
 
 
 ## The policies that move an indicator or group most: [policy key, signed strength,
-## measured], strongest first; from the structure when nothing is measured yet.
+## true], strongest first; none before the effects are measured.
 ## For a group, only the laws that stand away from where the game began or have a
 ## change waiting: [policy key, signed weight, measured, in points]. The weight is the group's
 ## approval in points from `set_standing`'s table where one is given ("in points" true); else
@@ -5064,15 +5077,10 @@ func standing_weight(p: String, g: String) -> Array:
 	var row := row_key.trim_prefix("-")
 	var flip := -1.0 if row_key.begins_with("-") else 1.0
 	var sum := 0.0
-	var found := false
 	for lever in ways:
 		if effects.has(lever) and effects[lever].has(row) and absf(float(effects[lever][row])) >= LINK_FLOOR:
 			sum += float(effects[lever][row]) * float(ways[lever]) * flip
-			found = true
-	if found:
-		return [sum, true, false] if sum != 0.0 else []
-	# Not measured yet, no line (the formulas' lines meant nothing).
-	return []
+	return [sum, true, false] if sum != 0.0 else []  # nought too while nothing is measured
 
 
 ## A line's thickness to a group: by the table's points against STANDING_FULL, or,
@@ -5090,18 +5098,9 @@ func movers_for(row_key: String, name: String) -> Array:
 	var flip := -1.0 if row_key.begins_with("-") else 1.0
 	var out: Array = []
 	for p in keys_of("policy"):
-		var best := 0.0
-		var found := false
-		if not moves_row(p, row):
-			continue
-		for lever in (nodes[p]["levers"] as PackedStringArray).slice(0, 1):
-			if effects.has(lever) and effects[lever].has(row):
-				var s := float(effects[lever][row]) * flip
-				if absf(s) >= LINK_FLOOR and absf(s) > absf(best):
-					best = s
-					found = true
-		if found:
-			out.append([p, best, true])
+		var moved: Dictionary = effects.get(nodes[p]["levers"][0], {})
+		if moves_row(p, row) and moved.has(row) and absf(float(moved[row])) >= LINK_FLOOR:
+			out.append([p, float(moved[row]) * flip, true])
 	# No policy is named from the formulas alone (Exit day was "driven by" Prescriptions).
 	out.sort_custom(func(a, b): return absf(a[1]) > absf(b[1]))
 	return out
@@ -5328,126 +5327,16 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 		var n: Dictionary = nodes[key]
 		if n["kind"] == "policy":
 			var drawn := _policy_look(n)
-			var lever: String = n["levers"][0]
-			var entry: Dictionary = _entries.get(lever, {})
-			var now: Variant = lever_of.call(lever)
-			var start: Variant = start_of.call(lever)
-			n["fraction"] = _gauge(entry, now, start)
-			n["pending"] = -1.0
-			n["waiting"] = 0
-			for l in n["levers"]:
-				if pending.has(l):
-					n["waiting"] += 1
-			if pending.has(lever):
-				n["pending"] = _gauge(entry, pending[lever], start)
-			# Which of its levers stand away from where the game began (the 2024
-			# settings), and which way; and which way a change waiting would move each. Only these
-			# draw a line to a group.
-			n["start_fraction"] = _gauge(entry, start, start) if start != null else -1.0
-			var away := {}
-			var ahead := {}
-			for l in n["levers"]:
-				var l_now: Variant = lever_of.call(l)
-				var l_start: Variant = start_of.call(l)
-				if l_now != null and l_start != null and lever_way(l_start, l_now) != 0.0:
-					away[l] = lever_way(l_start, l_now)
-				if pending.has(l) and lever_way(l_now, pending[l]) != 0.0:
-					ahead[l] = lever_way(l_now, pending[l])
-			n["away"] = away
-			n["ahead"] = ahead
-			if relayout or pulse or not n.has("money"):
-				var money := _money(n, start_of)
-				if money != float(n.get("money", -1.0)):
-					n["money"] = money
-					reworth = _two_rows
-			n["value"] = fmt.value(entry, now, false, false) if fmt != null and now != null else ""
-			if n.get("ghost", false):
-				n["fraction"] = -1.0
-				n["value"] = "to be introduced: %s" % fmt.value(entry, pending[lever], false, false) if fmt != null else ""
-			elif pending.has(lever) and is_off(n, pending[lever]):
-				n["value"] += " · to be repealed"
-			# Its further settings that stand away from the start or have a bill waiting: the one, or how many.
-			var moved := Array(n["levers"]).slice(1).filter(func(l): return away.has(l) or ahead.has(l))
-			if moved.size() == 1 and fmt != null:
-				var further: Dictionary = _entries.get(moved[0], {})
-				n["value"] += " · %s: %s" % [further.get("label", moved[0]), fmt.value(further, pending.get(moved[0], lever_of.call(moved[0])), false, false)]
-			elif moved.size() > 1:
-				n["value"] += " · %d more settings moved" % moved.size()
+			reworth = _read_policy(n, lever_of, start_of, pending, relayout or pulse) or reworth
 			policies_moved = policies_moved or _policy_look(n) != drawn
 		elif n["kind"] in ["indicator", "group"]:
-			var entry: Dictionary = _entries.get(n["name"], {})
-			var now: Variant = value_of.call(n["row"])
-			var was: Variant = before_of.call(n["row"])
-			n["value"] = fmt.value(entry, now, true, false) if fmt != null else ""
-			n["trend"] = 0
-			# Before the first month there is nothing to show yet, and it says so.
-			n["change"] = "awaiting the first month's figures" if now == null else ""
-			if now != null and was != null and typeof(now) != TYPE_BOOL:
-				var d := float(now) - float(was)
-				var scale := maxf(absf(float(was)), 1e-9)
-				var notable := absf(d) * 100.0 >= 0.1 if fmt != null and fmt.is_rate(entry) else absf(d) / scale >= 0.005
-				n["trend"] = 0 if d == 0.0 else (1 if d > 0.0 else -1)
-				n["change"] = fmt.change(entry, d, now) if fmt != null else ""  # beside its figure, in its places
-				if pulse and notable:
-					_pulses[key] = 0.0
-			# A figure that means nothing now (no exit day ahead, no whips' count yet) is a dash.
-			if not is_known(n, value_of):
-				n["value"] = "–"
-				n["change"] = ""
-				n["trend"] = 0
+			_read_figure(n, value_of, before_of, pulse)
 			if n["kind"] == "indicator":
-				n["state"] = indicator_state(str(n["better"]))
-				# The figure of the game's first month, which the layout keeps room
-				# for (_figure_room), once it is known.
-				if not n.has("start_figure") and now != null and fmt != null:
-					var row := str(n["row"])
-					var first: Variant = start_of.call(row.trim_prefix("-"))
-					if first is float and row.begins_with("-"):
-						first = -first  # a row the scenario shows turned round
-					n["start_figure"] = fmt.value(entry, first if first != null else now, true, false)
-					refigured = true
-			if n["kind"] == "group":
-				# The arc shows approval; a group whose approval is nought for a
-				# reason the scenario gives (no governing candidate stands) shows a dash.
-				n["fraction"] = clampf(float(now), 0.0, 1.0) if now != null else -1.0
-				if now != null and absf(float(now)) < 0.0005 and str(n.get("note", "")) != "":
-					n["value"] = "–"
-					n["change"] = ""
-					n["trend"] = 0
-					n["fraction"] = -1.0
-				var f: float = n["fraction"]
-				n["state"] = "none" if f < 0.0 else ("good" if f >= approval_good else ("bad" if f < approval_bad else "mixed"))
-				# The arcs take their lengths from the shares once they are first
-				# known, and keep them, so the ring never shifts from month to month.
-				# The shares of the game's first month, so a loaded game has the same
-				# arcs as the game that was saved.
-				var share_row := str(n.get("share", ""))
-				var share: Variant = null
-				if share_row != "" and value_of.call(share_row) != null:
-					share = start_of.call(share_row)
-					if share == null or (share is float and is_nan(share)):
-						share = value_of.call(share_row)
-				if share != null and float(n["share_value"]) < 0.0:
-					n["share_value"] = float(share)
-					regroup = true
-	if motion:
-		for key in before:
-			if not nodes.has(key):
-				continue
-			var n: Dictionary = nodes[key]
-			var b: Array = before[key]
-			var m: Dictionary = {}
-			if str(b[0]) != str(n["value"]):
-				m["value"] = b[0]
-			if n["kind"] == "group" and float(b[1]) >= 0.0 and float(n["fraction"]) >= 0.0 and float(b[1]) != float(n["fraction"]):
-				m["fraction"] = b[1]
-			if int(b[2]) != int(n["trend"]):
-				m["trend"] = b[2]
-			if m.is_empty():
-				_moves.erase(key)
+				refigured = _read_indicator(n, value_of, start_of) or refigured
 			else:
-				_moves[key] = m
-		_start_motion()
+				regroup = _read_group(n, value_of, start_of) or regroup
+	if motion:
+		_move_from(before)
 	if not _pulses.is_empty():
 		_wake()
 	# A figure under a name wider than the room kept for it has the names placed
@@ -5458,31 +5347,10 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 		var n: Dictionary = nodes[key]
 		if n.get("figured", false) and n.get("rest", false) and _figure_room(n) != float(n.get("figure_room", 0.0)):
 			outgrown = true
-	# The policies in force when the game began, which the layout starts from. They
-	# are taken again when the board changes and each month (the first month's settings are
-	# known only once it has run).
-	var rebase := false
-	var unlaid := false
-	if relayout or regroup or pulse or _start_set.is_empty():
-		var base := {}
-		for a in areas:
-			for key in a.get("all", []):
-				var n := policy_node(key)
-				var lever: String = n["levers"][0]
-				var at: Variant = start_of.call(lever)
-				if not is_off(n, at if at != null else lever_of.call(lever)):
-					base[key] = true
-		if base != _start_set:
-			# A board laid out before the start was known needs laying out again only where
-			# the policies it was laid out with are not those of the start.
-			unlaid = _start_set.is_empty()
-			rebase = true
-			if unlaid:
-				rebase = false
-				for a in areas:
-					for key in a.get("all", []):
-						rebase = rebase or base.has(key) != _laid.has(key)
-			_start_set = base
+	# The policies in force when the game began are taken again when the board changes and each month
+	# (the first month's settings are known only once it has run).
+	var unlaid := _start_set.is_empty()
+	var rebase := (relayout or regroup or pulse or unlaid) and _take_start(lever_of, start_of)
 	if regroup or refigured or reworth or (rebase and unlaid) or _laid_sig == "":
 		layout()
 	elif relayout or rebase:
@@ -5500,6 +5368,167 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 			_redraw([_policy_layer, _name_layer])
 		if not in_motion():
 			_redraw_figures()  # else the motion draws them, from as they stand
+
+
+## A policy's gauge, words and money. True when its money, which orders the names, is new;
+## `again` has the money reckoned again.
+func _read_policy(n: Dictionary, lever_of: Callable, start_of: Callable, pending: Dictionary, again: bool) -> bool:
+	var lever: String = n["levers"][0]
+	var entry: Dictionary = _entries.get(lever, {})
+	var now: Variant = lever_of.call(lever)
+	var start: Variant = start_of.call(lever)
+	n["fraction"] = _gauge(entry, now, start)
+	n["pending"] = -1.0
+	n["waiting"] = 0
+	for l in n["levers"]:
+		if pending.has(l):
+			n["waiting"] += 1
+	if pending.has(lever):
+		n["pending"] = _gauge(entry, pending[lever], start)
+	# Which of its levers stand away from where the game began (the 2024
+	# settings), and which way; and which way a change waiting would move each. Only these
+	# draw a line to a group.
+	n["start_fraction"] = _gauge(entry, start, start) if start != null else -1.0
+	var away := {}
+	var ahead := {}
+	for l in n["levers"]:
+		var l_now: Variant = lever_of.call(l)
+		var l_start: Variant = start_of.call(l)
+		if l_now != null and l_start != null and lever_way(l_start, l_now) != 0.0:
+			away[l] = lever_way(l_start, l_now)
+		if pending.has(l) and lever_way(l_now, pending[l]) != 0.0:
+			ahead[l] = lever_way(l_now, pending[l])
+	n["away"] = away
+	n["ahead"] = ahead
+	var reworth := false
+	if again or not n.has("money"):
+		var money := _money(n, start_of)
+		if money != float(n.get("money", -1.0)):
+			n["money"] = money
+			reworth = _two_rows
+	n["value"] = fmt.value(entry, now, false, false) if fmt != null and now != null else ""
+	if n.get("ghost", false):
+		n["fraction"] = -1.0
+		n["value"] = "to be introduced: %s" % fmt.value(entry, pending[lever], false, false) if fmt != null else ""
+	elif pending.has(lever) and is_off(n, pending[lever]):
+		n["value"] += " · to be repealed"
+	# Its further settings that stand away from the start or have a bill waiting: the one, or how many.
+	var moved := Array(n["levers"]).slice(1).filter(func(l): return away.has(l) or ahead.has(l))
+	if moved.size() == 1 and fmt != null:
+		var further: Dictionary = _entries.get(moved[0], {})
+		n["value"] += " · %s: %s" % [further.get("label", moved[0]), fmt.value(further, pending.get(moved[0], lever_of.call(moved[0])), false, false)]
+	elif moved.size() > 1:
+		n["value"] += " · %d more settings moved" % moved.size()
+	return reworth
+
+
+## A statistic's or a group's figure and how it moved since the month before.
+func _read_figure(n: Dictionary, value_of: Callable, before_of: Callable, pulse: bool) -> void:
+	var entry: Dictionary = _entries.get(n["name"], {})
+	var now: Variant = value_of.call(n["row"])
+	var was: Variant = before_of.call(n["row"])
+	n["value"] = fmt.value(entry, now, true, false) if fmt != null else ""
+	n["trend"] = 0
+	# Before the first month there is nothing to show yet, and it says so.
+	n["change"] = "awaiting the first month's figures" if now == null else ""
+	if now != null and was != null and typeof(now) != TYPE_BOOL:
+		var d := float(now) - float(was)
+		var scale := maxf(absf(float(was)), 1e-9)
+		var notable := absf(d) * 100.0 >= 0.1 if fmt != null and fmt.is_rate(entry) else absf(d) / scale >= 0.005
+		n["trend"] = 0 if d == 0.0 else (1 if d > 0.0 else -1)
+		n["change"] = fmt.change(entry, d, now) if fmt != null else ""  # beside its figure, in its places
+		if pulse and notable:
+			_pulses[n["key"]] = 0.0
+	# A figure that means nothing now (no exit day ahead, no whips' count yet) is a dash.
+	if not is_known(n, value_of):
+		n["value"] = "–"
+		n["change"] = ""
+		n["trend"] = 0
+
+
+## A statistic's state. True when the figure the layout keeps room for is new.
+func _read_indicator(n: Dictionary, value_of: Callable, start_of: Callable) -> bool:
+	var now: Variant = value_of.call(n["row"])
+	n["state"] = indicator_state(str(n["better"]))
+	# The figure of the game's first month, which the layout keeps room
+	# for (_figure_room), once it is known.
+	if not n.has("start_figure") and now != null and fmt != null:
+		var row := str(n["row"])
+		var first: Variant = start_of.call(row.trim_prefix("-"))
+		if first is float and row.begins_with("-"):
+			first = -first  # a row the scenario shows turned round
+		n["start_figure"] = fmt.value(_entries.get(n["name"], {}), first if first != null else now, true, false)
+		return true
+	return false
+
+
+## A group's approval and its share of adults. True when its share is new.
+func _read_group(n: Dictionary, value_of: Callable, start_of: Callable) -> bool:
+	var now: Variant = value_of.call(n["row"])
+	# The arc shows approval; a group whose approval is nought for a
+	# reason the scenario gives (no governing candidate stands) shows a dash.
+	n["fraction"] = clampf(float(now), 0.0, 1.0) if now != null else -1.0
+	if now != null and absf(float(now)) < 0.0005 and str(n.get("note", "")) != "":
+		n["value"] = "–"
+		n["change"] = ""
+		n["trend"] = 0
+		n["fraction"] = -1.0
+	var f: float = n["fraction"]
+	n["state"] = "none" if f < 0.0 else ("good" if f >= approval_good else ("bad" if f < approval_bad else "mixed"))
+	# The arcs take their lengths from the shares once they are first
+	# known, and keep them, so the ring never shifts from month to month.
+	# The shares of the game's first month, so a loaded game has the same
+	# arcs as the game that was saved.
+	var share_row := str(n.get("share", ""))
+	var share: Variant = null
+	if share_row != "" and value_of.call(share_row) != null:
+		share = start_of.call(share_row)
+		if share == null or (share is float and is_nan(share)):
+			share = value_of.call(share_row)
+	if share != null and float(n["share_value"]) < 0.0:
+		n["share_value"] = float(share)
+		return true
+	return false
+
+
+## Sets in motion what each statistic and group shows, from what it showed `before` the month.
+func _move_from(before: Dictionary) -> void:
+	for key in before:
+		if not nodes.has(key):
+			continue
+		var n: Dictionary = nodes[key]
+		var b: Array = before[key]
+		var m: Dictionary = {}
+		if str(b[0]) != str(n["value"]):
+			m["value"] = b[0]
+		if n["kind"] == "group" and float(b[1]) >= 0.0 and float(n["fraction"]) >= 0.0 and float(b[1]) != float(n["fraction"]):
+			m["fraction"] = b[1]
+		if int(b[2]) != int(n["trend"]):
+			m["trend"] = b[2]
+		if m.is_empty():
+			_moves.erase(key)
+		else:
+			_moves[key] = m
+	_start_motion()
+
+
+## Takes the policies in force when the game began, which the layout starts from. True when the
+## board stands on others. A board laid out before the start was known does so only where the
+## policies it was laid out with are not those of the start.
+func _take_start(lever_of: Callable, start_of: Callable) -> bool:
+	var base := {}
+	for a in areas:
+		for key in a.get("all", []):
+			var n := policy_node(key)
+			var lever: String = n["levers"][0]
+			var at: Variant = start_of.call(lever)
+			if not is_off(n, at if at != null else lever_of.call(lever)):
+				base[key] = true
+	if base == _start_set:
+		return false
+	var unlaid := _start_set.is_empty()
+	_start_set = base
+	return not unlaid or areas.any(func(a): return a.get("all", []).any(func(key): return base.has(key) != _laid.has(key)))
 
 
 ## All that a refresh sets of what is drawn of a policy (_draw_policy).
@@ -5554,11 +5583,21 @@ func _relayout_smoothly() -> void:
 	_glide(before)
 
 
-## Where every node stands now, its size and its name, for _glide
-## (and where each area begins, under "areas").
+## What of a node's name the layout sets.
 const NAME_FIELDS := ["ring_f", "label_rect", "lines", "rest", "leader", "name_place", "name_at", "name_pos", "name_half", "align", "figure_room"]
 
 
+## Those of a node's `fields` that it has.
+static func _picked(n: Dictionary, fields: Array) -> Dictionary:
+	var out := {}
+	for field in fields:
+		if n.has(field):
+			out[field] = n[field]
+	return out
+
+
+## Where every node stands now, its size and its name, for _glide
+## (and where each area begins, under "areas").
 func _places_now() -> Dictionary:
 	var before := {}
 	for key in nodes:
@@ -5591,6 +5630,18 @@ func _glide(before: Dictionary) -> void:
 		queue_layers(), 0.0, 1.0, 0.3)
 
 
+## How the names now stand, to go back to: every place, the faults and the names with no clear place.
+func _standing_now() -> Array:
+	return [_places_now(), _label_faults, _hard]
+
+
+func _back_to(stood: Array) -> void:
+	_restore(stood[0])
+	_label_faults = stood[1]
+	_hard = stood[2]
+
+
+## Puts every node, its name and the areas back where `_places_now` found them.
 func _restore(before: Dictionary) -> void:
 	for key in before:
 		if nodes.has(key):
@@ -5616,19 +5667,11 @@ func _restore(before: Dictionary) -> void:
 ## The areas' arcs and names along the rim, and the spokes between them, from where
 ## each area begins and ends.
 func _set_rim() -> void:
-	_arcs.clear()
-	_arc_ends.clear()
-	_rim.clear()
-	_rim_boxes.clear()
+	_clear_rim()
 	for a in areas:
-		var from := float(a["from"])
-		var polar_share := fposmod(float(a["to"]) - from, TAU)
-		_rim_name(a, _rim_ring, from + polar_share * 0.5, polar_share)
+		_name_area(a)
 
 
-## Where a setting sits in its range, 0 to 1, for the gauge. Spending lines have ranges far
-## wider than play (up to ten times the start); a gauge over those would never move, so for
-## a range more than four times the start the gauge reads 0 to twice the start.
 ## Where `value` of a policy's first lever falls on its gauge (0 to 1, -1 for none).
 func gauge_at(key: String, value: Variant, start_value: Variant) -> float:
 	var n: Dictionary = nodes.get(key, {})
@@ -5637,6 +5680,9 @@ func gauge_at(key: String, value: Variant, start_value: Variant) -> float:
 	return _gauge(_entries.get(str(n["levers"][0]), {}), value, start_value)
 
 
+## Where a setting sits in its range, 0 to 1, for the gauge. Spending lines have ranges far
+## wider than play (up to ten times the start); a gauge over those would never move, so for
+## a range more than four times the start the gauge reads 0 to twice the start.
 func _gauge(entry: Dictionary, v: Variant, start_value: Variant) -> float:
 	if v == null or not entry.get("has_range", false):
 		return -1.0
@@ -5719,12 +5765,17 @@ func in_motion() -> bool:
 	return _move_k < 1.0 and not _moves.is_empty()
 
 
-## A node's figure as drawn: counted from last month's while the motion runs.
+## A figure as drawn: counted from last month's while the motion runs.
+func _counted(key: String, field: String, now: String) -> String:
+	var m: Dictionary = _moves.get(key, {})
+	if _move_k >= 1.0 or not m.has(field):
+		return now
+	return count_between(str(m[field]), now, _move_k)
+
+
+## A node's figure as drawn.
 func shown_value(n: Dictionary) -> String:
-	var m: Dictionary = _moves.get(n["key"], {})
-	if _move_k >= 1.0 or not m.has("value"):
-		return str(n.get("value", ""))
-	return count_between(str(m["value"]), str(n.get("value", "")), _move_k)
+	return _counted(str(n["key"]), "value", str(n.get("value", "")))
 
 
 ## A group's gauge as drawn.
@@ -5737,20 +5788,12 @@ func shown_fraction(n: Dictionary) -> float:
 
 ## The centre's approval figure as drawn.
 func shown_figure() -> String:
-	var m: Dictionary = _moves.get("centre", {})
-	var now := str(centre.get("figure", "–"))
-	if _move_k >= 1.0 or not m.has("figure"):
-		return now
-	return count_between(str(m["figure"]), now, _move_k)
+	return _counted("centre", "figure", str(centre.get("figure", "–")))
 
 
-## The centre's seats line as drawn: its count counted from last month's.
+## The centre's seats line as drawn.
 func shown_seats() -> String:
-	var m: Dictionary = _moves.get("centre", {})
-	var now := str(centre.get("seats", ""))
-	if _move_k >= 1.0 or not m.has("seats"):
-		return now
-	return count_between(str(m["seats"]), now, _move_k)
+	return _counted("centre", "seats", str(centre.get("seats", "")))
 
 
 ## The part of the term gone, as the centre's rim draws it.
@@ -5815,11 +5858,11 @@ func _alpha(key: String) -> float:
 	if open_area != "" and not _open_set.has(key) and not _open_lit.has(key):
 		return 0.18
 	var focus := focus_key()
-	if focus == "" or focus == "centre" or _dim <= 0.0:
+	if focus == "" or focus == "centre" or not _dim:
 		return 1.0
 	if key == focus or _linked.has(key):
 		return 1.0
-	return lerpf(1.0, 0.18, _dim)  # faded further
+	return 0.18  # faded further
 
 
 ## The colour of a state: an indicator's, a group's approval, a link's tone.
@@ -5855,6 +5898,7 @@ static func _in_any(boxes: Array[Rect2], p: Vector2) -> bool:
 const RUN_LEAST := 16.0
 
 
+## How long a line of points is, in pixels.
 static func _run_length(run: PackedVector2Array) -> float:
 	var out := 0.0
 	for i in range(1, run.size()):
@@ -5919,9 +5963,7 @@ func _draw_base() -> void:
 			colour = Color(colour, 0.35)
 		if band.size() > 2 and name == open_area:
 			_base.draw_colored_polygon(band, Palette.CHOSEN)
-			var edge := band.duplicate()
-			edge.append(band[0])
-			_base.draw_polyline(edge, Palette.INK, 1.0, true)
+			_base.draw_polyline(_closed(band), Palette.INK, 1.0, true)
 		elif band.size() > 2 and name == area_hover:
 			_base.draw_colored_polygon(band, Palette.HOVER)
 		var last := mini(int(a.get("rim_to", 0)), _rim.size()) - 1
@@ -5930,14 +5972,10 @@ func _draw_base() -> void:
 		if last >= int(a.get("rim_from", 0)):
 			var counted: Array = a.get("count_glyphs", [])
 			for g in counted:
-				_base.draw_set_transform(g[1], g[2], Vector2.ONE)
-				_base.draw_string(font, Vector2(-g[3] / 2.0, g[4] * 0.36), g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g[4], Color(Palette.MUTED, colour.a))
-			_base.draw_set_transform(Vector2.ZERO)
+				_draw_glyph(font, g, Color(Palette.MUTED, colour.a))
 			chevrons.append([counted[-1] if not counted.is_empty() else _rim[last], Color(colour, colour.a * 0.7)])
 	for i in _rim.size():
-		var g: Array = _rim[i]
-		_base.draw_set_transform(g[1], g[2], Vector2.ONE)
-		_base.draw_string(font, Vector2(-g[3] / 2.0, g[4] * 0.36), g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g[4], colours[i])
+		_draw_glyph(font, _rim[i], colours[i])
 	for c in chevrons:
 		var g: Array = c[0]
 		var s := float(g[4]) * 0.34
@@ -5945,9 +5983,21 @@ func _draw_base() -> void:
 		_base.draw_set_transform(g[1], g[2], Vector2.ONE)
 		_base.draw_polyline(PackedVector2Array([Vector2(x - s * 0.3, -s * 0.6), Vector2(x + s * 0.3, 0.0), Vector2(x - s * 0.3, s * 0.6)]), c[1], maxf(1.5, 1.5 * _unit), true)
 	for g in _families:
-		_base.draw_set_transform(g[1], g[2], Vector2.ONE)
-		_base.draw_string(font, Vector2(-g[3] / 2.0, g[4] * 0.36), g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g[4], Palette.MUTED)
+		_draw_glyph(font, g, Palette.MUTED)
 	_base.draw_set_transform(Vector2.ZERO)
+
+
+## One letter of a name set along the rim: [letter, place, turn, width, size].
+func _draw_glyph(font: Font, g: Array, colour: Color) -> void:
+	_base.draw_set_transform(g[1], g[2], Vector2.ONE)
+	_base.draw_string(font, Vector2(-g[3] / 2.0, g[4] * 0.36), g[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g[4], colour)
+
+
+## A line closed: its first point again at its end.
+static func _closed(line: PackedVector2Array) -> PackedVector2Array:
+	var out := line.duplicate()
+	out.append(line[0])
+	return out
 
 
 func _draw_links() -> void:
@@ -6192,15 +6242,13 @@ func place_link_tags() -> void:
 		if pts.size() < 3:
 			continue
 		var head := link_head(link_width(_unit), _unit)
-		var total := 0.0
-		for i in pts.size() - 1:
-			total += pts[i].distance_to(pts[i + 1])
+		var total := _run_length(pts)
 		var fallback := Vector2.INF
 		var placed := Vector2.INF
 		var back := head + half + TAG_BACK * _unit
 		while back <= maxf(total * 0.5, head + half * 2.0 + TAG_BACK * _unit):
 			var at := _back_along(pts, back)
-			var box := Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0)
+			var box := _square(at, half)
 			back += 3.0
 			if _link_tags.any(func(r): return (r as Rect2).grow(TAG_APART * _unit).intersects(box)):
 				continue
@@ -6216,7 +6264,7 @@ func place_link_tags() -> void:
 			placed = fallback
 		if placed != Vector2.INF:
 			link["tag_at"] = placed
-			_link_tags.append(Rect2(placed - Vector2(half, half), Vector2(half, half) * 2.0))
+			_link_tags.append(_square(placed, half))
 
 
 ## How far behind its arrowhead a sign tag stands at the least, and the gap it keeps from
@@ -6360,22 +6408,14 @@ func _draw_key_ring() -> void:
 		# Round an area's name on the rim, the band it stands in.
 		var band: PackedVector2Array = area_named(key_lit.trim_prefix("area:")).get("band", PackedVector2Array())
 		if band.size() > 2:
-			var edge := band.duplicate()
-			edge.append(band[0])
-			_pen.draw_polyline(edge, Palette.FOCUS, width, true)
+			_pen.draw_polyline(_closed(band), Palette.FOCUS, width, true)
 		return
 	var n: Dictionary = nodes[key_lit]
 	if n["kind"] == "group" and _group_ring != null and n.has("f0"):
 		var length := _group_ring.length()
 		var past := 1.5 * _unit / length  # into the gap between two arcs, not over the next
-		var f0 := float(n["f0"]) - past
-		var f1 := float(n["f1"]) + past
-		var outside := _group_ring.path(f0, f1, ring_reach() + 3.0 * _unit, 4.0)
-		var inside := _group_ring.path(f0, f1, -_group_band / 2.0 - 3.0 * _unit, 4.0)
-		inside.reverse()
-		var edge := outside + inside
-		edge.append(outside[0])
-		_pen.draw_polyline(edge, Palette.FOCUS, width, true)
+		var band := _band(_group_ring, float(n["f0"]) - past, float(n["f1"]) + past, ring_reach() + 3.0 * _unit, -_group_band / 2.0 - 3.0 * _unit)
+		_pen.draw_polyline(_closed(band), Palette.FOCUS, width, true)
 		return
 	var reach: float = n["r"] + 5.0 * _unit
 	if n["kind"] == "centre":
@@ -6501,9 +6541,7 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 		for k in 16:
 			_pen.draw_arc(c, r, TAU * k / 16.0, TAU * (k + 0.55) / 16.0, 6, ink, maxf(2.0, 2.0 * _unit), true)
 		_icon(n["icon"], c, r * 0.6, Color(Palette.INK, 0.45 * a))
-		var m := c + Vector2(r * 0.72, -r * 0.72)
-		_pen.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
-		_pen.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
+		_waiting_mark(c, r, a)
 		return
 	_pen.draw_circle(c, r, Color(Palette.CARD, a) if not waiting else Color(Palette.WAITING.lerp(Palette.CARD, 0.55), a), true, -1.0, true)
 	_pen.draw_arc(c, r, 0, TAU, 48, ink, maxf(2.0, 2.0 * _unit), true)
@@ -6522,21 +6560,18 @@ func _draw_policy(n: Dictionary, a: float) -> void:
 	# its gauge at that place, so its distance from it shows. A law at its start shows nothing more.
 	var sf := float(n.get("start_fraction", -1.0))
 	if sf >= 0.0 and not (n.get("away", {}) as Dictionary).is_empty():
-		var at := from + sweep * sf
-		var way := Vector2(cos(at), sin(at))
-		var half := (GAUGE_WIDTH * 0.5 + 3.0) * _unit
-		_pen.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Palette.INK, a), maxf(2.0, 2.0 * _unit), true)
-	_taboo_line(n, c, gr, from, sweep, a)
+		_gauge_tick(c, gr, from + sweep * sf, ink, 2.0)
+	# A short tick in the taboo's red where its line falls.
+	var line := float((taboo.get(n["key"], {}) as Dictionary).get("line", -1.0))
+	if line >= 0.0:
+		_gauge_tick(c, gr, from + sweep * line, Color(Taboo.COLOUR, a), 3.0)
 	var pf: float = n["pending"]
 	if pf >= 0.0:
 		var angle := from + sweep * pf
 		var dir := Vector2(cos(angle), sin(angle))
 		_pen.draw_line(c + dir * (gr - 6.0 * _unit), c + dir * (gr + 6.0 * _unit), Color(Palette.PENDING, a), 4.0 * _unit)
 	if waiting:
-		# A change waiting: a yellow mark with an ink edge at the top right.
-		var m := c + Vector2(r * 0.72, -r * 0.72)
-		_pen.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
-		_pen.draw_arc(m, 6.0 * _unit, 0, TAU, 16, ink, 1.5, true)
+		_waiting_mark(c, r, a)
 	_taboo_mark(n, c, r, a)
 
 
@@ -6547,14 +6582,18 @@ func _taboo_mark(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	Taboo.draw_mark(_pen, c + Vector2(-r * 0.72, -r * 0.72), 7.0 * _unit, bool(taboo[n["key"]].get("broken", false)), a)
 
 
-## A short tick in the taboo's red across a policy's gauge where its line falls.
-func _taboo_line(n: Dictionary, c: Vector2, gr: float, from: float, sweep: float, a: float) -> void:
-	var line := float((taboo.get(n["key"], {}) as Dictionary).get("line", -1.0))
-	if line < 0.0:
-		return
-	var way := Vector2(cos(from + sweep * line), sin(from + sweep * line))
+## A short tick across a policy's gauge, `wide` px at the least.
+func _gauge_tick(c: Vector2, gr: float, angle: float, colour: Color, wide: float) -> void:
+	var way := Vector2(cos(angle), sin(angle))
 	var half := (GAUGE_WIDTH * 0.5 + 3.0) * _unit
-	_pen.draw_line(c + way * (gr - half), c + way * (gr + half), Color(Taboo.COLOUR, a), maxf(3.0, 3.0 * _unit), true)
+	_pen.draw_line(c + way * (gr - half), c + way * (gr + half), colour, maxf(wide, wide * _unit), true)
+
+
+## A change waiting: a yellow mark with an ink edge at the node's top right.
+func _waiting_mark(c: Vector2, r: float, a: float) -> void:
+	var m := c + Vector2(r * 0.72, -r * 0.72)
+	_pen.draw_circle(m, 6.0 * _unit, Color(Palette.WAITING, a), true, -1.0, true)
+	_pen.draw_arc(m, 6.0 * _unit, 0, TAU, 16, Color(Palette.INK, a), 1.5, true)
 
 
 ## The ring round the node whose popup is open: yellow between two ink hairlines.
@@ -6623,10 +6662,8 @@ func _draw_group(n: Dictionary, a: float) -> void:
 	if not n.has("band_poly"):
 		return
 	var poly: PackedVector2Array = n["band_poly"]
-	var lit: bool = n["key"] == hover or n["key"] == selected
-	_pen.draw_colored_polygon(poly, Color(Palette.CARD if not lit else Palette.HOVER, a))
-	var edge := poly.duplicate()
-	edge.append(poly[0])
+	_pen.draw_colored_polygon(poly, Color(Palette.HOVER if n["key"] in [hover, selected] else Palette.CARD, a))
+	var edge := _closed(poly)
 	if n["key"] == selected:
 		# Yellow under the ink edge, not in place of it.
 		_pen.draw_polyline(edge, Color(Palette.WAITING, a), 6.0 * _unit, true)
@@ -6634,10 +6671,8 @@ func _draw_group(n: Dictionary, a: float) -> void:
 	else:
 		# The wheel is the busiest part of the board: its tiles' edges are a rule.
 		_pen.draw_polyline(edge, Color(Palette.RULE, a), maxf(1.0, _unit), true)
-	if n["key"] == selected:
-		pass
-	elif n["key"] == hover:
-		_pen.draw_polyline(edge, Color(Palette.INK, a), 2.5 * _unit, true)
+		if n["key"] == hover:
+			_pen.draw_polyline(edge, Color(Palette.INK, a), 2.5 * _unit, true)
 	var half := minf(_group_band * 0.36, float(n["seg_len"]) * 0.4)
 	_icon(n["icon"], n["pos"], half, Color(Palette.INK, a))
 	var track: PackedVector2Array = n["track"]
@@ -6679,9 +6714,7 @@ func _draw_group(n: Dictionary, a: float) -> void:
 
 ## A line with `cut` px taken off each end (empty when it is shorter than that).
 static func _trimmed(line: PackedVector2Array, cut: float) -> PackedVector2Array:
-	var total := 0.0
-	for i in line.size() - 1:
-		total += line[i].distance_to(line[i + 1])
+	var total := _run_length(line)
 	if total <= 2.0 * cut + 1.0:
 		return PackedVector2Array()
 	var out := PackedVector2Array()
@@ -6823,7 +6856,7 @@ func _place_badges() -> void:
 				continue
 			if near.any(func(k: String) -> bool: return (discs[k][0] as Vector2).distance_to(disc[0]) < discs[k][1] + disc[1]):
 				continue
-			if _ring_touches(Rect2((disc[0] as Vector2) - Vector2.ONE * float(disc[1]), Vector2.ONE * float(disc[1]) * 2.0)):
+			if _ring_touches(_square(disc[0], disc[1])):
 				continue
 			clear = true
 			break
@@ -6866,12 +6899,60 @@ static func badge_tone(better: String, trend: int) -> String:
 	return "bad" if (trend > 0) != (better == "high") else "good"
 
 
+## The centre: approval, the election and the seats on a disc, the term gone round its edge.
 func _draw_centre(n: Dictionary) -> void:
 	var c: Vector2 = n["pos"]
 	var r: float = n["r"] * (1.0 + 0.03 * _lift.get("centre", 0.0))
 	_pen.draw_circle(c, r, Palette.CARD, true, -1.0, true)
 	_pen.draw_arc(c, r, 0, TAU, 72, Palette.INK, 2.0 * _unit, true)  # one ring, no hard shadow
 	_draw_term_rim(c, r)
+	var inner := r - 14.0 * _unit  # the disc inside its inner ring
+	var lines := _centre_lines(r, inner)
+	var leading := 1.18 if lines.size() <= 5 else 1.08  # a split line: closer set, to stay inside
+	var total := 0.0
+	for line in lines:
+		if str(line[1]) != "":
+			total += line[2] * (leading + (line[4] if line.size() > 4 else 0.0) + (SOON_GAP if str(line[3]) == "soon" else 0.0))
+	# Set a little above the middle, where the disc is wider for the lower lines.
+	var y := c.y - total / 2.0 - r * CENTRE_LIFT
+	for line in lines:
+		if str(line[1]) == "":
+			continue
+		var f: Font = line[0]
+		var size_px: int = line[2]
+		var tone := str(line[3]) if line[3] is String else ""
+		var soon := tone == "soon"  # the election is held by the next month run
+		if soon:
+			tone = ""
+			y += size_px * SOON_GAP
+		var w := _centre_w(f, str(line[1]), size_px, tone)
+		# A line too wide for the medallion is set smaller; as wide
+		# as the medallion is where the line stands, and never under 12 pixels.
+		var dy := absf(y + size_px * 0.6 - c.y)
+		var room := 2.0 * sqrt(maxf(pow(inner, 2.0) - dy * dy, 1.0))  # inside the inner ring, with a margin
+		if w > room:
+			size_px = maxi(12, int(size_px * room / w))
+			w = _centre_w(f, str(line[1]), size_px, tone)
+		y += size_px * leading
+		if soon:
+			# On the yellow that means something waits for the player, edged in ink.
+			var box := Rect2(c.x - w / 2.0 - 8.0, y - size_px * 1.08, w + 16.0, size_px * 1.3)
+			_pen.draw_rect(box, Palette.WAITING)
+			_pen.draw_rect(box, Palette.INK, false, maxf(1.0, 1.5 * _unit))
+			_draw_text(_pen, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, Palette.INK)
+		elif tone != "":
+			# The mark and the words centred together, the mark before the words.
+			var mark := Palette.mark_room(size_px) if Palette.mark_kind(tone) != "" else 0.0
+			Palette.draw_verdict(_pen, f, Vector2(c.x - w / 2.0 + mark, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, tone)
+		else:
+			_draw_text(_pen, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, line[3])
+		if line.size() > 4:
+			y += size_px * float(line[4])
+
+
+## The centre's lines, each [font, words, size, colour or verdict] and for some the space under it
+## as a part of its size, fitted to a disc of radius `r` (`inner` inside its inner ring).
+func _centre_lines(r: float, inner: float) -> Array:
 	var display := Palette.display(500)
 	var caps := Palette.display(600, 2)
 	var body := Palette.text(500)
@@ -6880,8 +6961,8 @@ func _draw_centre(n: Dictionary) -> void:
 	# widest, sets it where the disc is too small for it at the usual size.
 	var small := int(maxf(14.0, r * 0.13))
 	var seats_w := _centre_w(body, str(centre.get("seats", "")), small, str(centre.get("seats_tone", "neither")))
-	if seats_w > SEATS_ROOM * (r - 14.0 * _unit):
-		small = maxi(12, int(small * SEATS_ROOM * (r - 14.0 * _unit) / seats_w))
+	if seats_w > SEATS_ROOM * inner:
+		small = maxi(12, int(small * SEATS_ROOM * inner / seats_w))
 	# Approval and the election only (the top bar keeps political capital). Approval is
 	# the largest figure on the screen, then its change, then the election.
 	var lines: Array = [
@@ -6904,7 +6985,7 @@ func _draw_centre(n: Dictionary) -> void:
 		# The figure is never broken ("Cr" over "38.96bn"): it is set smaller, to the
 		# medallion's width inside its inner ring, so the lines round it are spaced for that size.
 		if k == 1:
-			var across := 2.0 * (r - 14.0 * _unit) * 0.94
+			var across := 2.0 * inner * 0.94
 			var wide := _text_w(line[0], words, int(line[2]))
 			if wide > across:
 				line = [line[0], words, maxi(12, int(line[2] * across / wide)), line[3]]
@@ -6913,7 +6994,7 @@ func _draw_centre(n: Dictionary) -> void:
 		# The seats stay on one line while they fit the disc at 12 pixels, with their mark and
 		# where they stand (under the middle, where the disc is narrower); so does an election
 		# on its yellow.
-		var splits: bool = _centre_w(line[0], words, 12, str(line[3])) > 2.0 * (r - 14.0 * _unit) * 0.92 if words == shown_seats() or soon_line and k == 3 \
+		var splits: bool = _centre_w(line[0], words, 12, str(line[3])) > 2.0 * inner * 0.92 if words == shown_seats() or soon_line and k == 3 \
 			else _text_w(line[0], words, maxi(12, int(line[2] * 0.85))) > r * 1.35
 		if splits and words.contains(" "):
 			# A line in two parts goes on two lines at its point, which goes ("Capital
@@ -6932,47 +7013,7 @@ func _draw_centre(n: Dictionary) -> void:
 			fitted.append([line[0], words.substr(cut + 1), line[2], _ink(line[3])])
 		else:
 			fitted.append(line)
-	lines = fitted
-	var leading := 1.18 if lines.size() <= 5 else 1.08  # a split line: closer set, to stay inside
-	var total := 0.0
-	for line in lines:
-		if str(line[1]) != "":
-			total += line[2] * (leading + (line[4] if line.size() > 4 else 0.0) + (SOON_GAP if str(line[3]) == "soon" else 0.0))
-	# Set a little above the middle, where the disc is wider for the lower lines.
-	var y := c.y - total / 2.0 - r * CENTRE_LIFT
-	for line in lines:
-		if str(line[1]) == "":
-			continue
-		var f: Font = line[0]
-		var size_px: int = line[2]
-		var tone := str(line[3]) if line[3] is String else ""
-		var soon := tone == "soon"  # the election is held by the next month run
-		if soon:
-			tone = ""
-			y += size_px * SOON_GAP
-		var w := _centre_w(f, str(line[1]), size_px, tone)
-		# A line too wide for the medallion is set smaller; as wide
-		# as the medallion is where the line stands, and never under 12 pixels.
-		var dy := absf(y + size_px * 0.6 - c.y)
-		var room := 2.0 * sqrt(maxf(pow(r - 14.0 * _unit, 2.0) - dy * dy, 1.0))  # inside the inner ring, with a margin
-		if w > room:
-			size_px = maxi(12, int(size_px * room / w))
-			w = _centre_w(f, str(line[1]), size_px, tone)
-		y += size_px * leading
-		if soon:
-			# On the yellow that means something waits for the player, edged in ink.
-			var box := Rect2(c.x - w / 2.0 - 8.0, y - size_px * 1.08, w + 16.0, size_px * 1.3)
-			_pen.draw_rect(box, Palette.WAITING)
-			_pen.draw_rect(box, Palette.INK, false, maxf(1.0, 1.5 * _unit))
-			_draw_text(_pen, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, Palette.INK)
-		elif tone != "":
-			# The mark and the words centred together, the mark before the words.
-			var mark := Palette.mark_room(size_px) if Palette.mark_kind(tone) != "" else 0.0
-			Palette.draw_verdict(_pen, f, Vector2(c.x - w / 2.0 + mark, y - size_px * 0.22), str(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, tone)
-		else:
-			_draw_text(_pen, f, Vector2(c.x - w / 2.0, y - size_px * 0.22), str(line[1]), size_px, line[3])
-		if line.size() > 4:
-			y += size_px * float(line[4])
+	return fitted
 
 
 ## The approval figure's size against the centre's radius (0.4 with capital beside it),
@@ -7110,9 +7151,7 @@ func _label_frame(n: Dictionary, focused: bool) -> Dictionary:
 	var fpx := figure_size(n)
 	var h := lines.size() * (size_px + 2.0)
 	var y := centre_at.y - (h + (fpx + 2.0 if figured else 0.0)) / 2.0
-	var block := 0.0
-	for line in lines:
-		block = maxf(block, _text_w(font, line, size_px))
+	var block := _lines_w(font, lines, size_px)
 	if figured:
 		block = maxf(block, _text_w(body, str(n["value"]), fpx))
 	var align := int(n.get("align", 0))
@@ -7123,9 +7162,7 @@ func _label_frame(n: Dictionary, focused: bool) -> Dictionary:
 	var out := {"lines": lines, "body": body, "figured": figured, "centre": centre_at, "y": y, "h": h, "detail": detail, "after": after}
 	if not focused:
 		return out
-	var w := 0.0
-	for line in lines:
-		w = maxf(w, _text_w(font, line, size_px))
+	var w := _lines_w(font, lines, size_px)
 	var dsize := maxi(12, int(size_px * 0.95))
 	var tone := tag_tone(n)
 	var dw := _tag_line_w(body, n, dsize, tone) + (_text_w(body, after, dsize) if after != "" else 0.0)
@@ -7231,7 +7268,7 @@ func _tag_clear(box: Rect2, n: Dictionary) -> Rect2:
 			var dir := Vector2.RIGHT.rotated(TAU * i / 16.0)
 			var moved := box
 			moved.position = (box.position + dir * step * k).clamp(low, high)
-			if own and _covers(moved, at, reach):
+			if own and _rect_circle(moved, at, reach):
 				continue
 			if not own and _ring_touches(moved) and not in_ring:
 				continue
@@ -7240,7 +7277,7 @@ func _tag_clear(box: Rect2, n: Dictionary) -> Rect2:
 				var o := (r as Rect2).intersection(moved)
 				cost += o.get_area()
 			for d in discs:
-				if _covers(moved, d[0], d[1]):
+				if _rect_circle(moved, d[0], d[1]):
 					cost += 0.5 * float(d[1]) * float(d[1])
 			if cost <= 0.0:
 				_tag_memo = memo
@@ -7250,7 +7287,7 @@ func _tag_clear(box: Rect2, n: Dictionary) -> Rect2:
 			if cost < least:
 				least = cost
 				best = moved
-	if own and _covers(best, at, reach):
+	if own and _rect_circle(best, at, reach):
 		best = box
 	_tag_memo = memo
 	_tag_placed = best
@@ -7263,11 +7300,7 @@ var _tag_memo := []
 var _tag_placed := Rect2()
 
 
-static func _covers(box: Rect2, at: Vector2, reach: float) -> bool:
-	var near := Vector2(clampf(at.x, box.position.x, box.end.x), clampf(at.y, box.position.y, box.end.y))
-	return near.distance_to(at) < reach
-
-
+## The rings that spread from a figure that moved notably.
 func _draw_effects() -> void:
 	for key in _pulses:
 		if not nodes.has(key):

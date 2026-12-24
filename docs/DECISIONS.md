@@ -1,8 +1,7 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-12-17 (after S32, which
-built his answers on the page, and S30, which added the seventeenth and eighteenth; the
-nineteenth asks what to build next).
+Everything that waits on the owner, in one place, as it stands on 2026-12-24 (after S82). No stage
+since S52 has a question for him in `docs/CHANGELOG.md`.
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
@@ -35,7 +34,7 @@ nothing.
 
 | # | Decision | Options | As now |
 |---|---|---|---|
-| 10 | **Outside testers.** Every playtest so far has been his own | Name one or two people; not yet | Not yet (his answer on the page, 2026-11-30) |
+| — | Nothing open here | | |
 
 ## Asked in the session, not on the page
 

@@ -23,8 +23,8 @@ from __future__ import annotations
 import random
 import unittest
 
-from tests.support import MODS_2017, UK2017
-from engine import Model, Simulation, load_scenario, run_side_by_side
+from tests.support import MODS_2017, SIDES_2017, opened
+from engine import Model, load_scenario, run_side_by_side
 from tests.test_uk2017_balance import ELECTION, ISSUES, PARTS, careful_answer, num
 
 SEEDS = (0, 1, 2, 3)
@@ -84,8 +84,7 @@ def term(model: Model, scenario, side: str, plan: str, seed: int, months=ELECTIO
     rng = random.Random(seed * 7919 + 13)
     pledges, bills = PLANS[side][plan]
     typed = lambda lever, how, v: round(model.symbols[lever].initial * v, 2) if how == "x" else v  # noqa: E731
-    sim = Simulation(model, seed, scenario.preset, {**scenario.params, **{f"pledge_{p}": True for p in pledges}},
-                     scenario.levers, {})
+    sim = opened(scenario, model, seed, {f"pledge_{p}": True for p in pledges})
     options = {d["name"]: len(d["options"]) for d in model.dilemmas}
     steps, tries, rows = {p: 1 for p in pledges}, {}, []
     for month in range(months + 1):
@@ -123,7 +122,7 @@ class Newcomer(unittest.TestCase):
         cls.last = {}
         cls.first = {}
         for side, plans in PLANS.items():
-            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            path = SIDES_2017[side]
             scenario = load_scenario(path)
             games = [(plan, seed) for plan in plans for seed in SEEDS]
             for game, rows in zip(games, run_side_by_side(path, games, lambda model, item, side=side, scenario=scenario: term(

@@ -1,4 +1,4 @@
-# The game client (stages S2 to S31)
+# The game client
 
 How the Godot client, the engine and the model files fit together. The client is written
 for no particular model: everything on screen comes from the model's catalogue and the
@@ -14,7 +14,12 @@ Related: [engine contract](00-engine-contract.md), [model format](01-model-forma
 | `crates/core/src/describe.rs` | Rust | The catalogue: every named value with kind, unit, label, help text and result-row name, and the flows into and out of each sector |
 | `crates/core/src/explain.rs` | Rust | Why a value changed over the last step |
 | `crates/core/src/session.rs` | Rust | A game: run, history, policy changes, pending changes, saved games, forks for looking ahead |
-| `crates/godot/` | Rust | The `PoliSim` class Godot sees; runs the session on its own thread |
+| `crates/godot/src/lib.rs` | Rust | The `PoliSim` class Godot sees: every call the scripts make |
+| `crates/godot/src/worker.rs` | Rust | The thread the session runs on, the requests it takes in order, and the threads that look ahead |
+| `crates/godot/src/mirror.rs` | Rust | The copy of the game's figures the class reads, and what the worker sends to keep it up to date |
+| `crates/godot/src/scenarios.rs`, `play.rs` | Rust | What the start screen lists: scenarios and mods, read without opening one; a scenario's `[play]` table put right |
+| `crates/godot/src/convert.rs`, `pack.rs` | Rust | Values between Godot and the engine; the packed save file |
+| `crates/godot/src/names.rs`, `rim.rs` | Rust | Where names stand on the board, and how the policies share its rim |
 | `client/scripts/main.gd` | GDScript | The screen: the top bar, the board, popups, sheets, the month's report, keys, settings, and the methods the scripted checks call |
 | `client/scripts/web.gd` | GDScript | The board: layout, nodes, the group ring, links, gauges, the automatic board |
 | `client/scripts/strip.gd` | GDScript | Stage S14.1: the strip under the top bar: the notice line and the situations' pennants |
@@ -33,6 +38,7 @@ Related: [engine contract](00-engine-contract.md), [model format](01-model-forma
 | `client/scripts/plate.gd` | GDScript | The plate at the head of a question's sheet, election night, the end of a term and the start screen ([Plates](#plates-stage-s183)) |
 | `client/scripts/focus.gd`, `contrast.gd`, `settings.gd`, `answer_figures.gd`, `country_map.gd` | GDScript | The keyboard's ring and tooltips; the contrast and colour-blind measures the checks use; settings read one way; the figures beside a question's answers; the map on the Parliament sheet |
 | `client/scripts/format.gd`, `palette.gd`, `sound.gd` | GDScript | Numbers, dates and units for people; the look (colours, type, pictograms, theme); the interface's sounds and its music |
+| `client/scripts/web_probe.gd`, `tools/web/smoke.js` | GDScript, JavaScript | The web build played in a browser: the game says what it shows, and the script presses it ([How the client is tested](#how-the-client-is-tested)) |
 | `tools/build_client.py`, `tools/check_client.py`, `tools/run_tests.py` | Python | Puts the bridge's library in `client/bin` in one step; runs the client's scripted checks ([How the client is tested](#how-the-client-is-tested)); runs the Python tests in parallel |
 | `client/icons/`, `client/fonts/`, `client/sounds/` | Assets | Pictograms from game-icons.net (CC BY 3.0), Jost and IBM Plex Sans (OFL), recorded desk sounds from Kenney and others on OpenGameArt (CC0) and the music "Waiting II" by Kistol (CC0); each folder holds its credits or licences |
 
@@ -303,8 +309,7 @@ link read from the formulas, not measured. A small square of card by the arrowhe
   go to the nodes the policy's levers reach through the model's formulas without passing
   another node on the board (a search over each catalogue entry's `inputs` and
   `lagged_inputs`), drawn grey at one strength. A ghost has no links. This search is the
-  board's own (`reaches`), not the bridge's `reach`: it stops at the first node shown along
-  each route, which `reach` does not.
+  board's own (`reaches`). It stops at the first node shown along each route.
 - **A line to a group** is drawn only while the law stands away from its 2024 setting (where
   the game began) or has a change waiting. An untouched law draws no line to any group. Its
   weight is the group's approval in points from `board.set_standing(table)`, where `table` is
@@ -1620,7 +1625,11 @@ from next month" says it is done.
 
 ## Saved games
 
-Since stage S29 a saved game (version 8) ends in a SHA-256 of everything before it, checked
+The client packs a saved game before it writes it (`crates/godot/src/pack.rs`; the
+[save format](04-save-format-v0.md#the-clients-file) has the layout). It reads files that are not packed too.
+The engine's session is at version 10. Every older version still loads.
+
+Since stage S29 a saved game (version 8 on) ends in a SHA-256 of everything before it, checked
 before anything else is read, and the engine save inside it (format 2) does too: a file cut
 short or with one bit turned is refused ("the saved game is damaged or cut short"), where a
 turned bit in a parameter or in the history used to load without a word. A save from a
@@ -1628,7 +1637,7 @@ newer game is refused in words that say so. Versions 7 and older (which have no 
 still load. Every count read from a save is checked against the bytes left in the file
 before anything is allocated.
 
-A saved game is the engine save (save format 1, or 2 with its checksum) plus the commands still to come, the
+A saved game is the engine save (save format 2, with its checksum) plus the commands still to come, the
 policy changes made (with their votes, from version 2), the full history of every result and the last two steps' values,
 dimensioned values' cells included, in one file (`crates/core/src/session.rs` documents the
 layout). Version 1 added the cells; a version 0 file still loads, and its breakdowns by
@@ -1643,7 +1652,8 @@ adds the last election: the month it was held in (as the steps done after it) an
 legislature's seats and who governs as that month left them and as they were before it, so
 that a loaded game's end of term gives the election's verdict as election night gave it; an
 older save has none until its next election. Version 9 (stage S36) adds each policy change's
-rebels; an older save loads with none. Loading continues
+rebels; an older save loads with none. Version 10 puts the engine save of the month before straight
+after the last one, so that the two pack well. Loading continues
 exactly and brings the charts and the board's links back.
 
 Stage S7.0: a game saved with other model files (an older version of the model, or one the
@@ -1658,7 +1668,7 @@ was renamed or is gone. A game saved before format 1 loads only with its own mod
 
 GDScript creates `PoliSim.new()` and calls `open(scenario_path)`. Requests (`advance`,
 `set_lever`, `cancel_lever`, `request_explanation`, `save_game`, `load_game`,
-`reload_model`, and from stage S13.1 `request_forecast`, `request_effects` and
+`reload_model`, and from stage S13.1 `request_forecast`, `request_effects_first` and
 `request_records`) go to a worker thread in order; `poll()` returns what has finished, as
 dictionaries with a `kind` key. Everything the screen reads (`latest`, `previous`,
 `pending`, `series`, `changes`, `hashes`, `catalogue`, `play_settings`, `cells`) comes
@@ -1681,17 +1691,25 @@ a game with a seed does, with some params set (a dictionary from name to value; 
 Stage S35: `capital_factor(lever)` gives the name a lever's bills' cost is multiplied by ("" for
 none), and `bill_cost` includes it.
 
-Stage S7.1: `open_with_mods(scenario_path, mods)` opens a scenario with mods the player
-chose; `scenarios(base)` and `mods(folders)` list what the start screen offers, read
-without opening anything; `active_mods()` and `mod_notes()` describe the game in play; the
-`loaded` event adds `missing_mods`, and, when the save was made with other model files,
-`migrated` with what was `carried`, `reset`, `clamped`, `dropped` and `renamed` (stage
-S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is marked `play` in `active_mods()`
-(stage S36: and `[play.party]`'s; stage S38: and `[play.events]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
+Stage S7.1: `open_with_params` takes the mods the player chose; `scenarios(base)` and
+`mods(folders)` list what the start screen offers, read without opening anything; `active_mods()`
+and `mod_notes()` describe the game in play; the `loaded` event adds `missing_mods`, and, when the
+save was made with other model files, `migrated` with what was `carried`, `reset`, `clamped`,
+`dropped` and `renamed` (stage S7.0). Stage S35: a mod the scenario's `[play.cabinet]` adds is
+marked `play` in `active_mods()` (stage S36: and `[play.party]`'s; stage S38: and
+`[play.events]`'s). Stage S36: `vote_preview` and `changes()` give `rebels`.
 
 Stage S32: `open_with_params(scenario_path, mods, language, seed, params)` opens a game with a seed of its own (the
 engine's `Session::open_seeded`), and the save keeps it; `scenarios(base)` leaves out a scenario
 with `listed = false` under `[play]`.
+
+**A game built in steps.** A game started or loaded on a screen is built over several frames, so the page or the
+window goes on being drawn. `prepare(scenario_path, mods, seed, params)` reads the scenario and opens the game on a
+thread. `is_prepared()` says when it is done, and `open_with_params` with the same arguments then opens it at once.
+`main.gd` builds the panels a part a frame (`_breathe`) and the board lays itself out the same way
+(`lay_in_steps`). A part ends once it has taken `Web.STEP_MS`. Nothing can be pressed until the game stands. The
+scripted checks build a game in one go unless they set `in_steps`; `tests/state_check.gd` holds that
+both ways give the same board and figures.
 
 Stage S5.4: the catalogue says whether the model has a `legislature`, and each lever's
 `leaning`, and (stage S21) its `icon`, the pictogram its lever's `icon` key names ("" for
@@ -1740,9 +1758,7 @@ Events from these calls carry both `kind` and `type` (the same value).
 | Call | Answer |
 |---|---|
 | `request_forecast(changes, months, tag)` | A `forecast` event: `tag`, `months`, `rows` (every result row, as `latest()` names them, to `[as_is, changed]`), `cells` (every one-dimensional value of at most 64 cells to `{as_is, changed}`, each a `PackedFloat64Array`) and `error` ("" when it ran). "As is" is the game with the changes already waiting; "changed" adds `changes` (lever name to value as typed), replacing any waiting change to the same lever |
-| `request_effects(levers, months)` | One `effects` event per lever, in the order they finish: `lever`, `step`, `rows`, `cells` and `error`, each against one shared "as is" branch; then `effects_done` with `count` |
-| `request_effects_first(first, levers, months)` | Stage S14.3: as `request_effects`, starting with the levers of `first` that are also in `levers` (the policy under the pointer), then the rest in order |
-| `reach(from)` | Stage S14.3: at once, from the catalogue: every value a change in `from` reaches through the model's formulas, nearest first, as `{name, lagged}` (`lagged`: the route found passes a lag or `prev()`, so the change shows there a month or more later). Readers are found from each entry's `inputs` and then `lagged_inputs`, in catalogue order. Empty for an unknown name |
+| `request_effects_first(first, levers, months)` | One `effects` event per lever, in the order they finish: `lever`, `step`, `rows`, `cells` and `error`, each against one shared "as is" branch; then `effects_done` with `count`. The levers of `first` that are also in `levers` come first (the policy under the pointer), then the rest in order |
 | `path(from, to)` | Stage S14.3: at once: a shortest chain from `from` to `to`, both ends included, each reading the one before it, as `{name, lagged}` (`lagged`: the link into it is through a lag). Empty when `to` cannot be reached |
 | `vote_preview(lever, value)` | At once, from the mirror: `bill`, `votes_for`, `seats`, `passes` (the vote would carry), `cost` (-1 without political capital or when the change is no bill) and `affordable` (the capital less what the bills already waiting would spend before it, in the order they were made, covers the cost); stage S21: `blocs`, with a legislature, each bloc's `label` (its member's label in the legislature's dimension), `seats` and `aye` (whether it votes for it; none when the change is no bill), the ayes' seats summing to `votes_for`. Empty when the lever or value is not valid |
 | `request_records(entity, where_row, count, columns, tag)` | A `records` event: `tag`, `records` (each `id`, `weight` and the latest value of each of `columns`) and `error`. Up to `count` records for which `where_row` is true (a per-record true/false value, or a formula of the entity's values; "" for all), every k-th of those that match, so the same request gives the same records. Unknown names give an error naming them |
@@ -1849,6 +1865,11 @@ run only those).
 | `tests/reader_check.gd` | Stage S24, with real key events on the UK: every control that takes the keyboard has a name that can be spoken, a fold says if it is open, a tooltip is also the control's description and shows beside the control a Tab gave the keyboard to, a card or sheet has a name when it opens, the live lines are read out, and each headline chip and Budget line carries its figure and change |
 | `tests/text_check.gd` | Stage S29: the Menu's "Size of the text" offers each size the window holds and applies it at once; at the largest size on a 1366x768 window a chosen few cards and sheets still fit; the size composes with the size of the screen; and no script sets a size of type but `palette.gd`'s one function |
 | `tests/state_check.gd` | Stage S31 and S32: sixteen cases of input that came at an awkward time, each a bug found and fixed: a double click on a node or the date leaves its card open; the mouse wheel over a policy's slider scrolls the card and puts no bill; a card is placed inside the window again when the window shrinks; a sheet whose keyboard owner was freed still closes; the end of the term waits for election night; Parliament's tables built again after a game of another model keep no freed scale; a load closes the open question and the old report; Undo takes away the year ahead; New game on the end-of-term sheet asks first; Next month pressed while the engine is busy runs once it is free; the board after a load is laid out as the played game had it (the layout depends only on the game's start and the policies brought in since); a press of Next month while the engine is busy is kept and run after the month in hand, and queued months do not run while a sheet is open or under election night Also: a card never covers the strip row under the top bar; a node pointed at while the effects table comes in shows its name and detail only. Stage S32: two new games with other seeds meet their chances in other months and the same seed gives the same game again; a saved game, loaded, goes on month for month as the game it was saved from. |
+
+**The web build in a browser.** `node tools/web/smoke.js dist/web` plays the build made by `tools/build_web.py` in
+Chromium with no window: the 2017 game started, its pledges made, months run, a card opened, a search typed, the
+game saved, the page loaded again and the save loaded. It fails on an error in the browser's console, on a step over
+its time, and on a page that stands still for over 1 second. It needs Playwright. CI runs it after the web build.
 
 **Spacing, contrast and type, held by checks (stage S17.1).** Every margin, and every gap
 between one thing and the next, is nought or on one scale, 4, 8, 12, 16, 24, 32 pixels,

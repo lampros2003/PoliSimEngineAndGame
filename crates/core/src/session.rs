@@ -8,7 +8,7 @@
 //! Session file, all integers little-endian, text as a `u16` length plus UTF-8:
 //!
 //! ```text
-//! "PSIMSESS"   format u32 (9)
+//! "PSIMSESS"   format u32 (10)
 //! mods         version 3: u32 count; each mod the player chose beyond the scenario's own,
 //!              as its folder (text)
 //! engine save  u64 length + bytes (see save.rs)
@@ -26,7 +26,8 @@
 //!              outlook, or u8 1, 2 or 3 (a model, formula or run error) and its text
 //! outlook      hash 32 bytes; one value per row name; then each cell, f64
 //! before       version 6: u8 0 (none) or 1, then u64 length + an engine save of the run
-//!              one step before (see save.rs), which loading steps once again
+//!              one step before (see save.rs), which loading steps once again; from version 10 it
+//!              stands straight after the engine save, where the two pack well side by side
 //! election     version 7: u8 0 (none) or 1, then: steps done after it u64; u32 count; each
 //!              name text, then the cells after it and before it, each u64 length, f64 each
 //! rebels       version 9 (stage S36): one i64 per change, in the changes' order

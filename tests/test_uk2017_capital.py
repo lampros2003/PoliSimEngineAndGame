@@ -10,8 +10,8 @@ from __future__ import annotations
 import functools
 import unittest
 
-from tests.support import MODS_2017, UK, UK2017, load
-from engine import Model, Simulation, load_scenario
+from tests.support import MODS_2017, SIDES_2017, UK, UK2017, load, opened
+from engine import Model, load_scenario
 import weights
 
 SEEDS = (1, 2, 3)
@@ -32,10 +32,8 @@ def setting(model, name: str, value: float) -> float:
 @functools.lru_cache(maxsize=None)
 def costs(side: str, seed: int, changes: tuple) -> dict:
     """What each of the changes costs, asked for together in the first month."""
-    path = UK2017 / "scenarios" / f"2017_{side}.toml"
-    model, scenario = Model(path, mods=MODS_2017[side]), load_scenario(path)
-    sim = Simulation(model, seed, scenario.preset, scenario.params, scenario.levers,
-                     {0: {name: setting(model, name, value) for name, value in changes}})
+    model = Model(SIDES_2017[side], mods=MODS_2017[side])
+    sim = opened(load_scenario(SIDES_2017[side]), model, seed, commands={0: {name: setting(model, name, value) for name, value in changes}})
     sim.step()
     return {v["lever"]: v["cost"] for v in sim.votes}
 

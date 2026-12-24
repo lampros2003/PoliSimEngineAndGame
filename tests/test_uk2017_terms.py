@@ -16,8 +16,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from tests.support import CONSERVATIVE, MODS_2017, UK2017, played
-from engine import Model, Simulation, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, UK2017, opened, played
+from engine import Model, load_scenario
 from pledges import PLEDGES_2017
 
 SCENARIOS = UK2017 / "scenarios"
@@ -80,14 +80,10 @@ def run(model: Model, scenario, levers=None, pledges=ROWS, months=ELECTION + 1, 
     """The Conservative 2017 game with these pledges made and these settings from the start (or from the month
     `since`), every question given `answer` (left unanswered with None;
     or a function of the row and the question's name). Returns the rows."""
-    params = {**scenario.params, **{f"pledge_{r}": True for r in pledges}}
-    settings = dict(scenario.levers)
-    for name, (how, value) in (levers or {}).items():
-        settings[name] = round(model.symbols[name].initial * value, 2) if how == "x" else value
-    later = {k: v for k, v in settings.items() if k not in scenario.levers} if since else {}
-    sim = Simulation(model, scenario.seed, scenario.preset, params, dict(scenario.levers) if since else settings, {})
-    if since:
-        sim.commands.setdefault(since, {}).update(later)
+    settings = {name: round(model.symbols[name].initial * value, 2) if how == "x" else value
+                for name, (how, value) in (levers or {}).items()}
+    sim = opened(scenario, model, params={f"pledge_{r}": True for r in pledges}, levers=None if since else settings,
+                 commands={since: settings} if since else None)
     return [row for row, _ in played(sim, months, answer)]
 
 
@@ -106,6 +102,9 @@ class Pledges(unittest.TestCase):
         cls.model = Model(CONSERVATIVE, mods=MODS)
         cls.nothing = run(cls.model, cls.scenario)
         cls.none_made = run(cls.model, cls.scenario, pledges=[], months=3)
+        # Every question given its first answer: the deal falls and the government calls an election.
+        cls.fallen = run(cls.model, cls.scenario, months=30, answer=1)
+        cls.early = next(r["step"] for r in cls.fallen if r["election_now"] and r["step"] > 1)
 
     def test_each_scenario_offers_pledges_the_model_measures(self):
         settings = tomllib.loads(CONSERVATIVE.read_text(encoding="utf-8"))["play"]["pledges"]
@@ -180,8 +179,7 @@ class Pledges(unittest.TestCase):
 
     def test_later_elections_fall_in_may(self):
         # June 2017, May 2022, May 2027: the first Parliament is 59 months long, the next 60.
-        sim = Simulation(self.model, self.scenario.seed, self.scenario.preset, self.scenario.params, self.scenario.levers, {})
-        rows = sim.run(ELECTION + 61)
+        rows = opened(self.scenario, self.model).run(ELECTION + 61)
         self.assertEqual([r["step"] for r in rows if r["election_now"]], [1, ELECTION, ELECTION + 60])
         for held, months in ((1, 59), (ELECTION, 60)):
             with self.subTest(election=held):
@@ -189,9 +187,7 @@ class Pledges(unittest.TestCase):
                 self.assertEqual(rows[held + 1]["months_to_election"], months - 1)
 
     def test_an_early_election_judges_them_in_full(self):
-        # Every question given its first answer: the deal falls and the government calls an election.
-        made = run(self.model, self.scenario, months=30, answer=1)
-        early = next(r["step"] for r in made if r["election_now"] and r["step"] > 1)
+        made, early = self.fallen, self.early
         self.assertLess(early, ELECTION)
         self.assertEqual(made[early]["pledge_weight"], 1.0)
         none = run(self.model, self.scenario, pledges=[], months=early + 1, answer=1)
@@ -205,8 +201,7 @@ class Pledges(unittest.TestCase):
         # Each defeat of the deal, up to three, lowers the government's standing until
         # the country leaves. With the first answers the deal falls; by the early election the
         # defeats cost the party 1 to 4 points of its vote.
-        made = run(self.model, self.scenario, months=30, answer=1)
-        early = next(r["step"] for r in made if r["election_now"] and r["step"] > 1)
+        made, early = self.fallen, self.early
         self.assertGreaterEqual(made[early - 1]["events_defeats"], 2)
         scenario = load_scenario(CONSERVATIVE)
         scenario.params["events_defeat_effect"] = 0.0

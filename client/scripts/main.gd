@@ -788,25 +788,7 @@ func _build_layout() -> void:
 	_sheets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_sheets)
-	budget = BudgetPanel.new()
-	budget.fmt = fmt
-	budget.line_pressed.connect(func(name: String, origin: Rect2) -> void:
-		var entry: Dictionary = entries.get(name, {})
-		open_indicator(name, str(entry.get("row", name)), origin))
-	_budget_sheet = _new_sheet("The Budget", 900.0)
-	_budget_sheet.body.add_child(budget)
-	politics = PoliticsPanel.new()
-	politics.fmt = fmt
-	politics.group_pressed.connect(open_node)
-	politics.cause_pressed.connect(open_node)  # a cause of approval, to its statistic
-	_parliament_sheet = _new_sheet("Parliament", 1000.0)
-	_parliament_sheet.body.add_child(politics)
-	# The Cabinet sheet.
-	cabinet_panel = Cabinet.Sheet.new()
-	cabinet_panel.appoint.connect(_cabinet_appoint)
-	cabinet_panel.undo.connect(_cabinet_undo)
-	_cabinet_sheet = _new_sheet("The Cabinet", 1000.0)
-	_cabinet_sheet.body.add_child(cabinet_panel)
+	_build_sheets()
 	popup = PopupCard.new()
 	popup.name = "popup"
 	# A card starts below the strip, as the report and the sheets do.
@@ -821,32 +803,46 @@ func _build_layout() -> void:
 	_forecast_timer = _timer(0.05, _request_forecast)
 	# The effects table is asked for a moment after a month is shown.
 	_effects_timer = _timer(0.3, _request_effects)
-	# The month's report, sounds.
+	_build_report_card()
+	# The top bar and the search matches stand over popups and sheets (their veils
+	# start under it), so the capital and approval on it stay readable whatever is open.
+	move_child(_bar, get_child_count() - 1)
+	move_child(search.results, get_child_count() - 1)
+	_hover_timer = _timer(0.25, _hover_first)
+	# Pointing makes no sound; only what the player does is heard.
+	board.hover_changed.connect(func(key: String) -> void:
+		if key.begins_with("policy:"):
+			_hover_timer.start())
+	_watch_controls()
+
+
+## The sheets of the Budget, Parliament and the Cabinet.
+func _build_sheets() -> void:
+	budget = BudgetPanel.new()
+	budget.fmt = fmt
+	budget.line_pressed.connect(func(name: String, origin: Rect2) -> void:
+		var entry: Dictionary = entries.get(name, {})
+		open_indicator(name, str(entry.get("row", name)), origin))
+	_budget_sheet = _new_sheet("The Budget", 900.0)
+	_budget_sheet.body.add_child(budget)
+	politics = PoliticsPanel.new()
+	politics.fmt = fmt
+	politics.group_pressed.connect(open_node)
+	politics.cause_pressed.connect(open_node)  # a cause of approval, to its statistic
+	_parliament_sheet = _new_sheet("Parliament", 1000.0)
+	_parliament_sheet.body.add_child(politics)
+	cabinet_panel = Cabinet.Sheet.new()
+	cabinet_panel.appoint.connect(_cabinet_appoint)
+	cabinet_panel.undo.connect(_cabinet_undo)
+	_cabinet_sheet = _new_sheet("The Cabinet", 1000.0)
+	_cabinet_sheet.body.add_child(cabinet_panel)
+
+
+## The month's report, and the date on the bar that opens it.
+func _build_report_card() -> void:
 	report = MonthReport.new()
 	report.top_margin = BAR_HEIGHT + STRIP_HEIGHT
-	report.line_pressed.connect(func(key: String) -> void:
-		if key.begins_with("entry:"):
-			open_indicator(key.trim_prefix("entry:"))
-		elif key.begins_with("situation:"):
-			open_situation(key.trim_prefix("situation:"))
-		elif key.begins_with("add:"):
-			open_add_policy(key.trim_prefix("add:"))
-		elif key == "election":
-			open_overlay("parliament")
-		elif key == "question":
-			ask_dilemma()  # the question that stopped a run of months
-		elif key.begins_with("answer:"):
-			# An answer given opens its question's sheet in its answered state.
-			var parts := key.split(":")
-			_show_answer(parts[1], int(parts[2]), "")
-		elif key == "capital":
-			open_capital()  # the capital's own account
-		elif key == "cabinet":
-			open_overlay("cabinet")
-		elif key == "party":
-			open_overlay("parliament")
-		else:
-			open_node(key))
+	report.line_pressed.connect(_open_report_line)
 	add_child(report)
 	report.visibility_changed.connect(_report_shut)
 	# Under the popups and the sheets. It stood above the sheets (they are added
@@ -864,15 +860,36 @@ func _build_layout() -> void:
 			_date.accept_event()
 			if not event.double_click:
 				toggle_report())
-	# The top bar and the search matches stand over popups and sheets (their veils
-	# start under it), so the capital and approval on it stay readable whatever is open.
-	move_child(_bar, get_child_count() - 1)
-	move_child(search.results, get_child_count() - 1)
-	_hover_timer = _timer(0.25, _hover_first)
-	# Pointing makes no sound; only what the player does is heard.
-	board.hover_changed.connect(func(key: String) -> void:
-		if key.begins_with("policy:"):
-			_hover_timer.start())
+
+
+## Opens what a line of the report is about, by its key.
+func _open_report_line(key: String) -> void:
+	if key.begins_with("entry:"):
+		open_indicator(key.trim_prefix("entry:"))
+	elif key.begins_with("situation:"):
+		open_situation(key.trim_prefix("situation:"))
+	elif key.begins_with("add:"):
+		open_add_policy(key.trim_prefix("add:"))
+	elif key == "election":
+		open_overlay("parliament")
+	elif key == "question":
+		ask_dilemma()  # the question that stopped a run of months
+	elif key.begins_with("answer:"):
+		# An answer given opens its question's sheet in its answered state.
+		var parts := key.split(":")
+		_show_answer(parts[1], int(parts[2]), "")
+	elif key == "capital":
+		open_capital()  # the capital's own account
+	elif key == "cabinet":
+		open_overlay("cabinet")
+	elif key == "party":
+		open_overlay("parliament")
+	else:
+		open_node(key)
+
+
+## What every control made is given, wherever it is made: a tooltip that fits, the pointing hand.
+func _watch_controls() -> void:
 	# Every button and slider shows the pointing hand, wherever it is made.
 	get_tree().node_added.connect(func(node: Node) -> void:
 		if node is Label:
@@ -4032,104 +4049,108 @@ func _press_while_busy(button: Button, count: int, event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _starting:
 		return
-	if event is InputEventKey and event.pressed and event.ctrl_pressed and not (event.alt_pressed or event.meta_pressed):
-		var handled := true
-		match event.keycode:
-			KEY_F:
-				if started:
-					search.grab_focus()
-					search.select_all()
-			# The size of the screen, as in every program: Ctrl and plus, minus, nought.
-			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
-				step_scale(1)
-			KEY_MINUS, KEY_KP_SUBTRACT:
-				step_scale(-1)
-			KEY_0, KEY_KP_0:
-				set_ui_scale(0.0)
-			_:
-				handled = false
-		if handled:
-			get_viewport().set_input_as_handled()
-			return
-	# Space for next month (a focused field keeps its keys; Enter no longer); B the Budget,
-	# P Parliament, K the key. R the month's report; the letters only while the
-	# Menu's "Letter keys" is on.
-	if event is InputEventKey and event.pressed and not event.echo and started \
-			and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) \
-			and not _typing():
-		var handled := true
-		var letter: bool = event.keycode in [KEY_B, KEY_P, KEY_C, KEY_A, KEY_SLASH, KEY_K, KEY_R]
-		if letter and not letter_keys:
-			handled = false
-		else:
-			match event.keycode:
-				KEY_SPACE:
-					if _month_key_runs():
-						_month_key()
-					else:
-						handled = false  # the control with the keyboard has it
-				KEY_ENTER, KEY_KP_ENTER:
-					handled = false  # never the month (nothing took it: nothing happens)
-				KEY_B:
-					_toggle_overlay("budget")
-				KEY_P:
-					_toggle_overlay("parliament")
-				KEY_C:
-					# The Cabinet (where the game has none, nothing).
-					if _cabinet.is_empty():
-						handled = false
-					else:
-						_toggle_overlay("cabinet")
-				KEY_A:
-					if add_sheet_open():
-						_add_sheet.close()
-					else:
-						open_add_policy()
-				KEY_SLASH:
-					search.grab_focus()
-					search.select_all()
-				KEY_K:
-					if _key_sheet != null and _key_sheet.visible:
-						_key_sheet.close()
-					else:
-						show_key()
-				KEY_R:
-					toggle_report()
-				KEY_F11:
-					set_fullscreen(not fullscreen)
-				KEY_F5:
-					# F5 is for people who write mods.
-					reload_model()
-				_:
-					handled = false
-		if handled:
-			get_viewport().set_input_as_handled()
-			return
-	# Esc shuts what is on top: a popup, then a sheet, then the report under them (it
-	# shut the report first, unseen under a question put after a run of months).
-	if event.is_action_pressed("ui_cancel"):
-		if popup.is_open():
-			close_popup()
-		elif cabinet_panel.choosing != "" and _top_sheet() == _cabinet_sheet:
-			cabinet_panel.choose("")  # from the back benches to the posts
-		else:
-			var shut := false
-			for i in range(_sheets.get_child_count() - 1, -1, -1):
-				var sheet: Sheet = _sheets.get_child(i)
-				if sheet.visible and not sheet.is_queued_for_deletion():
-					# The sheet on top shuts, or shakes when it must be answered (Esc
-					# passed over the pledges' sheet and shut what was under it).
-					if sheet.closable:
-						sheet.close()
-					else:
-						sheet.nudge()
-					shut = true
-					break
-			if not shut and report.visible:
-				report.dismiss()
-			elif not shut and board.open_area != "":
-				board.close_area()  # an area opened on the board
+	var handled := false
+	if event is InputEventKey and event.pressed:
+		if not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+			handled = not event.echo and started and not _typing() and _key_alone(event.keycode)
+		elif event.ctrl_pressed and not (event.alt_pressed or event.meta_pressed):
+			handled = _key_with_ctrl(event.keycode)
+	if not handled and event.is_action_pressed("ui_cancel"):
+		_shut_top()
+		handled = true
+	if handled:
 		get_viewport().set_input_as_handled()
+
+
+## A key pressed with Ctrl; whether it was one of the game's.
+func _key_with_ctrl(key: Key) -> bool:
+	match key:
+		KEY_F:
+			if started:
+				search.grab_focus()
+				search.select_all()
+		# The size of the screen, as in every program: Ctrl and plus, minus, nought.
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+			step_scale(1)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			step_scale(-1)
+		KEY_0, KEY_KP_0:
+			set_ui_scale(0.0)
+		_:
+			return false
+	return true
+
+
+## A key pressed alone; whether it was one of the game's. Space for next month (a focused field
+## keeps its keys; Enter no longer); B the Budget, P Parliament, K the key. R the month's report;
+## the letters only while the Menu's "Letter keys" is on.
+func _key_alone(key: Key) -> bool:
+	if not letter_keys and key in [KEY_B, KEY_P, KEY_C, KEY_A, KEY_SLASH, KEY_K, KEY_R]:
+		return false
+	match key:
+		KEY_SPACE:
+			if not _month_key_runs():
+				return false  # the control with the keyboard has it
+			_month_key()
+		KEY_ENTER, KEY_KP_ENTER:
+			return false  # never the month (nothing took it: nothing happens)
+		KEY_B:
+			_toggle_overlay("budget")
+		KEY_P:
+			_toggle_overlay("parliament")
+		KEY_C:
+			# The Cabinet (where the game has none, nothing).
+			if _cabinet.is_empty():
+				return false
+			_toggle_overlay("cabinet")
+		KEY_A:
+			if add_sheet_open():
+				_add_sheet.close()
+			else:
+				open_add_policy()
+		KEY_SLASH:
+			search.grab_focus()
+			search.select_all()
+		KEY_K:
+			if _key_sheet != null and _key_sheet.visible:
+				_key_sheet.close()
+			else:
+				show_key()
+		KEY_R:
+			toggle_report()
+		KEY_F11:
+			set_fullscreen(not fullscreen)
+		KEY_F5:
+			# F5 is for people who write mods.
+			reload_model()
+		_:
+			return false
+	return true
+
+
+## Esc shuts what is on top: a popup, then a sheet, then the report under them (it
+## shut the report first, unseen under a question put after a run of months).
+func _shut_top() -> void:
+	if popup.is_open():
+		close_popup()
+		return
+	if cabinet_panel.choosing != "" and _top_sheet() == _cabinet_sheet:
+		cabinet_panel.choose("")  # from the back benches to the posts
+		return
+	for i in range(_sheets.get_child_count() - 1, -1, -1):
+		var sheet: Sheet = _sheets.get_child(i)
+		if sheet.visible and not sheet.is_queued_for_deletion():
+			# The sheet on top shuts, or shakes when it must be answered (Esc
+			# passed over the pledges' sheet and shut what was under it).
+			if sheet.closable:
+				sheet.close()
+			else:
+				sheet.nudge()
+			return
+	if report.visible:
+		report.dismiss()
+	elif board.open_area != "":
+		board.close_area()  # an area opened on the board
 
 
 ## The acknowledgement the scenario's map of the country asks for (the file's
@@ -5441,146 +5462,19 @@ func _build_report() -> void:
 	var months := game.steps_done() - int(from["step"])
 	if months <= 0:
 		return
-	var bills := []
-	var decisions := []
-	var changes := game.changes()
-	for i in range(int(from["changes"]), changes.size()):
-		var c: Dictionary = changes[i]
-		var lever := str(c["lever"])
-		var key := board.holds(lever)
-		var passed: bool = c.get("passed", true)
-		if key == "" and passed:
-			# An answer to a question, told among the decisions.
-			for d in dilemmas:
-				var options: Array = d.get("options", [])
-				if str(d["name"]) == lever and int(c["value"]) >= 1 and int(c["value"]) <= options.size():
-					# Under "Your decisions", the question and the answer in two columns, as the
-					# pennant and the answered question's sheet name them; the line opens that sheet.
-					decisions.append(_report_line(str(d.get("label", lever)), str(options[int(c["value"]) - 1].get("label", "")), "plain",
-						"answer:%s:%d" % [lever, int(c["value"])], ": "))
-					# Under it, what the answer did to the figures its sheet stated, as the model has them.
-					decisions.append_array(_event_outcomes(lever, int(c["value"]), int(c["step"])))
-			continue
-		var was: Variant = from.get("levers", {}).get(lever, game.latest(lever)) if passed else game.latest(lever)
-		var what := _bill_words(lever, c["value"], was, passed and not c.get("refused", false))
-		# A line opens the policy's popup while it is on the board, else its area's list.
-		if not board.nodes.has(key):
-			key = "add:" + key if key != "" and board.available.has(key) else ""
-		# Each line also as the report sets it, in two columns: its name, and what
-		# became of it (`text` is the same words in one piece, as the checks read them).
-		if c.get("refused", false):
-			# What it lacked, as the popup and the top bar said it before the month.
-			var lack := _shortfall(c)
-			bills.append(_report_line(what, ("refused, " + Format.short(lack)) if lack > 0.0 else "refused, it needed " + Format.capital(float(c["cost"])), "notice", key, ": "))
-		elif not passed:
-			bills.append(_report_line(what, "voted down, " + Format.vote(int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])), "notice", key, ": "))
-		elif what.contains(" introduced"):
-			bills.append(_report_line(what.get_slice(" introduced", 0), "introduced" + what.get_slice(" introduced", 1), "good", key))
-		# One outcome, one colour: a bill that passed is good news however it is worded
-		# ("introduced at £600 a car" was green, "passed" beside it in ink).
-		elif what.ends_with(" repealed"):
-			bills.append(_report_line(what.trim_suffix(" repealed"), "repealed", "good", key))
-		else:
-			bills.append(_report_line(what, "passed", "good", key, ": "))
-		# What the bill cost, under what became of it: its price if it passed, nought if it
-		# was voted down or refused (the engine spends capital only on a bill that passes:
-		# crates/core/src/sim.rs, `passes`).
-		if c.get("cost") != null and float(c["cost"]) >= 0.0:
-			bills[-1]["price"] = _spent_on(c)
-		# Your own MPs who voted against it, a figure after what became of it.
-		if int(c.get("rebels", 0)) > 0 and not c.get("refused", false):
-			var rebels := int(c["rebels"])
-			bills[-1]["figure"] = str(bills[-1]["figure"]) + " · %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
-			bills[-1]["text"] = str(bills[-1]["text"]) + " · %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
+	var put := _bills_and_answers(from)
+	var bills: Array = put[0]
+	var decisions: Array = put[1]
 	if int(from["step"]) == 0 and bills.is_empty() and decisions.is_empty():
 		return  # the base month: nothing before it to compare with, and nothing put forward
-	var moves := []
-	var values: Dictionary = from["values"]
-	# Backing for the government before and after a change of government are not one
-	# figure moving: those rows are left out of "Most affected".
-	var new_government := government_changed_since(int(from["step"]))
-	var support_row := str(play.get("politics", {}).get("support", ""))
-	for key in values:
-		var node: Dictionary = board.nodes.get(key, {})
-		var before: Variant = values[key]
-		var now: Variant = latest_value(str(node.get("row", ""))) if not node.is_empty() else null
-		if before == null or now == null or typeof(now) == TYPE_BOOL:
-			continue
-		if new_government and backs_government(str(node["row"])):
-			continue
-		# The deck's own figures (the months to exit day, the whips' count) are told by
-		# its questions' lines and the exit clock; a month's count down is not news.
-		if str(node["row"]).begins_with(EVENTS):
-			continue
-		var entry: Dictionary = entries.get(node["name"], {})
-		# A count that runs on "since May 2017" grows every month; its growing is not news.
-		if str(entry.get("per", "")).begins_with("since"):
-			continue
-		var d := float(now) - float(before)
-		var shown: String = fmt.change(entry, d)
-		if shown == "no change":
-			continue
-		# How unusual the move is: against the row's own mean monthly move before these months
-		# (over as many months as there are), and never less than a small floor.
-		var usual := _usual_move(str(node["row"]), months)
-		var least := 0.0005 if fmt.is_rate(entry) else absf(float(before)) * 0.001
-		# A group's approval is weighed by how far it moved apart from the whole country's,
-		# against how far it usually does: four groups at −0.65 pts beside approval's −0.66 filled
-		# "Most affected" and the quiet month's line, and said nothing the centre did not.
-		var apart := d
-		if node["kind"] == "group" and support_row != "" and game.latest(support_row) != null and from.get("support") != null:
-			apart = d - (float(game.latest(support_row)) - float(from["support"]))
-			usual = _usual_move(str(node["row"]), months, support_row)
-		var score := absf(apart) / maxf(usual * sqrt(float(months)), maxf(least, 1e-12))
-		var better := str(node.get("better", ""))
-		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
-		# A group's backing of the government: "approval", or in a coalition "coalition
-		# approval" (PoliticsPanel.approval_words).
-		var label := str(node["label"]) + (": " + _backing_words() if node["kind"] == "group" else "")
-		# The figure's own sign says which way (an arrow before it said it twice).
-		var line := _report_line(label, shown, tone, key, "  ")
-		line["row"] = str(node["row"])  # for what the month's bills did to it
-		line["entry"] = str(node["name"])
-		moves.append([score, line])
-	moves.sort_custom(func(a, b): return a[0] > b[0])
-	var sits := []
-	var was_on: Dictionary = from["situations"]
-	for entry in situations:
-		var name := str(entry["name"])
-		var now: bool = _situations_on.get(name, false)
-		if now == bool(was_on.get(name, false)):
-			continue
-		# A bad situation ending is good news, in the good colour, and a good one ending
-		# the bad ("Recession is over" was in ink while "Recession began" was red).
-		# One that waited for a date is neither: exit day comes with a deal or with none.
-		var good := _situation_good(entry)
-		var dated: bool = not now and play.get("web", {}).get("situation_dates", {}).has(name)
-		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
-			"plain" if dated else ("good" if good == now else "bad"), "situation:" + name))
+	var moves := _figures_moved(from, months)
+	var sits := _situation_turns(from["situations"])
 	sits.append_array(_referendum_lines(months))
-	# An election in these months, which opens Parliament.
-	var elections := []
-	var settings: Dictionary = play.get("politics", {})
-	var held: PackedFloat64Array = game.series(str(settings.get("election", ""))) if str(settings.get("election", "")) != "" else PackedFloat64Array()
-	for i in range(maxi(0, held.size() - months), held.size()):
-		if held[i] >= 0.5:
-			elections.append({"text": "The general election: the results", "tone": "plain", "key": "election"})
-			break
+	var elections := _election_line(months)
 	var last := game.steps_done() - 1
 	# A title names its months in full ("July 2025 to November 2025").
 	var heading := fmt.month_name(last) if months == 1 else "%s to %s" % [fmt.month_name(int(from["step"])), fmt.month_name(last)]
-	# A run of months stopped short by a question ends with it, in the waiting colour, and the
-	# line opens it: the report of five months asked for as a year said nothing of why.
-	var stopped := []
-	var waiting := unanswered_dilemmas()
-	# A scandal that struck the player's government in a single month is named too, as a
-	# question waiting (the model's scandals are the questions named "scandal_..."); an opposition
-	# party's is a situation, and "began" under Situations.
-	if months == 1 and not lost:
-		waiting = waiting.filter(func(d): return str(d["name"]).begins_with("scandal_"))
-	# Each of them (a leadership challenge put beside another question was left out).
-	for d in waiting if not lost else []:
-		stopped.append({"text": "Decide: " + str(d.get("label", d["name"])), "tone": "ask", "key": "question", "dilemma": str(d["name"])})
+	var stopped := _stopped_by(months)
 	# A run cut short says so in its kicker ("5 of 12 months") and puts what stopped it
 	# first ("Awaiting your decision"); only a question stops a run (the bridge runs every month
 	# asked for unless a question waits or the simulation fails, which says so on the strip).
@@ -5659,6 +5553,169 @@ func _build_report() -> void:
 		strip.show_line(news, false, 0.0, true)
 
 
+## The report's lines for the bills and the answers of the months since `from`: [bills, answers].
+func _bills_and_answers(from: Dictionary) -> Array:
+	var bills := []
+	var decisions := []
+	var changes := game.changes()
+	for i in range(int(from["changes"]), changes.size()):
+		var c: Dictionary = changes[i]
+		var lever := str(c["lever"])
+		var key := board.holds(lever)
+		var passed: bool = c.get("passed", true)
+		if key == "" and passed:
+			# An answer to a question, told among the decisions: the question and the answer in two
+			# columns, as the pennant and the answered question's sheet name them; the line opens that sheet.
+			var said := _answer_names(lever, int(c["value"]))
+			if not said.is_empty():
+				decisions.append(_report_line(said[0], said[1], "plain", "answer:%s:%d" % [lever, int(c["value"])], ": "))
+				# Under it, what the answer did to the figures its sheet stated, as the model has them.
+				decisions.append_array(_event_outcomes(lever, int(c["value"]), int(c["step"])))
+			continue
+		var was: Variant = from.get("levers", {}).get(lever, game.latest(lever)) if passed else game.latest(lever)
+		var what := _bill_words(lever, c["value"], was, passed and not c.get("refused", false))
+		# A line opens the policy's popup while it is on the board, else its area's list.
+		if not board.nodes.has(key):
+			key = "add:" + key if key != "" and board.available.has(key) else ""
+		# Each line also as the report sets it, in two columns: its name, and what
+		# became of it (`text` is the same words in one piece, as the checks read them).
+		if c.get("refused", false):
+			# What it lacked, as the popup and the top bar said it before the month.
+			var lack := _shortfall(c)
+			bills.append(_report_line(what, ("refused, " + Format.short(lack)) if lack > 0.0 else "refused, it needed " + Format.capital(float(c["cost"])), "notice", key, ": "))
+		elif not passed:
+			bills.append(_report_line(what, "voted down, " + Format.vote(int(c["votes_for"]), int(c["seats"]) - int(c["votes_for"])), "notice", key, ": "))
+		elif what.contains(" introduced"):
+			bills.append(_report_line(what.get_slice(" introduced", 0), "introduced" + what.get_slice(" introduced", 1), "good", key))
+		# One outcome, one colour: a bill that passed is good news however it is worded
+		# ("introduced at £600 a car" was green, "passed" beside it in ink).
+		elif what.ends_with(" repealed"):
+			bills.append(_report_line(what.trim_suffix(" repealed"), "repealed", "good", key))
+		else:
+			bills.append(_report_line(what, "passed", "good", key, ": "))
+		# What the bill cost, under what became of it: its price if it passed, nought if it
+		# was voted down or refused (the engine spends capital only on a bill that passes:
+		# crates/core/src/sim.rs, `passes`).
+		if c.get("cost") != null and float(c["cost"]) >= 0.0:
+			bills[-1]["price"] = _spent_on(c)
+		# Your own MPs who voted against it, a figure after what became of it.
+		if int(c.get("rebels", 0)) > 0 and not c.get("refused", false):
+			var against := " · %d rebel%s" % [int(c["rebels"]), "" if int(c["rebels"]) == 1 else "s"]
+			bills[-1]["figure"] = str(bills[-1]["figure"]) + against
+			bills[-1]["text"] = str(bills[-1]["text"]) + against
+	return [bills, decisions]
+
+
+## A question's name and its answer `k` in words, or nothing where it has no such answer.
+func _answer_names(name: String, k: int) -> PackedStringArray:
+	for d in dilemmas:
+		var options: Array = d.get("options", [])
+		if str(d["name"]) == name and k >= 1 and k <= options.size():
+			return PackedStringArray([str(d.get("label", name)), str(options[k - 1].get("label", ""))])
+	return PackedStringArray()
+
+
+## The figures that moved since `from`, `months` ago, the most unusual move first: [how unusual,
+## the report's line].
+func _figures_moved(from: Dictionary, months: int) -> Array:
+	var moves := []
+	var values: Dictionary = from["values"]
+	# Backing for the government before and after a change of government are not one
+	# figure moving: those rows are left out of "Most affected".
+	var new_government := government_changed_since(int(from["step"]))
+	var support_row := str(play.get("politics", {}).get("support", ""))
+	for key in values:
+		var node: Dictionary = board.nodes.get(key, {})
+		var before: Variant = values[key]
+		var now: Variant = latest_value(str(node.get("row", ""))) if not node.is_empty() else null
+		if before == null or now == null or typeof(now) == TYPE_BOOL:
+			continue
+		if new_government and backs_government(str(node["row"])):
+			continue
+		# The deck's own figures (the months to exit day, the whips' count) are told by
+		# its questions' lines and the exit clock; a month's count down is not news.
+		if str(node["row"]).begins_with(EVENTS):
+			continue
+		var entry: Dictionary = entries.get(node["name"], {})
+		# A count that runs on "since May 2017" grows every month; its growing is not news.
+		if str(entry.get("per", "")).begins_with("since"):
+			continue
+		var d := float(now) - float(before)
+		var shown: String = fmt.change(entry, d)
+		if shown == "no change":
+			continue
+		# How unusual the move is: against the row's own mean monthly move before these months
+		# (over as many months as there are), and never less than a small floor.
+		var usual := _usual_move(str(node["row"]), months)
+		var least := 0.0005 if fmt.is_rate(entry) else absf(float(before)) * 0.001
+		# A group's approval is weighed by how far it moved apart from the whole country's,
+		# against how far it usually does: four groups at −0.65 pts beside approval's −0.66 filled
+		# "Most affected" and the quiet month's line, and said nothing the centre did not.
+		var apart := d
+		if node["kind"] == "group" and support_row != "" and game.latest(support_row) != null and from.get("support") != null:
+			apart = d - (float(game.latest(support_row)) - float(from["support"]))
+			usual = _usual_move(str(node["row"]), months, support_row)
+		var score := absf(apart) / maxf(usual * sqrt(float(months)), maxf(least, 1e-12))
+		var better := str(node.get("better", ""))
+		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
+		# A group's backing of the government: "approval", or in a coalition "coalition
+		# approval" (PoliticsPanel.approval_words).
+		var label := str(node["label"]) + (": " + _backing_words() if node["kind"] == "group" else "")
+		# The figure's own sign says which way (an arrow before it said it twice).
+		var line := _report_line(label, shown, tone, key, "  ")
+		line["row"] = str(node["row"])  # for what the month's bills did to it
+		line["entry"] = str(node["name"])
+		moves.append([score, line])
+	moves.sort_custom(func(a, b): return a[0] > b[0])
+	return moves
+
+
+## The situations that began or ended since those of `was_on` were on.
+func _situation_turns(was_on: Dictionary) -> Array:
+	var sits := []
+	for entry in situations:
+		var name := str(entry["name"])
+		var now: bool = _situations_on.get(name, false)
+		if now == bool(was_on.get(name, false)):
+			continue
+		# A bad situation ending is good news, in the good colour, and a good one ending
+		# the bad ("Recession is over" was in ink while "Recession began" was red).
+		# One that waited for a date is neither: exit day comes with a deal or with none.
+		var good := _situation_good(entry)
+		var dated: bool = not now and play.get("web", {}).get("situation_dates", {}).has(name)
+		sits.append(_report_line(str(entry.get("label", name)), "began" if now else "is over",
+			"plain" if dated else ("good" if good == now else "bad"), "situation:" + name))
+	return sits
+
+
+## The report's line for an election in the last `months`, which opens Parliament.
+func _election_line(months: int) -> Array:
+	var settings: Dictionary = play.get("politics", {})
+	var held: PackedFloat64Array = game.series(str(settings.get("election", ""))) if str(settings.get("election", "")) != "" else PackedFloat64Array()
+	for i in range(maxi(0, held.size() - months), held.size()):
+		if held[i] >= 0.5:
+			return [{"text": "The general election: the results", "tone": "plain", "key": "election"}]
+	return []
+
+
+## The questions that wait, each a line that opens it. A run of months stopped short by one ends
+## with it, in the waiting colour: the report of five months asked for as a year said nothing of why.
+func _stopped_by(months: int) -> Array:
+	if lost:
+		return []
+	var stopped := []
+	var waiting := unanswered_dilemmas()
+	# A scandal that struck the player's government in a single month is named too, as a
+	# question waiting (the model's scandals are the questions named "scandal_..."); an opposition
+	# party's is a situation, and "began" under Situations.
+	if months == 1:
+		waiting = waiting.filter(func(d): return str(d["name"]).begins_with("scandal_"))
+	# Each of them (a leadership challenge put beside another question was left out).
+	for d in waiting:
+		stopped.append({"text": "Decide: " + str(d.get("label", d["name"])), "tone": "ask", "key": "question", "dilemma": str(d["name"])})
+	return stopped
+
+
 ## The last report's heading, sections, span and cut, as set_report was given them.
 var _report_args := []
 
@@ -5676,13 +5733,12 @@ func _report_answered(name: String, answer: int) -> void:
 	for section in _report_args[1]:
 		for line in section[1]:
 			if line is Dictionary and str(line.get("dilemma", "")) == name and str(line.get("tone", "")) == "ask":
-				for d in dilemmas:
-					var options: Array = d.get("options", [])
-					if str(d["name"]) == name and answer >= 1 and answer <= options.size():
-						line["text"] = answer_words(str(d.get("label", name)), str(options[answer - 1].get("label", "")), "from " + fmt.month_name(game.steps_done()))
-						line["tone"] = "plain"
-						line["key"] = "answer:%s:%d" % [name, answer]
-						changed = true
+				var said := _answer_names(name, answer)
+				if not said.is_empty():
+					line["text"] = answer_words(said[0], said[1], "from " + fmt.month_name(game.steps_done()))
+					line["tone"] = "plain"
+					line["key"] = "answer:%s:%d" % [name, answer]
+					changed = true
 	if changed:
 		report.set_report(_report_args[0], _report_args[1], _report_args[2], _report_args[3])
 		if report.visible:
@@ -5726,12 +5782,9 @@ func _with_answer_part(decisions: Array) -> Array:
 		if str(decisions[i].get("key", "")) == key:
 			at = i
 	if at < 0:
-		var name := str(_answer_part["name"])
-		for d in dilemmas:
-			var options: Array = d.get("options", [])
-			var k := int(_answer_part["answer"])
-			if str(d["name"]) == name and k >= 1 and k <= options.size():
-				decisions.append(_report_line(str(d.get("label", name)), str(options[k - 1].get("label", "")), "plain", key, ": "))
+		var said := _answer_names(str(_answer_part["name"]), int(_answer_part["answer"]))
+		if not said.is_empty():
+			decisions.append(_report_line(said[0], said[1], "plain", key, ": "))
 		at = decisions.size() - 1
 	var out := decisions.slice(0, at + 1)
 	out.append_array(part)
@@ -7031,36 +7084,22 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 			continue
 		var label := str(post["label"])
 		if bool(post.get("closed", false)):  # the department went, and the minister with it
-			var line := _report_line(label, "post closed", "plain", "cabinet", ": ")
-			line["news"] = true
-			out.append(line)
+			out.append(_cabinet_news(label, "post closed", "plain"))
 			continue
 		if had > 0:
 			var gone: Dictionary = _cabinet["ministers"][had - 1]
-			if bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)) and let_go and scandal_post != null and int(scandal_post) == i + 1:
-				var line := _report_line(label, str(gone["name"]) + " let go", "bad", "cabinet", ": ")  # post left, verdict right, one line
-				line["news"] = true
-				out.append(line)
-			elif bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)):
-				var line := _report_line(label, str(gone["name"]) + " resigned", "bad", "cabinet", ": ")
-				line["price"] = float(_cabinet["resign_cost"])  # what the resignation took from the capital
-				line["loss"] = true  # a signed loss, "−10.0"
-				line["news"] = true
-				out.append(line)
+			var name := str(gone["name"])
+			if bool(gone["out"]) and not bool(before.get(had, {}).get("out", false)):
+				if let_go and scandal_post != null and int(scandal_post) == i + 1:
+					out.append(_cabinet_news(label, name + " let go", "bad"))
+				else:
+					out.append(_cabinet_news(label, name + " resigned", "bad", _cabinet["resign_cost"]))
 			elif not bool(gone["out"]) and int(gone["post"]) < 0:
-				var line := _report_line(label, str(gone["name"]) + " replaced", "plain", "cabinet", ": ")
-				line["news"] = true
-				out.append(line)
+				out.append(_cabinet_news(label, name + " replaced", "plain"))
 		if holder > 0:
-			var line := _report_line(label, str(_cabinet["ministers"][holder - 1]["name"]) + " appointed", "good", "cabinet", ": ")
-			line["price"] = float(then.get("price", 0.0))  # the change's price, as the sheet showed it
-			line["loss"] = true  # a signed loss, "−10.0"
-			line["news"] = true
-			out.append(line)
+			out.append(_cabinet_news(label, str(_cabinet["ministers"][holder - 1]["name"]) + " appointed", "good", then.get("price", 0.0)))
 		else:
-			var line := _report_line(label, "empty · bills %s" % Cabinet.Words.cost(float(post["factor"])), "bad", "cabinet", ": ")
-			line["news"] = true
-			out.append(line)
+			out.append(_cabinet_news(label, "empty · bills %s" % Cabinet.Words.cost(float(post["factor"])), "bad"))
 	for m in _cabinet["ministers"]:
 		if not bool(m["restless"]) or int(m["post"]) < 0:
 			continue
@@ -7069,6 +7108,17 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 		line["news"] = not bool(before.get(int(m["number"]), {}).get("restless", false))
 		out.append(line)
 	return out
+
+
+## A line of the cabinet's news, the post left and what became of it right; `price` is what it took
+## from the political capital, a signed loss ("−10.0"), null for nothing.
+func _cabinet_news(post: String, said: String, tone: String, price: Variant = null) -> Dictionary:
+	var line := _report_line(post, said, tone, "cabinet", ": ")
+	line["news"] = true
+	if price != null:
+		line["price"] = float(price)
+		line["loss"] = true
+	return line
 
 
 ## The minister whose post holds `lever`'s bills: {name, post, factor} ({} for none).
@@ -7455,17 +7505,17 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 		var values: PackedFloat64Array = game.series(row)
 		return values[step] if step >= 0 and step < values.size() and not is_nan(values[step]) else null
 	var key := "answer:%s:%d" % [name, answer]
-	var party: Variant = at.call(name + "_party_done")
-	if party != null and roundf(float(party)) != 0.0:
-		out.append(_under_line("Party", Format.signed(roundf(float(party)), 0), "good" if float(party) > 0.0 else "bad", key, "  "))
+	# [what moved, the row that holds by how much]
+	var parts := [["Party", "_party_done"]]
 	for second in [false, true]:
-		var done: Variant = at.call(name + ("_loyalty2_done" if second else "_loyalty_done"))
 		var who := _event_minister(name, second)
-		if done != null and roundf(float(done)) != 0.0 and who != "":
-			out.append(_under_line(who + " loyalty", Format.signed(roundf(float(done)), 0), "good" if float(done) > 0.0 else "bad", key, "  "))
-	var capital: Variant = at.call(name + "_capital_done")
-	if capital != null and roundf(float(capital)) != 0.0:
-		out.append(_under_line("Political capital", Format.signed(roundf(float(capital)), 0), "good" if float(capital) > 0.0 else "bad", key, "  "))
+		if who != "":
+			parts.append([who + " loyalty", "_loyalty2_done" if second else "_loyalty_done"])
+	parts.append(["Political capital", "_capital_done"])
+	for part in parts:
+		var by: Variant = at.call(name + part[1])
+		if by != null and roundf(float(by)) != 0.0:
+			out.append(_under_line(part[0], Format.signed(roundf(float(by)), 0), "good" if float(by) > 0.0 else "bad", key, "  "))
 	# A vote on the deal this answer put ("Deal passed  +4"), and exit day where it moved.
 	var vote_words: Array = play.get("events", {}).get("vote", [])
 	var passed: Variant = at.call("events_passed_now")

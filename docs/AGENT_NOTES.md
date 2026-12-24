@@ -54,6 +54,18 @@ Do not set one thing against another for effect.
   buttons and gaps with the makers in `client/scripts/palette.gd`.
 - Words that search finds a policy, setting, statistic or group by are data: `also = [...]` in the
   scenario's `[play.web]`, not in a script (`docs/spec/05-game-client.md`).
+- `client/tests/perf_check.gd` has the speed budgets. You may add one. Do not move one that is there.
+- A saved game is packed (`crates/godot/src/pack.rs`). `polisim game --load` does not read the client's file.
+- A game started or loaded on a screen is built over several frames (`_breathe` in `main.gd`, `lay_in_steps` in
+  `web.gd`). Scripted checks build it in one go unless they set `in_steps`. Keep a new slow part of it behind a
+  `_breathe()`.
+- After a change to the board's layout, compare every node's and name's place before and after, on both sides of the
+  2017 game and on the 2025 game, at 1366x768 and 1440x900.
+- `node tools/web/smoke.js dist/web` plays the web build in a browser (it needs Playwright). Run it after a change to
+  the bridge, to saving or to the start of a game. CI runs it too.
+- `tests/test_uk2017_long_run.py` holds the economy over ten years with nothing changed.
+  `tests/test_uk2017_later.py` holds a second term's questions and their costs (`tools/uk/later.py`). Run both after a
+  change to the 2017 model.
 - CI runs on a pull request and on main, not on a bare branch push.
 - CI is the full gate. Run the fast checks (format, lints, Rust tests, Python tests, goldens) and
   only the client checks your change touches (`check_client.py --only NAME`).

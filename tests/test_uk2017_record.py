@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017, played
+from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017, opened, played
 from engine import Model, Simulation, load_model, load_scenario
 
 MODS = MODS_2017["conservative"]
@@ -28,7 +28,7 @@ def bare(levers: dict | None = None, at: int = 3) -> list[dict]:
 
 def first_answers() -> list[dict]:
     scenario, model = load_scenario(SCENARIO), Model(SCENARIO, mods=MODS)
-    sim = Simulation(model, scenario.seed, scenario.preset, scenario.params, scenario.levers, {})
+    sim = opened(scenario, model)
     return [row for row, _ in played(sim, MONTHS)]
 
 

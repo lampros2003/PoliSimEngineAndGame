@@ -116,8 +116,10 @@ elements are `events_...` and the client states their figures as it does the 202
 - Leaving (stage S43.6): barriers to trade with the EU (`events_barrier`) rise with the deal's
   place, from 2.5% at the single market and customs union to 10% with no deal. They phase in
   over three years after the transition, or one year after no deal. They cut exports to the EU
-  by 2.5 times the barrier and imports from it by 1.5 times. They raise import prices, and they
-  lower productivity by up to 10% at the far end (12% with no deal). They raise no revenue.
+  by 2.5 times the barrier and imports from it by 1.2 times, so both fall by about as much. Firms at home
+  take workers to make what the barriers keep out. The barriers raise import prices, and they lower output
+  per job by up to 5.2% at the far end. No deal takes 1.64 times as much, building up over ten years. They
+  raise no revenue.
 - Uncertainty over Brexit (`events_uncertainty`, 0 to 1) rises as exit day nears without a
   ratified deal, and with a harder aim and lost votes. It lowers business investment by up to
   15%. A deal settles most of it; no deal keeps it high for years.
@@ -127,7 +129,9 @@ elements are `events_...` and the client states their figures as it does the 202
   trade block.
 - After no deal households do not draw on savings to pay for the pound's further fall, as they did
   after 2016 (`events_spending_kept`), and stamp duty, capital gains tax and inheritance tax fall
-  with house prices and sales (`events_house_fall`, `events_homes_sold`). Against a deal, borrowing
+  with house prices and sales (`events_house_fall`, `events_homes_sold`). Business investment and
+  household spending fall further for some years (`events_investment_kept`, `events_spending_kept`),
+  near the OBR's stress test. Against a deal, borrowing
   is £8bn higher in the first full year and £24bn to £29bn a year after. The OBR's stress test of
   July 2019 has £30bn, then £34bn to £24bn. It counts tariffs of £6bn to £10bn a year, which the
   game has not, and no saving of the payments to the EU, which the game has.
@@ -139,18 +143,31 @@ elements are `events_...` and the client states their figures as it does the 202
 
   | Ending | GDP | Consumer prices | Business investment | Exports |
   |---|---|---|---|---|
-  | Deal at 0 (single market and customs union) | −1.2% | +0.4% | −2.3% | −4.2% |
-  | Deal at 2 (a close partnership) | −3.6% | +1.6% | −7.2% | −10.3% |
-  | Deal at 3 (a free trade deal) | −4.4% | +2.0% | −9.1% | −13.3% |
-  | Deal at 4 | −5.2% | +2.3% | −11.0% | −16.2% |
-  | No deal | −6.3% | +5.1% | −14.8% | −16.8% |
+  | Deal at 0 (single market and customs union) | −1.0% | +0.7% | −1.4% | −3.4% |
+  | Deal at 2 (a close partnership) | −4.0% | +2.3% | −6.0% | −8.3% |
+  | Deal at 3 (a free trade deal) | −4.8% | +2.9% | −7.4% | −10.7% |
+  | Deal at 4 | −5.6% | +3.4% | −8.8% | −13.1% |
+  | No deal | −8.1% | +6.3% | −15.9% | −13.1% |
 
-  No deal costs about 2% of GDP and £26bn to £41bn a year of borrowing in its first three years.
-  A deal costs little in its first years: the weaker pound lifts exports until the barriers come.
+  These are of one game each, measured in stage S83. No deal costs 1.4% to 2.6% of GDP in each of its first four
+  years. A deal costs little in its first years: the weaker pound lifts exports until the barriers come.
   A Brexit question's sheet states each answer's "GDP in the end" and "Prices in the end" from
-  `brexit.ECONOMY`, which holds these figures.
+  `brexit.ECONOMY`. A test holds its figures within half a point of the model's.
 - The model's own questions wait while the talks are under way. The fuel protest and the energy
-  price shock are off.
+  price shock of the model are off.
+- Stage S82: the Brexit Secretary's post closes when the country has left or stays.
+
+## A second term (stages S81 and S82)
+
+`tools/uk/later.py` writes nine questions that come from July 2022: the public pay claim, the NHS winter, a
+steelworks, a water company, defence spending, full prisons, universities, small boats and, once fuel duty is
+raised, a fuel protest. Each has costs from a source, as a share of a budget line, so they grow with it. Each is
+drawn by chance, and comes sooner after quiet months. The party conference puts its question every second year from
+then. A second term asks 14 to 19 questions that are not on Brexit, about as many as a first.
+`tests/test_uk2017_later.py` holds the number (11 to 22) and the costs. The chip maker, net zero and energy price questions
+stay off.
+
+The deck's limit of 26 questions counts over five years, not over the whole game.
 
 ## The world after 2019 (stage S43.9)
 
@@ -195,6 +212,9 @@ poverty, poverty, homes, crime and emissions; each wing shades the list. They ar
 Parliament (`pledge_months_ahead`: 60 in May 2017), and the June 2017 election neither judges
 them nor asks for new ones. An election called early judges them in full (`brexit.toml` patches
 `pledge_weight`).
+
+A pledge renewed for a later term is set from the statistic as it stands then. Net migration asks for a fifth less, and
+the waiting list for 600,000 more at most, not the first term's change.
 
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|

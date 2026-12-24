@@ -1,7 +1,7 @@
 # Plan from here
 
 This file holds the stages up to S52, the owner's standing rules, how we work and stage S2's plan.
-Stages from S53 on have one line each in `docs/CHANGELOG.md` and no plan here. What waits for the
+Stages from S53 on (S83 is the latest) have one line each in `docs/CHANGELOG.md` and no plan here. What waits for the
 owner is in `docs/DECISIONS.md`. The long-range roadmap and the evidence behind it are in
 `reports/PoliSim engine architecture pathways.md`.
 
@@ -102,9 +102,8 @@ Earlier decisions (the 22-question ballot) are in
   the pull request's CI run, plus a short note saying what to try.
 - **CI is the gate.** A milestone is not done until CI is green on Windows and Linux:
   formatting, lints, the engine's tests, the behaviour tests in `tests/`, the recorded
-  hashes, the hindcast check, and from S2 on a scripted test of the client. (Until stage
-  S14.2 it also ran the Python reference's tests and random scenarios through both
-  implementations.)
+  hashes, the hindcast check, a scripted test of the client, and the web build played in a
+  browser (`tools/web/smoke.js`).
 - **The specification is the definition.** Since stage S14.2 the engine is the only
   implementation: any change to simulation behaviour goes into the contract (`docs/spec/`)
   first, then the engine, and re-records the hashes on purpose. Features that only observe a

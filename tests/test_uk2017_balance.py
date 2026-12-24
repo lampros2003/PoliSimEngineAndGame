@@ -33,8 +33,8 @@ import random
 import statistics
 import unittest
 
-from tests.support import MODS_2017, UK2017
-from engine import Model, Simulation, load_scenario, run_side_by_side
+from tests.support import MODS_2017, UK2017, opened
+from engine import Model, load_scenario, run_side_by_side
 from tests.test_uk2017_terms import PLANS, offered
 
 SCENARIOS = UK2017 / "scenarios"
@@ -106,8 +106,7 @@ def term(model: Model, scenario, wing: str, seed: int, way: str, made: list[str]
     rng = random.Random(seed * 7919 + 13)
     setting = WINGS.get(wing, {"aim": None, "pledges": [], "wait": False})  # a wing played only with no plan
     pledges = made or (setting["pledges"] if way == "careful" else offered(SCENARIOS / f"{wing}.toml")[:3])
-    params = {**scenario.params, **{f"pledge_{p}": True for p in pledges}}
-    sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
+    sim = opened(scenario, model, seed, {f"pledge_{p}": True for p in pledges})
     bills = []
     if way == "careful":
         bills = [("brexit_line", setting["aim"])]

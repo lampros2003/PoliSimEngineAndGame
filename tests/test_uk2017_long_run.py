@@ -21,10 +21,10 @@ import random
 import statistics
 import unittest
 
-from tests.support import MODS_2017, UK2017, played
-from engine import Simulation, load_scenario, run_side_by_side
+from tests.support import ENDINGS_2017, MODS_2017, SIDES_2017, opened, played
+from engine import load_scenario, run_side_by_side
 
-ENDINGS = {"deal": (1, 2.0), "stay": (4, -1.0), "no_deal": (2, -1.0)}
+ENDINGS = ("middle", "stay", "no_deal")
 SEEDS = (1, 2, 3, 4)
 YEARS = 10
 SECOND_TERM = 61  # the month after the election of May 2022
@@ -38,11 +38,8 @@ LAST_YEARS_STAY = LAST_YEARS | {"bank_rate": (0.1, 1.7)}
 
 def game(model, item):
     path, ending, seed = item
-    scenario = load_scenario(path)
-    force, place = ENDINGS[ending]
-    params = scenario.params | {"events_force_ending": force, "events_force_place": place}
     draw = random.Random(seed)
-    sim = Simulation(model, seed, scenario.preset, params, scenario.levers, {})
+    sim = opened(load_scenario(path), model, seed, ENDINGS_2017[ending])
     months = 12 * YEARS if ending != "no_deal" else 72
     return [{"asked": len(put), "governs": bool(row["player_governs"])} | {k: row[k] for k in ANY_YEAR}
             for row, put in played(sim, months, lambda row, name, n: draw.randint(1, n))]
@@ -58,7 +55,7 @@ class LongRun(unittest.TestCase):
     def setUpClass(cls):
         cls.games = {}
         for side, mods in MODS_2017.items():
-            path = UK2017 / "scenarios" / f"2017_{side}.toml"
+            path = SIDES_2017[side]
             items = [(path, ending, seed) for ending in ENDINGS for seed in SEEDS]
             for (_, ending, seed), rows in zip(items, run_side_by_side(path, items, game, mods=mods)):
                 cls.games[side, ending, seed] = rows
@@ -93,7 +90,7 @@ class LongRun(unittest.TestCase):
         for side in MODS_2017:
             gaps = []
             for seed in SEEDS:
-                none, deal = self.games[side, "no_deal", seed], self.games[side, "deal", seed]
+                none, deal = self.games[side, "no_deal", seed], self.games[side, "middle", seed]
                 gaps.append([mean(none, "unemployment_rate", y, y) - mean(deal, "unemployment_rate", y, y) for y in (4, 5, 6)])
             with self.subTest(side=side):
                 for gap in gaps:

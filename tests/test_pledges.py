@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import ROOT, UK_SCENARIO as SCENARIO, played
-from engine import Simulation, load_scenario
+from tests.support import ROOT, UK_SCENARIO as SCENARIO, opened, played
+from engine import load_scenario
 from pledges import PLEDGES
 
 ELECTION = 54  # July 2029, the 55th month of the 2025 scenario
@@ -44,8 +44,7 @@ def run(pledges=(), plan=(), months: int = ELECTION + 1, answer: int | None = 1)
         if lever in SCALED:
             value = round(symbols[lever].initial * value, 2)
         commands.setdefault(step, {})[lever] = value
-    params = {**scenario.params, **{f"pledge_{row}": True for row in pledges}}
-    sim = Simulation(scenario.model, scenario.seed, scenario.preset, params, scenario.levers, commands)
+    sim = opened(scenario, params={f"pledge_{row}": True for row in pledges}, commands=commands)
     return [row for row, _ in played(sim, months, answer)]
 
 
@@ -105,8 +104,7 @@ class NewTerm(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         scenario = load_scenario(SCENARIO)
-        params = {**scenario.params, "pledge_waiting_list": True}
-        sim = Simulation(scenario.model, scenario.seed, scenario.preset, params, scenario.levers, {})
+        sim = opened(scenario, params={"pledge_waiting_list": True})
         rows = [row for row, _ in played(sim, ELECTION + 1)]
         last = rows[ELECTION]
         cls.start = last["crime_incidents"]

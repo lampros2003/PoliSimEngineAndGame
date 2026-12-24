@@ -1,7 +1,15 @@
 //! Between the engine's values and Godot's: a value, a catalogue, an explanation and the events
 //! the interface takes with `poll()`.
 
-use super::*;
+use std::collections::BTreeMap;
+
+use godot::prelude::*;
+use polisim_core::describe::Catalogue;
+use polisim_core::session::{Forecast, Outlook};
+use polisim_core::{Explanation, Link, Model, Num, RawValue, Ty, Val, triggers};
+
+use crate::pack;
+use crate::worker::EventData;
 
 pub(super) fn val(v: Val) -> Variant {
     match v {
@@ -80,12 +88,8 @@ pub(super) fn raw_from_variant(value: &Variant) -> Option<RawValue> {
     }
 }
 
-pub(super) fn kind_name(kind: Kind) -> &'static str {
-    kind.name()
-}
-
 pub(super) fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> VarDictionary {
-    // Stage S21: a situation that is a threshold on one value says on which side it starts.
+    // A situation that is a threshold on one value says on which side it starts.
     let sides: BTreeMap<String, bool> =
         model.map(triggers).unwrap_or_default().into_iter().map(|t| (t.situation, t.above)).collect();
     // There are some 4,000 entries and most of their keys are empty: each starts as a copy of one
@@ -118,7 +122,7 @@ pub(super) fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> Va
         };
         for (key, value) in [
             ("name", e.name.as_str()),
-            ("kind", kind_name(e.kind)),
+            ("kind", e.kind.name()),
             ("type", ty),
             ("unit", &e.unit),
             ("shown_unit", &e.shown_unit),
@@ -143,7 +147,7 @@ pub(super) fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> Va
                 d.set(key, value);
             }
         }
-        // Stage S23: the model says which values in no unit are plain numbers, not shares (`plain`).
+        // The model says which values in no unit are plain numbers, not shares (`plain`).
         for (key, on) in [("money", e.money), ("financial", e.financial), ("player", e.player), ("plain", e.plain)] {
             if on {
                 d.set(key, true);
@@ -176,10 +180,10 @@ pub(super) fn catalogue_dict(catalogue: &Catalogue, model: Option<&Model>) -> Va
         let mut d = VarDictionary::new();
         d.set("name", x.name.as_str());
         d.set("labels", &strings(&x.labels));
-        d.set("members", &strings(&x.members)); // stage S35: the cabinet's posts by name
+        d.set("members", &strings(&x.members)); // The cabinet's posts by name
         dims.push(&d.to_variant());
     }
-    // Stage S9.1: the questions put to the player, each with its answers in order.
+    // The questions put to the player, each with its answers in order.
     let mut dilemmas = VarArray::new();
     for x in &catalogue.dilemmas {
         let mut d = VarDictionary::new();
@@ -223,7 +227,7 @@ pub(super) fn strings(items: &[String]) -> PackedStringArray {
     out
 }
 
-/// Stage S14.3: a route through the dependency graph, as {name, lagged} dictionaries.
+/// A route through the dependency graph, as {name, lagged} dictionaries.
 pub(super) fn links(route: &[Link]) -> VarArray {
     route
         .iter()
@@ -250,7 +254,7 @@ pub(super) fn explanation_dict(e: &Explanation) -> VarDictionary {
     }
     let mut d = VarDictionary::new();
     d.set("name", e.name.as_str());
-    d.set("kind", kind_name(e.kind));
+    d.set("kind", e.kind.name());
     d.set("step", e.step as i64);
     d.set("entity", e.entity.clone().unwrap_or_default().as_str());
     d.set("now", &num(e.now));
@@ -260,6 +264,15 @@ pub(super) fn explanation_dict(e: &Explanation) -> VarDictionary {
     d.set("exact", e.remainder.is_zero());
     d.set("note", e.note.clone().unwrap_or_default().as_str());
     d.set("parts", &parts);
+    d
+}
+
+/// Values by name.
+pub(super) fn values(named: &[(String, Val)]) -> VarDictionary {
+    let mut d = VarDictionary::new();
+    for (name, value) in named {
+        d.set(name.as_str(), &val(*value));
+    }
     d
 }
 
@@ -284,12 +297,6 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
         }
         EventData::Saved { path, bytes } => {
             let error = pack::write(&path, &bytes).err().unwrap_or_default();
-            // Stage S45: in a web browser, a save written by the engine reaches the browser's
-            // storage only when Godot next writes a file there itself.
-            #[cfg(target_family = "wasm")]
-            if error.is_empty() {
-                keep_user_files();
-            }
             d.set("kind", "saved");
             d.set("path", path.to_string_lossy().as_ref());
             d.set("error", error.as_str());
@@ -298,7 +305,7 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
             d.set("kind", "loaded");
             d.set("error", error.unwrap_or_default().as_str());
             d.set("missing_mods", &strings(&missing_mods));
-            // Stage S7.0: a save made with other model files, and what loading it did.
+            // A save made with other model files, and what loading it did.
             d.set("migrated", migration.is_some());
             let m = migration.unwrap_or_default();
             d.set("carried", m.carried as i64);
@@ -320,16 +327,14 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
             look_ahead(&mut d, result.as_deref().map_err(String::as_str));
         }
         EventData::NextMonth { tag, result } => {
-            // Stage S35: `rows` (each result row's value) and `cells` (each value of one short
+            // `rows` (each result row's value) and `cells` (each value of one short
             // dimension), as `latest()` and `cells()` give them, a month from now.
             d.set("kind", "next_month");
             d.set("tag", tag.as_str());
             let mut rows = VarDictionary::new();
             let mut cells = VarDictionary::new();
             if let Ok(outlook) = &result {
-                for (name, x) in &outlook.rows {
-                    rows.set(name.as_str(), &val(*x));
-                }
+                rows = values(&outlook.rows);
                 for (name, x) in &outlook.cells {
                     cells.set(name.as_str(), &PackedFloat64Array::from(x.as_slice()));
                 }
@@ -339,8 +344,8 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
             d.set("error", result.err().unwrap_or_default().as_str());
         }
         EventData::Answers { tag, dilemma, asked, result } => {
-            // Stage S28: `rows`, each row name to one value per answer, in the answers' order.
-            // Stage S38: `none`, each row name to its value with the question left unanswered.
+            // `rows`, each row name to one value per answer, in the answers' order.
+            // `none`, each row name to its value with the question left unanswered.
             d.set("kind", "answers");
             d.set("tag", tag.as_str());
             d.set("dilemma", dilemma.as_str());
@@ -357,9 +362,7 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
                     }
                 }
                 if let Some(none) = &answers.none {
-                    for (name, value) in &none.rows {
-                        whatever.set(name.as_str(), &val(*value));
-                    }
+                    whatever = values(&none.rows);
                 }
             } else {
                 d.set("months", 0i64);
@@ -399,20 +402,16 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
         EventData::WithoutBills { steps_done, rows } => {
             d.set("kind", "without_bills");
             d.set("steps_done", steps_done as i64);
-            let mut values = VarDictionary::new();
-            for (name, value) in rows {
-                values.set(name.as_str(), &val(value));
-            }
-            d.set("rows", &values);
+            d.set("rows", &values(&rows));
         }
     }
-    // Stage S13.1: the S13 client reads `type`; earlier clients read `kind`.
+    // The S13 client reads `type`; earlier clients read `kind`.
     let kind = d.get("kind").unwrap_or_default();
     d.set("type", &kind);
     d
 }
 
-/// Stage S13.1: a forecast's `rows` (row name to `[as_is, changed]`), `cells` (name to
+/// A forecast's `rows` (row name to `[as_is, changed]`), `cells` (name to
 /// `{as_is, changed}`) and `error` ("" when it ran; otherwise the rest is empty).
 pub(super) fn look_ahead(d: &mut VarDictionary, result: Result<&Forecast, &str>) {
     let mut rows = VarDictionary::new();
