@@ -2824,13 +2824,14 @@ func _order_nodes() -> void:
 	var counts := {}
 	# The statistics in their areas' order, so that one put back on the board (_put_back) stands
 	# where it stood and the same board is laid out the same way.
-	var placed: Array = []
+	var placed := {}
 	for a in areas:
-		placed.append_array(a["indicators"])
+		for key in a["indicators"]:
+			placed[key] = true
 	for kind in ["centre", "group", "indicator", "policy"]:
 		var keys: Array = nodes.keys()
 		if kind == "indicator":
-			keys = placed + keys.filter(func(k): return not placed.has(k))
+			keys = placed.keys() + keys.filter(func(k): return not placed.has(k))
 		for key in keys:
 			if nodes.has(key) and nodes[key]["kind"] == kind:
 				order.append(key)
