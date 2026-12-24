@@ -196,7 +196,7 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(main.save_path)
 	main.new_game()
 	await _settle()
-	if main.start_screen.selected_path() != main.scenario_path:
+	if main.start_screen._plain(main.start_screen.selected_path()) != main.start_screen._plain(main.scenario_path):  # Windows spells one file with either slash
 		return _fail("New game opens on %s, not the game just played" % main.start_screen.selected_path())
 	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker; an election lost, its night fitting too; the same one won, with the end of the term and then new pledges" % [offered.size(), supply])
 	quit(0)
