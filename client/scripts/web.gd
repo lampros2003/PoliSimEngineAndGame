@@ -289,6 +289,7 @@ var laying := false:
 ## The most work, in milliseconds, before the next frame is drawn while the board is laid out so.
 const STEP_MS := 60
 var _step_from := 0
+const HURRIED := 1 << 60  # as `_step_from`: the steps left are done at once (finish_laying)
 signal _step_taken
 var _later := {}  # what is set while the board is being laid out, and waits for that to be done
 var _taking := false
@@ -1025,14 +1026,20 @@ func lay_in_steps() -> void:
 	await _breathe()
 	await _lay()
 	await _take_later()
+	queue_layers()
+	# Each layer is drawn for the first time in a frame of its own, unseen; then all fade in.
+	for layer in _layers:
+		layer.modulate.a = 0.0
+		layer.visible = true
+		await _next_frame()
+	if not _later.is_empty():
+		await _take_later()
+		queue_layers()
 	laying = false
 	_speak()
 	_renamed()
-	queue_layers()
-	if DisplayServer.get_name() != "headless":
-		for layer in _layers:
-			layer.modulate.a = 0.0
-			layer.create_tween().tween_property(layer, "modulate:a", 1.0, 0.2)
+	for layer in _layers:
+		layer.create_tween().tween_property(layer, "modulate:a", 1.0, 0.2)
 
 
 ## Whether `value` waits until the board stands (lay_in_steps).
@@ -1070,14 +1077,20 @@ func _take_later() -> void:
 ## A board being laid out in steps laid out to the end now.
 func finish_laying() -> void:
 	if laying:
-		_step_from = 1 << 60  # no more steps
+		_step_from = HURRIED  # no more steps
 		_step_taken.emit()
 
 
 ## Between two parts of the layout: where it is done in steps and this one has taken its time, the
 ## next frame is drawn first. Else it goes straight on.
 func _breathe() -> void:
-	if not laying or Time.get_ticks_msec() - _step_from < STEP_MS:
+	if laying and Time.get_ticks_msec() - _step_from >= STEP_MS:
+		await _next_frame()
+
+
+## The next frame, while the board is laid out in steps and nothing hurries it.
+func _next_frame() -> void:
+	if _step_from == HURRIED:
 		return
 	if not get_tree().process_frame.is_connected(_next_step):
 		get_tree().process_frame.connect(_next_step, CONNECT_ONE_SHOT)
