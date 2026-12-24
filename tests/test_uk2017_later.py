@@ -199,6 +199,21 @@ class PutAgain(unittest.TestCase):
                 self.assertFalse(asked[0])
                 self.assertTrue(any(asked[1:]))
 
+    def test_the_rounds_of_brexit_wait_for_no_answer(self):
+        """A vote lost may be put again the next month, however long the last answer's effects run."""
+        def play(model, item):
+            sim = start(model, "conservative", "middle", 3)
+            for _ in played(sim, 12):
+                pass
+            put(sim, *item)
+            sim.set_param("events_force", NUMBER[item[0]])
+            return any(row[f"events_{item[0]}_open"] for row in sim.run(3))
+
+        items = [("deal_vote", 2), ("crossroads", 2), ("deadline", 2)]
+        for item, asked in zip(items, run_side_by_side(CONSERVATIVE, items, play, mods=MODS_2017["conservative"])):
+            with self.subTest(question=item):
+                self.assertTrue(asked)
+
 
 class Costs(unittest.TestCase):
     """What an answer costs is what its words say."""

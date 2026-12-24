@@ -407,10 +407,11 @@ def standing(months: int, leave=0.0, remain=0.0, other="") -> str:
 
 def waits(q: dict) -> str:
     """The months before a question can be put again: its `again`, or as long as the answer given runs where that is
-    longer, for a new answer ends what the last one did."""
+    longer, for a new answer ends what the last one did. The rounds of Brexit (`brexit`) follow one another by the month
+    whatever the last answer: a vote lost may be put again the next."""
     least = q.get("again") or 1
     lasts = [max([least, *(int(m) for f in o["effect"].values() for m in re.findall(r"{age} < (\d+)", f))]) for o in q["options"]]
-    if q.get("again") is None or max(lasts) == least:
+    if q.get("brexit") or q.get("again") is None or max(lasts) == least:
         return str(least)
     return chain([str(m) for m in lasts], f"events_{q['name']}_choice", str(least))
 

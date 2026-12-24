@@ -1194,7 +1194,7 @@ expr = "1.0 + migration_growth * min(months_elapsed, 24) / 12.0"
 
 [var.policy_migration_factor]
 label = "Visas, refugees and free movement"
-doc = "Net arrivals against the population model's own, the rate of the year to mid-2024"
+doc = "Net arrivals against the population model's own"
 type = "real"
 unit = "1"
 plain = true

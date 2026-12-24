@@ -2380,7 +2380,8 @@ new = '''exp(-20.0 * (public_real_pay * (1.0 + pound_prices) - 1.0))'''
 # mid-year population estimates, components of change; myeb2024, read). It was flat at 2017's.
 [[edit]]
 file = "policies.toml"
-old = '''[var.policy_migration_factor]'''
+old = '''[var.policy_migration_factor]
+doc = "Net arrivals against the population model's own, the rate of the year to mid-2024"'''
 new = '''[param.migration_growth]
 doc = "Net migration's growth a year from mid-2017 to mid-2019, of 2017's: 5.9% (204,000, 218,000 and 228,000; ONS, mid-year population estimates)"
 type = "real"
@@ -2396,7 +2397,8 @@ phase = "accounts"
 expr = "1.0 + migration_growth * min(months_elapsed, 24) / 12.0"
 
 [var.policy_migration_factor]
-label = "Visas, refugees and free movement"'''
+label = "Visas, refugees and free movement"
+doc = "Net arrivals against the population model's own"'''
 
 [[edit]]
 file = "policies.toml"

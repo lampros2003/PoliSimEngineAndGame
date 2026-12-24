@@ -2919,7 +2919,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 13 and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= select(events_deal_vote_choice == 1, 1, select(events_deal_vote_choice == 2, 24, select(events_deal_vote_choice == 3, 1, select(events_deal_vote_choice == 4, 6, select(events_deal_vote_choice == 5, 12, 1)))))), player_governs and (events_brexit_stage == 0 and events_month + 1 == events_vote_due_next and events_month + 1 < events_exit_next and events_talks_stage >= 5 and events_talks_stage < 6) and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= select(events_deal_vote_choice == 1, 1, select(events_deal_vote_choice == 2, 24, select(events_deal_vote_choice == 3, 1, select(events_deal_vote_choice == 4, 6, select(events_deal_vote_choice == 5, 12, 1)))))))"
+expr = "select(events_force > 0, events_force == 13 and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_month + 1 == events_vote_due_next and events_month + 1 < events_exit_next and events_talks_stage >= 5 and events_talks_stage < 6) and not events_deal_vote_open and (events_deal_vote_choice == 0 or events_deal_vote_age + 1 >= 1))"
 
 [var.events_deal_vote_asked_5]
 doc = "Where the government's text puts each part of the deal, from 0 (close to the EU) to 4 (apart)"
@@ -3322,7 +3322,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 14 and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= select(events_crossroads_choice == 1, 1, select(events_crossroads_choice == 2, 12, select(events_crossroads_choice == 3, 1, select(events_crossroads_choice == 4, 12, select(events_crossroads_choice == 5, 12, 1)))))), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and events_lost_now) and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= select(events_crossroads_choice == 1, 1, select(events_crossroads_choice == 2, 12, select(events_crossroads_choice == 3, 1, select(events_crossroads_choice == 4, 12, select(events_crossroads_choice == 5, 12, 1)))))))"
+expr = "select(events_force > 0, events_force == 14 and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and events_lost_now) and not events_crossroads_open and (events_crossroads_choice == 0 or events_crossroads_age + 1 >= 1))"
 
 [var.events_crossroads_asked_1]
 doc = "Where the government's text puts each part of the deal, from 0 (close to the EU) to 4 (apart)"
@@ -3851,7 +3851,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 15 and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= select(events_deadline_choice == 1, 1, select(events_deadline_choice == 2, 12, select(events_deadline_choice == 3, 1, select(events_deadline_choice == 4, 12, 1))))), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and not events_lost_now and not events_passed_now and events_month + 2 == events_exit_next and (events_vote_due_next <= events_month or events_vote_due_next >= events_exit_next)) and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= select(events_deadline_choice == 1, 1, select(events_deadline_choice == 2, 12, select(events_deadline_choice == 3, 1, select(events_deadline_choice == 4, 12, 1))))))"
+expr = "select(events_force > 0, events_force == 15 and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= 1), player_governs and (events_brexit_stage == 0 and events_talks_stage < 6 and not (events_crossroads_choice >= 4 or events_deadline_choice == 4) and not events_lost_now and not events_passed_now and events_month + 2 == events_exit_next and (events_vote_due_next <= events_month or events_vote_due_next >= events_exit_next)) and not events_deadline_open and (events_deadline_choice == 0 or events_deadline_age + 1 >= 1))"
 
 [var.events_deadline_asked_1]
 doc = "Where the government's text puts each part of the deal, from 0 (close to the EU) to 4 (apart)"
