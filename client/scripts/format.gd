@@ -213,7 +213,7 @@ func measure_noun(entry: Dictionary) -> String:
 	return top + ("s" if not top.ends_with("s") else "") if MEASURES.has(top.to_lower()) else ""
 
 
-## The symbol and the amount: "£12.38bn", but "Cr 12.38bn" for a symbol ending in a letter.
+## The symbol and the amount: "£12.4bn", but "Cr 12.4bn" for a symbol ending in a letter.
 func with_symbol(amount_text: String) -> String:
 	if symbol == "":
 		return amount_text
@@ -595,7 +595,7 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 
 
 ## One unit down a column of figures. Each row of a column took its own ("+£2.51bn"
-## over "+£973.6m" over "−£321,463": the smallest looked the largest), and of two changes in
+## over "+£974m" over "−£321,463": the smallest looked the largest), and of two changes in
 ## points one had a place fewer ("−0.2 pts" beside "−0.23 pts"). This is the unit the largest
 ## figure of a column sets (`biggest`, as stored), for change_in() and amount_in(): {} for a
 ## figure that needs none (a number of people, an age), which reads as it did.

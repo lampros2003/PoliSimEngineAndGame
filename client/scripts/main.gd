@@ -6097,7 +6097,7 @@ func _pledge_rows() -> Array:
 
 
 ## A pledged statistic's card says its target and by when, with the pledge's verdict
-## beside it as the tracker gives it ("Pledge 6,500,000 by July 2029 · On course").
+## beside it as the tracker gives it ("Pledge 6.50m people by July 2029 · On course").
 func _pledge_on_card(card: Control, key: String) -> void:
 	for p in _pledge_rows():
 		if str(p["key"]) != key:

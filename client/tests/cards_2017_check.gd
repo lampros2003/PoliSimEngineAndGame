@@ -88,19 +88,35 @@ func _initialize() -> void:
 		return _fail(fault)
 	main.open_node("policy:nhs")
 	await _settle()
-	main.type_lever("spending_health", _pounds("spending_health") * 1.03)
+	main.type_lever("spending_health", _pounds("spending_health") * 1.05)
 	await _settle()
+	# More for the NHS wins more than it loses: what its money wins with voters is in the list.
+	var until := Time.get_ticks_msec() + 60000
+	while main.policy_card().year_all_groups.is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	var moves: Array = main.policy_card().year_all_groups
+	var top: Array = moves.reduce(func(a, b): return b if absf(float(b[1])) > absf(float(a[1])) else a) if not moves.is_empty() else ["none", 0.0]
+	if float(top[1]) <= 0.0:
+		return _fail("5%% more for the NHS moves %s most, by %s" % top)
 	await _shot("cards-2017-nhs")
 	# A change waiting stands beside the unit, not in its place, and a small one is not the same figure twice.
 	fault = _waiting_faults("spending_health")
 	if fault != "":
 		return _fail(fault)
-	main.type_lever("spending_health", _pounds("spending_health") + 2.0e8)
+	main.type_lever("spending_health", _pounds("spending_health") * 1.001)
 	await _settle()
 	fault = _waiting_faults("spending_health")
 	if fault != "":
 		return _fail(fault)
 	main.policy_card().lever_cancelled.emit("spending_health")
+	main.close_popup()
+	await _settle()
+	main.open_node("policy:police")
+	main.type_lever("police_officers", 133000.0)
+	await _settle()
+	fault = _waiting_faults("police_officers")
+	if fault != "":
+		return _fail(fault)
 	main.close_popup()
 	await _settle()
 	main.open_node("policy:income_tax")
@@ -161,9 +177,9 @@ func _figures_faults() -> String:
 	return ""
 
 
-## A setting as its field takes it, in pounds or in per cent.
+## A setting of money, in pounds, as `type_lever` takes it.
 func _pounds(lever: String) -> float:
-	return float(main.game.latest(lever)) * main.fmt.factor(main.entries[lever], false) / main.fmt.minor
+	return float(main.game.latest(lever)) / main.fmt.minor
 
 
 ## The row of a setting with a change waiting: its unit in view, and the setting in force told apart from
@@ -173,6 +189,8 @@ func _waiting_faults(lever: String) -> String:
 	if not row["unit"].is_visible_in_tree() or row["unit"].text == "":
 		return "%s with a change waiting does not say its unit" % lever
 	var now: String = row["now"].text
+	if now.ends_with(" " + row["unit"].text):
+		return "%s says its unit twice: %s, %s" % [lever, row["unit"].text, now]
 	if not now.begins_with("now ") or now.trim_prefix("now ") == row["spin"].text:
 		return "%s, moved, reads %s beside %s" % [lever, row["spin"].text, now]
 	if row["unit"].get_global_rect().intersects(row["now"].get_global_rect()):

@@ -8,7 +8,7 @@ extends VBoxContainer
 ##
 ## The controls come first; the year's bars are sage or brick where the scenario says
 ## which way is better, and the groups most affected follow the indicators. Fields read as
-## people write numbers: £12,570, 21%, 21.5%, £12.38bn.
+## people write numbers: £12,570, 21%, 21.5%, £12.4bn.
 ##
 ## A level policy is chosen by name on a row of steps; an age or a year is a
 ## whole number ("18 years", "2030"); a duty set as a multiple of 2024's rates reads as a
@@ -129,7 +129,7 @@ class Field extends LineEdit:
 	var prefix := ""
 	var suffix := ""
 	## For money: the amount one unit of the value stands for (1, a million or a billion);
-	## the field shows the amount itself, short (£125,140, £812.4m, £12.38bn).
+	## the field shows the amount itself, short (£125,140, £812m, £12.4bn).
 	var money_unit := 0.0
 	## "+" before a rise, words for nought ("2024 rates"), a year without separators.
 	var signed := false
@@ -1099,8 +1099,10 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 		var moved: bool = not introducing and value != null and shown != null and not is_equal_approx(float(shown), float(value))
 		var figures: int = fmt.figures_apart(entry, value, shown) if moved else Format.FIGURES
 		var said: String = fmt.value(entry, value, false, false, false, figures) if moved else ""
-		row["now"].text = "now " + said if moved else ""
 		var unit: Label = row["unit"]
+		if unit.text != "" and Format.apart(said)[1] == unit.text:
+			said = Format.apart(said)[0]  # the unit stands beside the name already
+		row["now"].text = "now " + said if moved else ""
 		unit.visible = unit.text != ""
 		row["label"].visible = row["label"].text != ""
 		row["top"].visible = row["label"].visible or unit.visible or row["now"].text != ""
