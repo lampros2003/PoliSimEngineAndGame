@@ -104,6 +104,12 @@ func _sheet_faults(name: String, stated: Array) -> String:
 		# A score says what it is out of, as the deal's own gauge does.
 		if label == "EU accepts" and Array(texts).any(func(t): return not str(t).ends_with(" of 100")):
 			return "%s: the column %s reads %s" % [name, label, texts]
+	# A column that reads the same for every answer tells nothing of the choice (approval stands whatever, and so do
+	# the vote's majority, the odds and what the answers cost).
+	for column in main.answer_figures.shown_rows.slice(1):
+		var kept: Array = [_chance_label(name), str(main.entries.get(name + "_majority_1", {}).get("label", ""))]
+		if str(column[0]) != "capital_earned" and not kept.has(str(column[1])) and Array(column[3]).all(func(t): return t == column[3][0]):
+			return "%s: the column %s reads %s for every answer" % [name, column[1], column[3][0]]
 	if main.game.latest(name + "_chance_1") != null:
 		var label := _chance_label(name)
 		for k in shown[label].size():

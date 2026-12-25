@@ -5199,15 +5199,15 @@ func _column_width() -> float:
 ## The kinds of figure the model states for a question of models/uk/events. Where the
 ## widest sheet has no room for them all, the economy's (ECONOMY_KINDS) give way, prices first.
 func _event_kinds(name: String) -> Array:
-	if not name.begins_with(EVENTS) or game == null:
+	if game == null:
 		return []
 	var kinds := EVENT_KINDS.filter(func(kind): return game.latest("%s_%s_1" % [name, kind]) != null)
 	# While the whips have no count, the board gives no majority for the deal and the sheet gives none.
 	if game.latest(str(_whips().get("counted", ""))) == false:
 		kinds.erase("majority")
-	# A column that is nil for every answer says nothing (the partners' column on a side
-	# whose partners an answer does not move); the majority's nil is a tie, and the odds stay as asked.
-	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_moves(name, kind))
+	# A column that reads the same for every answer tells nothing of the choice (the partners' on a side whose
+	# partners no answer moves, GDP in the end after no deal); how the vote would go and the odds stay as asked.
+	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_differs(name, kind))
 	var room := get_viewport_rect().size.x - 2.0 * 24.0 - 64.0 - WORDS_LEAST
 	var most := floori(room / _column_width()) - FIXED_COLUMNS
 	# The deal's sheet has GDP in the end on its gauge, so prices leave the answers' words room.
@@ -5218,14 +5218,17 @@ func _event_kinds(name: String) -> Array:
 	return kinds
 
 
-## Whether any answer to the question has a figure of this kind other than nil.
-func _event_kind_moves(name: String, kind: String) -> bool:
+## Whether two answers to the question have figures of this kind that read differently.
+func _event_kind_differs(name: String, kind: String) -> bool:
+	var first := ""
 	for k in range(1, 10):
 		var v: Variant = game.latest("%s_%s_%d" % [name, kind, k])
 		if v == null:
 			return false
-		if absf(float(v)) > 1e-9:
+		var said := _event_figure(kind, float(v))
+		if k > 1 and said != first:
 			return true
+		first = said
 	return false
 
 
@@ -7433,7 +7436,7 @@ func _party_answers(name: String) -> Array:
 ## writes each as `<question>_<kind>_<answer>`; [] for a question with none.
 func _event_answers(name: String, count: int) -> Array:
 	var out := []
-	if not name.begins_with(EVENTS) or game == null:
+	if game == null:
 		return out
 	for kind in _event_kinds(name):  # as many as the sheet has room for
 		var texts := PackedStringArray()
@@ -7443,7 +7446,7 @@ func _event_answers(name: String, count: int) -> Array:
 			var x := float(v) if v != null else 0.0
 			# How far the EU accepts a text is good or bad by the line it signs at.
 			d.append(x - float(_deal().get("signs", 0.0)) if kind == "accept" else x)
-			texts.append(fmt.change({"money": true}, x * 1e9 * fmt.minor) if kind == "budget" and x != 0.0 else _event_figure(kind, x))
+			texts.append(_event_figure(kind, x))
 		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": EVENT_BETTER.get(kind, "high"),
 			"chance": kind in ["chance", "remain"], "level": kind == "accept"})
 	return out
@@ -7456,17 +7459,21 @@ const EVENTS := "events_"
 ## "deaths", the deaths above the usual a wave brings as an answer meets it.
 ## "accept", how far the EU accepts the deal's text an answer leaves, out of 100.
 ## "budget", what an answer costs a year once in full, in billions, where the money starts later.
+## "defence", defence spending as a share of GDP with the answer, in the end.
+## "emissions", how far an answer has cut emissions ten years on.
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "accept", "exit", "remain", "barrier",
-	"partner", "deaths", "budget", "gdp", "prices"]
+	"partner", "deaths", "budget", "defence", "emissions", "gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
-const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low"}
+const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low"}
 
 
 ## One figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
 ## costs, or the rebels on a bill), "30%" (a chance), "−1.5 pts" (the vote a pledge missed at the election costs).
-static func _event_figure(kind: String, v: float) -> String:
+func _event_figure(kind: String, v: float) -> String:
 	match kind:
+		"budget":
+			return fmt.change({"money": true}, v * 1e9 * fmt.minor) if v != 0.0 else "0"
 		"election":
 			var said := Format.signed(v, 1)
 			return said if Format.is_nought(said) else said + " pts"  # "pts", as every point of approval reads
@@ -7474,9 +7481,9 @@ static func _event_figure(kind: String, v: float) -> String:
 			return Format.signed(roundf(v * 100.0), 0) + "%"
 		"chance", "remain":
 			return Format.whole_percent(v)
-		"barrier":  # A level of barriers to trade, "7.5%"
+		"barrier", "defence":  # A level of barriers to trade, or of defence against GDP, "7.5%"
 			return Format.percent(v, 1)
-		"gdp", "prices":  # A change against staying in, "−3.3%"
+		"gdp", "prices", "emissions":  # A change against staying in, or against no answer, "−3.3%"
 			return Format.percent_change(v, 1)
 		"deaths":  # A count, "52,000"
 			return Format.count_text(v)
@@ -7496,7 +7503,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "accept", "exit", "remain", "barrier", "partner", "budget", "gdp", "prices", "deaths":
+		"chance", "election", "rebels", "majority", "accept", "exit", "remain", "barrier", "partner", "budget", "gdp", "prices", "deaths", "defence", "emissions":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

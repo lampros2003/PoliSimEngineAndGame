@@ -494,7 +494,7 @@ const CAREFUL := {"events_supply_dup": 1, "events_supply_partners": 1, "events_c
 	"events_conference": 2, "events_winter": 1, "events_rail_strikes": 2, "events_net_zero": 2,
 	"events_future_talks": 2, "events_repair_talks": 2, "events_transition_ends": 2,
 	"events_pay_claim": 2, "events_nhs_winter": 1, "events_steelworks": 1, "events_water_company": 1, "events_defence_summit": 2,
-	"events_prisons_full": 2, "events_universities": 1, "events_small_boats": 1, "events_fuel_protest": 1}
+	"events_prisons_full": 2, "events_universities": 1, "events_small_boats": 1, "events_asylum_hotels": 1, "events_fuel_protest": 1}
 
 
 func _pick(name: String, count: int) -> int:

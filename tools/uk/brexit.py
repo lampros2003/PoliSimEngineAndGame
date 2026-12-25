@@ -457,6 +457,11 @@ NOT_DECIDED = "not (events_crossroads_choice >= 4 or events_deadline_choice == 4
 
 # `month`: the month it is put (from May 2017); `start`: a condition of its own in place of a
 # date; `brexit`: a round of the talks (it sets events_talks_stage to `stage`).
+# How much more the state buys for defence with an answer on Ukraine: arms for two years, or arms and more for good.
+UKRAINE_MORE = {"arms": 0.012, "defence": 0.045}
+# How much faster emissions per pound fall each month with net zero in law (1.2% a year).
+NET_ZERO_FALL = 0.001
+
 QUESTIONS = [
     # The terms of supply, put on election night to a government short of a majority (the
     # Conservatives' with the DUP, Labour's with the Liberal Democrats and the SNP). The answer sets the
@@ -770,10 +775,11 @@ QUESTIONS = [
      "doc": "The government's climate advisers recommend a legal target of net zero emissions by 2050. School pupils have been striking for the climate on Fridays",
      "plate": {"icon": "emissions", "tone": "sage", "beside": ["wind", "wind"]},
      "options": [
-         O("law", "Put net zero by 2050 into law", "Emissions per pound fall a further 0.1% a year. Public investment is 0.5% higher for good. The young and environmentalists approve",
-           {"emission_intensity": "{base} * 0.999", "public_investment": "round({base} * 1.005)",
+         O("law", "Put net zero by 2050 into law", "Emissions per pound fall a further 1.2% a year. Public investment is 0.5% higher for good. The young and environmentalists approve",
+           {"emission_intensity": f"{{base}} * {1 - NET_ZERO_FALL}", "public_investment": "round({base} * 1.005)",
             "government_standing": standing(24, other="select(type_age <= 1, 0.01, 0.0) + 0.01 * group_member[group: environmentalists]"),
-            "business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, capital=4.0, party=side(-2.0, 4.0)),
+            "business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, capital=4.0, party=side(-2.0, 4.0),
+           stated={"emissions": f"pow({1 - NET_ZERO_FALL}, 120.0) - 1.0"}),
          O("goal", "A goal, not a law", "Environmentalists think a little better of the government",
            {"government_standing": standing(12, other="0.005 * group_member[group: environmentalists]")}, capital=2.0),
          O("keep", "Keep the present target", "The young and environmentalists think less of the government for a year",
@@ -821,13 +827,14 @@ QUESTIONS = [
      "plate": {"icon": "defence", "tone": "brick", "beside": ["energy-bills", "energy-bills"]},
      "options": [
          O("arms", "Hard sanctions, and arms for Ukraine", "Public purchases are 1.2% higher for two years. Voters back the government for six months",
-           {"procurement": "round({base} * select({age} < 24, 1.012, 1.0))",
-            "government_standing": standing(6, other="0.01")}, capital=4.0, party=4.0),
+           {"procurement": f"round({{base}} * select({{age}} < 24, {1 + UKRAINE_MORE['arms']}, 1.0))",
+            "government_standing": standing(6, other="0.01")}, capital=4.0, party=4.0, stated={"defence": "events_defence_share"}),
          O("allies", "Sanctions with allies, no arms", "Nothing more is spent. Your MPs want more",
-           party=-6.0),
+           party=-6.0, stated={"defence": "events_defence_share"}),
          O("defence", "Arms, and defence to 2.5% of GDP", "Public purchases are 4.5% higher for good. Voters back the government for six months",
-           {"procurement": "round({base} * 1.045)",
-            "government_standing": standing(6, other="0.01")}, capital=8.0, party=side(8.0, -2.0))]},
+           {"procurement": f"round({{base}} * {1 + UKRAINE_MORE['defence']})",
+            "government_standing": standing(6, other="0.01")}, capital=8.0, party=side(8.0, -2.0),
+           stated={"defence": f"events_defence_share + {UKRAINE_MORE['defence']} * procurement / gdp"})]},
     {"name": "energy_bills", "world": "invasion", "after": 5,
      "label": "Energy bills this winter",
      "doc": "The price cap will more than double a typical bill this winter. Charities warn that millions cannot pay. Suppliers ask who will",
@@ -835,13 +842,13 @@ QUESTIONS = [
      "options": [
          O("cap", "Cap bills, and pay the rest", "A typical bill is held at about twice its level before the gas jump. The state pays suppliers the rest, more if gas prices rise. Inflation is lower",
            capital=4.0, party=side(-2.0, 4.0)),
-         O("payment", "£400 to every household", "Bills rise in full, and prices with them",
+         O("payment", "£400 to every household", "Bills and prices rise in full. The payment comes off every bill over six months",
            capital=2.0),
          O("none", "Let bills rise", "Nothing is spent. Inflation is higher. Every voter feels it",
            party=side(2.0, -10.0))]},
 ]
 
-QUESTIONS += later(O, side, standing)  # The questions of a second term and after
+QUESTIONS += later(O, side, standing, BOUGHT_A_YEAR)  # The questions of a second term and after
 
 
 # The months the limit on questions is counted over, from May 2017.
@@ -1283,7 +1290,7 @@ def write(out_dir: Path) -> tuple[str, str]:
                 kinds.setdefault(kind, None)
         for kind in kinds:
             label = {"exit": "Exit day moves", "remain": "Brexit stopped", "deaths": "Deaths",
-                     "budget": "Budget in the end"}[kind]  # Two lines at most
+                     "budget": "Budget in the end", "defence": "Defence, share of GDP", "emissions": "Emissions in ten years"}[kind]  # Two lines at most
             stated(kind, label, [o["stated"].get(kind, "0.0") for o in opts])
         if any(o["chance"] for o in opts):
             label = "Government falls"  # A chance, two lines at most
@@ -1566,10 +1573,11 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="How much further net migration from the EU will fall from the end of free movement, whatever the government does")
 
     # What the allies count as defence, against the output of the month: the game's line for defence, and what the
-    # summit's own answer adds to purchases.
+    # summit's own answer and the one on Ukraine add to purchases.
     summit = next(q for q in QUESTIONS if q["name"] == "defence_summit")
     var("events_defence_share", "real", f"(spending_by_function[function: 2] * {DEFENCE_COUNTED} + procurement * select(events_defence_summit_age < 48, "
-        + chain([repr(DEFENCE_MORE[o["name"]]) for o in summit["options"]], "events_defence_summit_choice", "0.0") + ", 0.0)) / gdp",
+        + chain([repr(DEFENCE_MORE[o["name"]]) for o in summit["options"]], "events_defence_summit_choice", "0.0") + ", 0.0)"
+        f" + procurement * select(events_ukraine_choice == 3, {UKRAINE_MORE['defence']}, select(events_ukraine_choice == 1 and events_ukraine_age < 24, {UKRAINE_MORE['arms']}, 0.0))) / gdp",
         label="Defence spending", doc="Defence spending as NATO counts it, as a share of GDP", initial=0.0)
 
     lines.append("# ---------------------------------------------------------------- the questions\n")
@@ -1658,7 +1666,8 @@ WORLD_PATCHES = [
     ("var", "private_employment_wanted", "max({base}, events_jobs_floor)"),
     ("flow", "subsidies", "{base} + events_furlough_cost + events_energy_cost"),
     ("flow", "procurement", "{base} + events_health_spend"),
-    ("var", "energy_bills", "round({base} * (1.0 + events_energy_paid) / (1.0 + events_world_wedge))"),
+    ("var", "policy_benefits", "{base} + events_household_help_cost"),
+    ("var", "energy_bills", "round({base} * (1.0 + events_energy_paid) / (1.0 + events_world_wedge) - events_household_help)"),
     ("var", "consumer_inflation_annual", "{base} + events_world_inflation"),
     ("state", "borrowing_smoothed", "select(borrowing_smoothed < -0.5, borrowing_to_gdp, borrowing_smoothed"
      " + (borrowing_to_gdp - events_excused - borrowing_smoothed) / borrowing_smooth_months)"),
@@ -1766,9 +1775,14 @@ def shocks(var, state, add, lines) -> None:
         label="Rise in bills", plain=True, initial=0.0, doc="How far the bill households pay has risen over its level before the gas jump")
     cap = (f"select({e} <= 1, round({w.FIRMS_TOO!r} * (events_energy_rise - events_energy_paid) * energy_bills_2024"
            " * homes_2024 * household_per_home * trend_index / year), 0)")
-    pay = "select(events_energy_bills_choice == 2 and events_invasion_age >= 8 and events_invasion_age < 14, round(events_payment * homes_2024 * household_per_home * trend_index / year), 0)"
-    var("events_energy_cost", "money", f"{cap} + {pay}", unit="GBP/month", initial=0, label="Help with energy bills",
-        doc="What the state pays this month to hold bills down: the cap's cost to suppliers (and firms'), or the payment to every household")
+    var("events_energy_cost", "money", cap, unit="GBP/month", initial=0, label="Help with energy bills",
+        doc="What the state pays suppliers this month to hold bills down: the cap's cost, firms' part in it")
+    # The payment came off every household's bill in six monthly parts, and the national accounts have it as a transfer to
+    # households, not as lower prices or a subsidy to suppliers (sources.toml, ons_ebss).
+    var("events_household_help", "real", f"select({e} == 2 and events_invasion_age >= 8 and events_invasion_age < 14, 1.0 * events_payment, 0.0)",
+        unit="GBP/year/household", initial=0.0, label="Payment to every household", doc="What comes off each household's energy bill this month, as a rate a year")
+    var("events_household_help_cost", "money", "round(events_household_help * homes_2024 * household_per_home / year)",
+        unit="GBP/month", initial=0, label="Payment to every household", doc="What the payment to every household costs this month")
     var("events_reopening", "real", f"{w.REOPENING!r} * clamp(1.0 * ({a} - {w.REOPENING_FROM}) / {w.REOPENING_TO - w.REOPENING_FROM}.0, 0.0, 1.0)",
         doc="How much higher goods prices are as the world reopened after the pandemic")
     state("events_energy_peak", "real", 0.0, "max(events_energy_peak, events_energy_rise)",
@@ -1785,7 +1799,7 @@ def shocks(var, state, add, lines) -> None:
     add("state", "events_receipts_before", label=None, doc="Tax receipts a month before the pandemic", type="money",
         unit="GBP/month", phase="accounts", initial=0, next=f"select({a} < 0, public_receipts, events_receipts_before)")
     politics_var("events_excused", "real",
-                 "(events_furlough_cost + events_health_spend + events_energy_cost"
+                 "(events_furlough_cost + events_health_spend + events_energy_cost + events_household_help_cost"
                  " + select(events_world_cover, max(events_receipts_before - public_receipts, 0), 0)) / gdp",
                  phase="accounts", doc="The emergency's borrowing as a share of output, which voters and lenders look through")
     # Voters: a rally at first, then the deaths (most for the old) and the bills.

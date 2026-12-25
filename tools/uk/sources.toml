@@ -688,6 +688,28 @@ format = "pdf"
 file = "nao_rwanda_2024.pdf"
 note = "Read by hand for tools/uk/later.py: £220m and £20m paid by February 2024 and £28m to set it up by March 2024; no generator reads it"
 
+[dataset.hmt_sr_2025]
+title = "Spending Review 2025"
+publisher = "HM Treasury"
+url = "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+page = "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: HM Treasury, Spending Review 2025"
+format = "html"
+file = "hmt_sr_2025.html"
+note = "Read by hand for tools/uk/later.py: £200m to clear the asylum backlog and end the use of hotels, and asylum costs at least £1bn a year lower by 2028-29 than in 2024-25; no generator reads it"
+
+[dataset.ons_ebss]
+title = "Energy Bills Support Scheme classification, 31 August 2022"
+publisher = "Office for National Statistics"
+url = "https://cy.ons.gov.uk/news/statementsandletters/energybillssupportschemeclassification"
+page = "https://cy.ons.gov.uk/news/statementsandletters/energybillssupportschemeclassification"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for National Statistics"
+format = "html"
+file = "ons_ebss.html"
+note = "Read by hand for tools/uk/brexit.py: the £400 payment is a current transfer from central government to households, and not a price cut in the CPI; no generator reads it"
+
 [dataset.ho_irregular_2022]
 title = "Irregular migration to the UK, year ending December 2022"
 publisher = "Home Office"

@@ -1,6 +1,6 @@
 """The questions of a second term and after in the 2017 game (tools/uk/brexit.py puts them in its deck).
 
-They are nine of the model's own questions (template/dilemmas.toml), with costs and effects of the years they
+They are nine of the model's own questions, one with its own second answer for each party, (template/dilemmas.toml), with costs and effects of the years they
 come in. The model's own versions stay off in the 2017 game: their figures are the 2025 game's. Three more stay off
 with no version here:
 
@@ -43,7 +43,7 @@ MONTH = "mod(calendar_month + 1, 12)"
 NORTH_AND_WALES = "(type_region == 2 or type_region == 9)"  # Yorkshire and The Humber, and Wales
 
 
-def later(O, side, standing) -> list[dict]:
+def later(O, side, standing, BOUGHT_A_YEAR) -> list[dict]:
     """The questions, made with the deck's own makers."""
     def when(chance: float | str, *need: str) -> str:
         return " and ".join([f"events_month + 1 >= {FROM}", "events_mine_last == 0", *need, f"rand({{luck}}) < {chance} * (0.5 + events_quiet / {QUIET})"])
@@ -52,6 +52,20 @@ def later(O, side, standing) -> list[dict]:
         return {"name": name, "state": True, "again": again, "draw": True, "label": label, "doc": doc,
                 "start": start.replace("{luck}", f"events_{name}_chance"),
                 "options": options}
+
+    def small_boats(name, bloc, again, own):
+        """The question on small boats as the party `bloc` is asked it: patrols, safe routes and an answer of its `own`."""
+        return question(name, when(0.2, f"{MONTH} >= {JUN}", f"{MONTH} <= {SEP}"), again,
+                        "Small boats",
+                        "Tens of thousands of people a year cross the Channel in small boats. Those who claim asylum wait in hotels for a decision", [
+            O("patrols", "Pay for more French patrols", "Public purchases are 0.06% higher for three years. Voters of 50 and over approve for a year",
+              {"procurement": "round({base} * select({age} < 36, 1.0006, 1.0))",
+               "government_standing": standing(12, other="select(type_age >= 3, 0.01, 0.0)")}, capital=2.0, party=1.0),
+            own,
+            O("routes", "Open safe routes", "5,000 refugees a year for four years. The cost is small at first and rises each year as they come. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve",
+              {"refugees_supported": "{base} + times_step(events_safe_routes / year) * select({age} < 48, 1.0, 0.0)",
+               "policy_migration_factor": "{base} + select({age} < 48, 5.0 * visa_migration_scale / (year * per_step(sum(net_migration, region))), 0.0)",
+               "government_standing": standing(12, leave=-0.02, remain=0.015)}, party=side(-8.0, 5.0))]) | {"side": bloc}
 
     return [
         # Budgets of 2021 allowed 3%, 2% and 2%; the awards were 5%, 6% and 5% to 6% (HM Treasury, Fixing the
@@ -162,19 +176,16 @@ def later(O, side, standing) -> list[dict]:
         # to Rwanda from 2022 to March 2024 and £28m to set it up (NAO, March 2024); no one was sent by then. Safe routes: up to
         # 20,000 Afghans, 5,000 a year here (NAO, March 2026); what each costs is the refugees policy's own figure
         # (new_policies.py). Crossings: rare before 2019, 45,755 in 2022 (Home Office).
-        question("small_boats", when(0.2, f"{MONTH} >= {JUN}", f"{MONTH} <= {SEP}"), 30,
-                 "Small boats",
-                 "Tens of thousands of people a year cross the Channel in small boats. Those who claim asylum wait in hotels for a decision", [
-            O("patrols", "Pay for more French patrols", "Public purchases are 0.06% higher for three years. Voters of 50 and over approve for a year",
-              {"procurement": "round({base} * select({age} < 36, 1.0006, 1.0))",
-               "government_standing": standing(12, other="select(type_age >= 3, 0.01, 0.0)")}, capital=2.0, party=1.0),
+        # Faster decisions: £200m in the three years of the settlement to clear the backlog of claims, and asylum costs at least
+        # £1bn a year lower at the end of them (HM Treasury, Spending Review 2025). No Labour government has sent claimants
+        # abroad: the one of July 2024 ended the scheme.
+        small_boats("small_boats", 1, 30,
             O("offshore", "Send claimants abroad", "A treaty and a law to send them to another country. Public purchases are 0.06% higher for two years. The courts may stop the flights. Leave voters approve and Remain voters object",
               {"procurement": "round({base} * select({age} < 24, 1.0006, 1.0))",
-               "government_standing": standing(24, leave=0.02, remain=-0.02)}, capital=10.0, party=side(8.0, -14.0)),
-            O("routes", "Open safe routes", "5,000 refugees a year for four years. The cost is small at first and rises each year as they come. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve",
-              {"refugees_supported": "{base} + times_step(events_safe_routes / year) * select({age} < 48, 1.0, 0.0)",
-               "policy_migration_factor": "{base} + select({age} < 48, 5.0 * visa_migration_scale / (year * per_step(sum(net_migration, region))), 0.0)",
-               "government_standing": standing(12, leave=-0.02, remain=0.015)}, party=side(-8.0, 5.0))]),
+               "government_standing": standing(24, leave=0.02, remain=-0.02)}, capital=10.0, party=8.0)),
+        small_boats("asylum_hotels", 0, None,
+            O("faster", "Decide claims faster", "More caseworkers and judges. Public purchases are 0.025% higher for three years, then 0.38% lower for good as the hotels close",
+              {"procurement": "round({base} * select({age} < 36, 1.00025, 0.9962))"}, capital=5.0, stated={"budget": f"0.0038 * {BOUGHT_A_YEAR}"})),
         # Only after the government has raised fuel duty. 5p for a year: £2.4bn (OBR, March 2022, table A.1). The
         # levy on lorries suspended for a year: £145m in 2022-23 and £80m in 2023-24 (HM Treasury, Autumn Budget 2021, table 5.1).
         question("fuel_protest", when(0.1, "fuel_duty > fuel_duty_2024"), 24,

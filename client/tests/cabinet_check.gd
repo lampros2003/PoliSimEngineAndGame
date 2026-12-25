@@ -51,15 +51,21 @@ func _initialize() -> void:
 	var faults := await _fits(main._cabinet_sheet.card, "the Cabinet", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
-	# Tab goes through each post's button, and stays in the sheet.
+	# Tab goes through each post's button, and stays in the sheet. The sheet is drawn again when next month's
+	# loyalties come in, at their own time, with the keyboard kept on its post: here once on purpose, half way. The posts
+	# are counted by name, for the buttons are new ones after it (on a busy machine it failed with 8).
 	var seen := {}
 	for i in 12:
+		if i == 6:
+			main._show_cabinet(1.0)  # another figure for the capital, or nothing is drawn
 		await _key(KEY_TAB)
 		var owner := root.get_viewport().gui_get_focus_owner()
 		if owner == null or not main._cabinet_sheet.card.is_ancestor_of(owner):
 			return _fail("Tab left the Cabinet sheet")
 		if str(owner.name) == "change":
-			seen[owner] = true
+			while not str(owner.name).begins_with("post_"):
+				owner = owner.get_parent()
+			seen[str(owner.name)] = true
 	if seen.size() != 7:
 		return _fail("Tab reached %d posts' buttons, not 7" % seen.size())
 	var work: Control = panel.find_child("post_work_secretary", true, false)

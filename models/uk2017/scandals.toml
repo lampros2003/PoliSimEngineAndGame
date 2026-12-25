@@ -406,6 +406,102 @@ label = "Stand firm"
 doc = "The minister stays. Your party falls a long way, and it takes ten months to recover"
 effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_grows_age < 10, scandal_fall_firm * (10 - scandal_grows_age) / 10.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_grows_age == 0, 9, {base})", scandal_watch = "select(scandal_grows_age == 0, 0, {base})" }
 
+[var.scandal_expenses_chance_1]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
+[var.scandal_expenses_chance_2]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "1.0 - pow(1.0 - scandal_grows_odds, 6.0)"
+
+[var.scandal_expenses_chance_3]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
+[var.scandal_contract_chance_1]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
+[var.scandal_contract_chance_2]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "1.0 - pow(1.0 - scandal_grows_odds, 6.0)"
+
+[var.scandal_contract_chance_3]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
+[var.scandal_messages_chance_1]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
+[var.scandal_messages_chance_2]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "1.0 - pow(1.0 - scandal_grows_odds, 6.0)"
+
+[var.scandal_messages_chance_3]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
+[var.scandal_conduct_chance_1]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
+[var.scandal_conduct_chance_2]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "1.0 - pow(1.0 - scandal_grows_odds, 6.0)"
+
+[var.scandal_conduct_chance_3]
+label = "More comes out"
+doc = "The chance that more comes out about the minister within six months"
+type = "real"
+unit = "1"
+phase = "politics"
+expr = "0.0"
+
 # ---------------------------------------------------------------- an opposition party's scandal
 # News: one situation for each party, good for the player.
 
