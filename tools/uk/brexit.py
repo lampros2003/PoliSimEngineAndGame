@@ -1336,12 +1336,18 @@ def write(out_dir: Path) -> tuple[str, str]:
     talks = f"select(events_passed_now or events_referendum_now and not events_remain_won, 6, select({answered} == 1, max({talks}, 5), {talks}))"
     state("events_talks_stage", "int", 0, talks, label="Brexit talks",
           doc="The rounds of talks done: 1 the order of talks, 2 money and the border, 3 a transition, 5 the final text, 6 a deal ratified")
+    # In a look ahead nobody answers the questions on the way. Exit day waits in it while a Brexit question waits, or once
+    # an election has put the player out: no answer to another question may end in no deal. Where the player's own answers
+    # have settled it (a deal passed, no deal chosen, no vote left before exit day), nothing waits and exit day comes.
+    waiting = " or ".join(f"events_{q['name']}_open and events_{q['name']} == 0" for q in QUESTIONS if q.get("brexit"))
+    var("events_exit_waits", "bool", f"look_ahead and events_force_ending <= 0 and events_brexit_stage == 0 and {NOT_DECIDED} and (not player_governs or {waiting})",
+        doc="Whether a look ahead holds exit day this month: a Brexit question waits for an answer, or the player is out of office")
     # Each month of talks before the final text, the text moves a little toward the Brexit
     # aim. Every part does. An answer moves the parts; from the final text on, the parts
     # stand as the EU signs them. Leaving with no deal puts them at the far end: the barriers then fall
     # only through talks. For the checks and the measures a place set from the start (not
     # after no deal), the other parts at what that aim asks for.
-    no_deal_now = "events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1)"
+    no_deal_now = "events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1 or events_exit_waits)"
     for p in PARTS:
         now = PART_STATE[p]
         place = (f"clamp({now} + select(events_brexit_stage == 0 and events_talks_stage >= 1 and events_talks_stage < 5,"
@@ -1410,7 +1416,7 @@ def write(out_dir: Path) -> tuple[str, str]:
           doc="The chance the second referendum stops Brexit, as stated when it was called")
     stage = ("select(events_brexit_stage != 0, events_brexit_stage, select(events_remain_won, 4,"
              " select(events_month >= events_exit_next, select(events_force_ending > 0, events_force_ending,"
-             " select(events_talks_stage >= 6 or events_passed_now, 1, 2)), 0)))")
+             " select(events_talks_stage >= 6 or events_passed_now, 1, select(events_exit_waits, 0, 2))), 0)))")
     var("events_stage_next", "int", stage, doc="Where Brexit stands after this month: as events_brexit_stage")
     state("events_brexit_stage", "int", 0, "events_stage_next", label="Brexit",
           doc="0 a member of the EU, 1 left with a deal, 2 left with no deal, 4 stayed after a second referendum")
@@ -1426,7 +1432,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         f"{BARRIER.format(place='events_deal_place')} * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)",
         # A share of prices, shown as a per cent ("0.0"; a plain number hid that it was one).
         label="Barriers to EU trade", initial=0.0,
-        doc="Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (1% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal")
+        doc="Barriers on trade with the EU from leaving, as a share of prices: by the deal's place (2.5% in the single market and customs union, 10% with no deal), phased in over three years from the end of the transition, or over a year after no deal")
     # Free movement ends unless the country keeps it; by the borders part of the
     # deal, a preference for EU workers keeping part of it.
     var("events_free_movement_ended", "real", "clamp(events_out_months / 24.0, 0.0, 1.0) * clamp(events_deal_borders / 3.0, 0.0, 1.0)", initial=0.0,

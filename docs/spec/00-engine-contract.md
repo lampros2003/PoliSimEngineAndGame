@@ -130,7 +130,7 @@ Stage S39 pass 2: a look ahead (a copy of the game run forward to show what may 
 forecast, next month, a question's answers) sets the parameter `look_ahead` to true on its copy,
 when the model declares it (a bool with no dimensions). A model can use it to keep a chance an
 answer runs from going wrong in a look ahead, so the look ahead does not show how a draw will
-fall. The game's own run never sets it, so its draws and hashes are as before.
+fall. The 2017 game holds exit day with it too, while a question on Brexit waits that nobody answers in a copy. The game's own run never sets it, so its draws and hashes are as before.
 
 ## 7. Evaluation is strict
 

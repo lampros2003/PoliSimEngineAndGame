@@ -2963,6 +2963,7 @@ func _node_content(key: String) -> Control:
 		card.repeal_pressed.connect(func(name: String) -> void: _lever_typed(name, _typed_off(key)))
 		card.lever_cancelled.connect(func(name: String) -> void:
 			game.cancel_lever(name)
+			_effects_stale(name)
 			Sound.play("withdraw")
 			_refresh()
 			_forecast_timer.start())  # "In a year" kept the figures of the change withdrawn
@@ -4295,6 +4296,8 @@ func can_advance() -> bool:
 func _lever_typed(name: String, raw: String) -> void:
 	var cost: float = game.bill_cost(name, raw)
 	var refused := game.set_lever(name, raw)
+	if refused == "":
+		_effects_stale(name)
 	if refused == "" and cost >= 0.0:
 		_costs[name] = cost
 	else:
@@ -4459,6 +4462,7 @@ var effects_running := false
 ## The levers measured since this month began (or the game was loaded), and how
 ## many times the table was asked for (for the checks: a loaded table is never asked again).
 var _measured := {}
+var _table_asked := false  # the engine was asked for it since then, and makes it again when a lever changes
 var effects_requests := 0
 
 
@@ -4467,6 +4471,16 @@ func _request_effects() -> void:
 		_effects_timer.start()
 		return
 	_ask_effects(_focus_levers())
+
+
+## A lever's change is put or withdrawn: what the table said of it was from its old setting. The engine
+## measures every lever again, this one first, so none counts as measured; a loaded game's table, which the
+## engine did not make, is asked for.
+func _effects_stale(lever: String) -> void:
+	_measured.clear()
+	board.forget_effects(lever)
+	if not _table_asked:
+		_want_effects()
 
 
 ## Asks for the levers not yet measured this month, those of `first` first
@@ -4483,6 +4497,7 @@ func _ask_effects(first: PackedStringArray) -> void:
 	if levers.is_empty():
 		return  # all in (a loaded game's saved table, say): nothing to ask
 	effects_requests += 1
+	_table_asked = true
 	effects_running = game.request_effects_first(first, levers, 12)
 	board.measuring = effects_running
 
@@ -5164,18 +5179,18 @@ func ask_dilemma() -> void:
 ## Asks the engine for a look at a question's answers, once a tag. It runs a year, whatever other questions
 ## come in it (they wait unanswered, the same for every answer), and reads each figure in the month the
 ## answers have done their work on it (the engine's `Answers::month_of`): a year on for what lasts, the month
-## it ends in for what does not. What voters think is read no later than the election, for past it the approval is the
-## new parliament's (it starts again from the vote), and what an answer costs in capital after its first month.
+## it ends in for what does not. What voters think is read no later than the election, one that an
+## answer calls too, for past it the approval is the new parliament's (it starts again from the vote), and what an answer costs in capital after its first month.
 func _ask_answers(name: String, tag: String) -> void:
 	if _look_asked == tag:
 		return
 	_look_asked = tag
 	var until := {_capital_earned(): 1}
-	var left: Variant = _months_left()
-	if left != null and int(left) >= 1 and int(left) < AnswerFigures.MONTHS:
-		until[_approval_key().trim_prefix("-")] = int(left)
+	var election := str(play.get("politics", {}).get("election", ""))
+	if election != "":
+		until[_approval_key().trim_prefix("-")] = election
 		for key in board.keys_of("group"):
-			until[str(board.nodes[key]["row"]).trim_prefix("-")] = int(left)
+			until[str(board.nodes[key]["row"]).trim_prefix("-")] = election
 	game.request_answers(name, AnswerFigures.MONTHS, until, tag)
 
 
@@ -6755,6 +6770,7 @@ func _process(_delta: float) -> void:
 				_take_saved(event)
 			"loaded":
 				whole = true
+				_table_asked = false
 				_measured.clear()  # a saved table's effects follow at once
 				if event["error"] != "":
 					_show_message("[b]Could not load[/b]: " + event["error"], true)
@@ -6764,6 +6780,7 @@ func _process(_delta: float) -> void:
 					_stepped_waiting = true
 			"reloaded":
 				whole = true
+				_table_asked = false
 				_measured.clear()
 				if event["error"] != "":
 					_show_message("[b]The game files have a problem.[/b] The game goes on with the old files.\n%s" % event["error"], true)
@@ -6808,6 +6825,7 @@ func _take_stepped() -> void:
 	_pledges_next = []  # a new term's pledges are the model's own from this month
 	if _election_now():
 		_forget_outlook()  # it told of an election to come
+	_table_asked = false
 	_measured.clear()  # the new month's table is to come; the last one's links stay shown
 	effects_running = false
 	_announce_election()

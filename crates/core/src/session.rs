@@ -245,6 +245,14 @@ pub struct Answers {
 }
 
 impl Answers {
+    /// The first month (from 1) in which the true/false row `name` holds in any of the copies: the
+    /// month of an election one of the answers calls, or the end of the look if there is none.
+    pub fn first_month_of(&self, name: &str) -> u64 {
+        let Some(i) = self.none.rows.iter().position(|(row, _)| row == name) else { return self.months };
+        let first = |run: &Vec<Vec<Val>>| run.iter().position(|month| month[i] == Val::B(true));
+        self.runs.iter().filter_map(first).min().map_or(self.months, |m| m as u64 + 1)
+    }
+
     /// Stage S91: the month (from 1) row `i` is to be read at, no later than `most`: when the
     /// answers have done their work on it. An answer's part in a month is its value less the one
     /// with no answer, against the largest it comes to; the month is the last in which the

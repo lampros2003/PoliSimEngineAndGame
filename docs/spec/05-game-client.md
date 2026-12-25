@@ -960,7 +960,11 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   every answer: the last in which the answers' work on it is done and not yet over
   (`Answers::month_of`), and no later than `until` has it. So what lasts is read in a year and what
   one answer does for six months in the sixth. `until` holds the voters' rows to the
-  election and the capital to the first month. It runs on a thread of its own; a month, a load or
+  election, one that an answer calls too, and the capital to the first month (a month, or the name of
+  a true/false row: the first month it holds in one of the copies). In the 2017 game exit day waits in a look while a
+  question on Brexit does: no other answer ends in no deal, nor is Brexit settled by one. It comes in the look
+  where the player's own answers have settled it: a deal passed, no deal chosen, or no vote left before it
+  (`events_exit_waits`, `tools/uk/brexit.py`). It runs on a thread of its own; a month, a load or
   a reload makes it stale. The `answers` event carries `months`, `rows` (a row's name to one value an
   answer), `none` (the row with no answer) and `at` (the month from 1 it is read in).
 - **The sheet** (`main.gd` `ask_dilemma`, `answer_figures.gd`): a row an answer (its label,

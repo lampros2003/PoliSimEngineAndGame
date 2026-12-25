@@ -153,11 +153,11 @@ def month_of(runs: list[list[dict]], none_run: list[dict], row: str, most: int) 
 
 def sheet(model, side: str, name: str, now: dict, runs: list[list[dict]], none_run: list[dict]) -> list[Column]:
     """The columns of the sheet of question `name`: `runs` holds each answer's rows month by month, `none_run` those of the
-    game with no answer. What voters think is read no later than the election (main.gd, `_ask_answers`)."""
+    game with no answer. What voters think is read no later than the election, one an answer calls too (main.gd, `_ask_answers`)."""
     play = play_of(side)
     events, web = play["events"], play["web"]
     voters = {"own_support"} | {g["row"] for g in web["groups"]}
-    to_vote = min(now.get("months_to_election") or SHEET, SHEET)
+    to_vote = min((m + 1 for m in range(SHEET) if any(run[m]["election_now"] for run in (*runs, none_run))), default=SHEET)
 
     def read(row: str) -> tuple[list[float], float]:
         """Each answer's figure and the one with no answer, in the month the row is read in."""

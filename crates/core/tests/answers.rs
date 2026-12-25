@@ -1,7 +1,8 @@
 //! Stage S28: a question's answers in figures. What the look ahead says each answer to a
 //! question open now would do must be exactly what the game does when that answer is given and
 //! the months are run. Stage S91: the look does not stop at the next question, which waits
-//! unanswered, the same for every answer.
+//! unanswered, the same for every answer. Stage S94: exit day waits in a look while a question on
+//! Brexit does, and comes where the answers given have settled it.
 
 use crate::common::root;
 
@@ -110,6 +111,19 @@ fn a_row_is_read_when_the_answers_have_done_their_work_on_it() {
     assert_eq!(answers(&[&[1.0; 4], &[1.0; 4], &[0.0; 4]]).month_of(0, 4), 4);
 }
 
+/// The first month in which a true/false row holds in any copy: an election that one answer calls.
+#[test]
+fn an_election_one_answer_calls_is_the_month_voters_are_read_by() {
+    let run = |held: &[bool]| held.iter().map(|b| vec![Val::B(*b)]).collect::<Vec<_>>();
+    let none = Outlook { rows: vec![("election_now".to_string(), Val::B(false))], ..Outlook::default() };
+    let answers = |runs: Vec<Vec<Vec<Val>>>| Answers { months: 3, outlooks: vec![], none: none.clone(), runs };
+    let quiet = run(&[false; 3]);
+    let called = answers(vec![quiet.clone(), run(&[false, true, false]), quiet.clone()]);
+    assert_eq!(called.first_month_of("election_now"), 2);
+    assert_eq!(called.first_month_of("no such row"), 3);
+    assert_eq!(answers(vec![quiet.clone(), quiet]).first_month_of("election_now"), 3);
+}
+
 #[test]
 fn only_an_open_question_has_answers_to_look_at() {
     let session = Session::open(&root().join("models/uk/scenarios/2025.toml")).unwrap();
@@ -149,6 +163,7 @@ fn number(session: &Session, name: &str) -> f64 {
 fn row(outlook: &Outlook, name: &str) -> f64 {
     match outlook.rows.iter().find(|(n, _)| n == name).map(|(_, v)| *v) {
         Some(Val::F(x)) => x,
+        Some(Val::I(x)) => x as f64,
         Some(Val::B(b)) => f64::from(u8::from(b)),
         other => panic!("{name}: {other:?}"),
     }
@@ -240,5 +255,73 @@ fn a_question_is_measured_while_another_waits() {
         let answers = game.answers(question, 6).unwrap();
         assert!(answers.outlooks.len() >= 2, "{question}: an outlook an answer");
         assert!(played_as_looked(&answers, question, &new) >= 1, "{question}: the other did not wait");
+    }
+}
+
+/// The 2017 game of `side`, each question given its first answer, up to the month `question` is put.
+fn brexit_game(side: &str, question: &str) -> Session {
+    let uk = root().join("models/uk2017");
+    let mods: Vec<PathBuf> = [&format!("cabinet_{side}"), "party", "brexit"].iter().map(|m| uk.join(m)).collect();
+    let scenario = uk.join(format!("scenarios/2017_{side}.toml"));
+    let mut game = Session::open_with_params(&scenario, &mods, Some(7), &[]).unwrap();
+    for _ in 0..30 {
+        if game.unanswered_dilemmas().iter().any(|d| d == question) {
+            return game;
+        }
+        month(&mut game);
+    }
+    panic!("{side}: {question} was never put");
+}
+
+/// The same game, told from then on that it looks ahead: what a look at the question is the same as.
+fn told_so(side: &str, question: &str) -> Session {
+    let mut game = brexit_game(side, question);
+    game.set_params(&[("look_ahead".to_string(), Value::Boolean(true))]).unwrap();
+    game
+}
+
+/// Stage S94: a look over exit day (March 2019), on each side of the 2017 game. The look is the game
+/// played with nothing else answered; exit day waits in it for the question on Brexit that nobody
+/// answers, whatever another question's answer, and with no answer.
+#[test]
+fn exit_day_waits_in_a_look_for_the_question_on_brexit() {
+    for side in ["conservative", "labour"] {
+        for question in ["events_nhs_birthday", "events_budget_2018", "events_final_text"] {
+            let answers = brexit_game(side, question).answers(question, 12).unwrap();
+            assert!(played_as_looked(&answers, question, &|| told_so(side, question)) >= 1);
+            for (k, outlook) in answers.outlooks.iter().chain([&answers.none]).enumerate() {
+                let what = format!("{side}, {question}, copy {k}");
+                assert!(row(outlook, "events_month") > row(outlook, "events_exit_month"), "{what}: no exit day in it");
+                assert_eq!(row(outlook, "events_brexit_stage"), 0.0, "{what}: the country left");
+                assert_eq!(row(outlook, "events_barrier"), 0.0, "{what}: barriers to trade");
+            }
+        }
+    }
+}
+
+/// Stage S94: what the answer itself settles comes in its look: no deal where it is chosen, a deal where the
+/// Commons passes it. The other answers after a lost vote end in neither while the next vote waits.
+#[test]
+fn exit_day_comes_in_a_look_where_the_answer_settles_it() {
+    let stage = |o: &Outlook| row(o, "events_brexit_stage");
+    for side in ["conservative", "labour"] {
+        let lost = "events_crossroads"; // 1 vote again, 2 more time, 3 an election, 4 no deal, 5 a referendum
+        let game = brexit_game(side, lost);
+        let answers = game.answers(lost, 12).unwrap();
+        played_as_looked(&answers, lost, &|| told_so(side, lost));
+        let stages: Vec<f64> = answers.outlooks.iter().chain([&answers.none]).map(stage).collect();
+        assert_eq!(stages, [0.0, 0.0, 0.0, 2.0, 1.0, 0.0], "{side}: {lost}");
+        assert!(row(&answers.outlooks[3], "events_barrier") > 0.0, "{side}: no deal raises no barrier");
+
+        let vote = "events_deal_vote";
+        let game = brexit_game(side, vote);
+        let majority: Vec<f64> = (1..=5).map(|k| number(&game, &format!("{vote}_majority_{k}"))).collect();
+        let answers = game.answers(vote, 12).unwrap();
+        played_as_looked(&answers, vote, &|| told_so(side, vote));
+        for (k, outlook) in answers.outlooks.iter().enumerate() {
+            let passed = k != 3 && majority[k] > 0.0; // the fourth puts the vote off
+            assert_eq!(stage(outlook), f64::from(u8::from(passed)), "{side}: {vote}, answer {}", k + 1);
+        }
+        assert!(majority.iter().any(|m| *m > 0.0) && majority.iter().any(|m| *m < 0.0), "{side}: {majority:?}");
     }
 }
