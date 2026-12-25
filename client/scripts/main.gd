@@ -5268,6 +5268,7 @@ func _forget_answer_looks() -> void:
 	_look_asked = ""
 	_answer_parts = []
 	_answer_parts_before = []
+	_answer_costs = {}
 
 
 ## What a look at a question's answers is asked and known by: the question, the month
@@ -5409,6 +5410,7 @@ func answer_dilemma(name: String, answer: int) -> void:
 	var refused := game.set_lever(name, answer)
 	if refused != "":
 		_answer_parts = _answer_parts_before
+		_answer_costs.erase([name, game.steps_done()])
 		_show_message("[b]The answer was not taken[/b]: " + refused, true)
 	else:
 		_report_answered(name, answer)
@@ -5486,7 +5488,10 @@ func _build_report() -> void:
 		return
 	var put := _bills_and_answers(from)
 	var bills: Array = put[0]
-	var decisions: Array = put[1]
+	# With what the answers of earlier months did, in the month their sheets gave it for: that month's report did
+	# not open when it had nothing else to tell, and no other told it.
+	var decisions := _with_answer_parts(put[1], int(from["step"]))
+	var due: bool = decisions.size() > put[1].size()
 	if int(from["step"]) == 0 and bills.is_empty() and decisions.is_empty():
 		return  # the base month: nothing before it to compare with, and nothing put forward
 	var moves := _figures_moved(from, months)
@@ -5514,7 +5519,7 @@ func _build_report() -> void:
 	# Next month runs on through quiet months (run_on); the report waits for the last. An
 	# answer taking effect does not stop it, as its sheet stated what it does, unless chance decided
 	# how it went ("Seat lost: 40% chance"); the report of the run names it.
-	if _run_going and not (others or decisions.any(func(line): return line.get("chance", false))) and _may_run_on(from, months):
+	if _run_going and not (others or due or decisions.any(func(line): return line.get("chance", false))) and _may_run_on(from, months):
 		from["asked"] = months + 1
 		from["ran_on"] = true
 		_report_from = from
@@ -5528,7 +5533,7 @@ func _build_report() -> void:
 	# did and what came of it, then the rest. Political capital stood second and pushed approval
 	# under the fold at 1366x768.
 	var sections := [["Election", elections], ["Approval", _approval_turns(int(from["step"]))], ["Bills", bills],
-		["Your decisions", _with_answer_parts(decisions)], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
+		["Your decisions", decisions], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
 		["Situations", sits], ["Political capital", _capital_account(from)], ["Most affected", _with_causes(top, known)], ["Awaiting your decision", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
@@ -5776,6 +5781,8 @@ func _report_answered(name: String, answer: int) -> void:
 ## The answers given and what each one's sheet said of its own part, to be shown by the report
 ## of the month the sheet's figures reached: {name, answer, at (steps done then), rows}. Two may wait
 ## for one month: the second took the place of the first, and the first's figures reached no report.
+## And the political capital each answer cost by its sheet, by [question, step], where the model has no row of it.
+var _answer_costs := {}
 var _answer_parts := []
 var _answer_parts_before := []
 
@@ -5786,20 +5793,22 @@ func _keep_answer_part(name: String, answer: int) -> void:
 	if not is_instance_valid(answer_figures) or answer_figures.measuring \
 			or str(_answers_kept.get("tag", "")) != _answers_tag(name) or answer_figures.paths.is_empty():
 		return
+	if not name.begins_with(EVENTS) and name != Party.QUESTION:
+		_answer_costs[[name, game.steps_done()]] = answer_figures.capital_of(answer)
 	_answer_parts.append({"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
 		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done(), "changes": game.changes().size()})
 
 
 ## The answers' lines with, under each answer whose sheet's month this is, its own
 ## part (the answer's line is added when it was given in an earlier report).
-func _with_answer_parts(decisions: Array) -> Array:
+func _with_answer_parts(decisions: Array, since: int) -> Array:
 	for part in _answer_parts:
-		decisions = _with_answer_part(decisions, part)
+		decisions = _with_answer_part(decisions, part, since)
 	return decisions
 
 
-func _with_answer_part(decisions: Array, given: Dictionary) -> Array:
-	var part := answer_part_lines(given)
+func _with_answer_part(decisions: Array, given: Dictionary, since: int) -> Array:
+	var part := answer_part_lines(given, since)
 	if part.is_empty():
 		return decisions
 	var key := str(part[0]["key"])
@@ -5828,17 +5837,20 @@ func _with_answer_part(decisions: Array, given: Dictionary) -> Array:
 ## when nothing else was done; with a bill or another answer since, those would be counted in.
 ## A look ahead never lets a chance go wrong, so the sheet showed the answer when it works.
 ## When it went wrong in play, under a line of its own ("It backfired  33% chance") stands what going
-## wrong did, the rest of the move, unless something else was done since.
-func answer_part_lines(given: Dictionary) -> Array:
+## wrong did, the rest of the move, unless something else was done since. A run of several months tells it too
+## when the sheet's month is among them (`since`: the months run before it), without that rest, which only
+## the month itself shows.
+func answer_part_lines(given: Dictionary, since: int) -> Array:
 	var out := []
-	if game.steps_done() != int(given["at"]):
+	var at := int(given["at"])
+	if at <= since or at > game.steps_done():
 		return out
 	var name := str(given["name"])
 	var answer := int(given["answer"])
 	var key := "answer:%s:%d" % [name, answer]
 	var went := _went_wrong(name, int(given.get("step", -1)))
 	var rows: Dictionary = given["rows"]
-	var mixed := _others_since(name, int(given["changes"]))
+	var mixed := at != game.steps_done() or _others_since(name, int(given["changes"]))
 	var wrong := []
 	for row in rows:
 		var r: Dictionary = rows[row]
@@ -6021,6 +6033,9 @@ func _capital_account(from: Dictionary) -> Array:
 	var base := _party_funds(int(from["step"]))
 	# An answer to any question that cost capital is named (the pact's 10 read "Lost 10.2").
 	var answer := _party_bought(int(from["changes"])) + _summed("events_capital_now", int(from["step"]))
+	for given in _answer_costs:
+		if int(given[1]) >= int(from["step"]):
+			answer += roundf(float(_answer_costs[given]))
 	var slowed := _summed("party_capital_slowed", int(from["step"]))
 	return [_report_line(_earned_words(float(ledger[1]), float(ledger[2]), base, answer, slowed), "%.1f → %.1f" % [float(ledger[0]), float(ledger[3])], "plain", "capital", "  ")]
 
@@ -7522,6 +7537,10 @@ func event_ministers(name: String) -> String:
 func _event_outcomes(name: String, answer: int, step: int) -> Array:
 	var out := []
 	if not name.begins_with(EVENTS):
+		# A question the model gives no such rows (a scandal): the cost its sheet stated.
+		var cost := float(_answer_costs.get([name, step], 0.0))
+		if roundf(cost) != 0.0:
+			out.append(_under_line("Political capital", Format.signed(roundf(cost), 0), "good" if cost > 0.0 else "bad", "answer:%s:%d" % [name, answer], "  "))
 		return out
 	var at := func(row: String) -> Variant:
 		var values: PackedFloat64Array = game.series(row)

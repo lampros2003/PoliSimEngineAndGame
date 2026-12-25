@@ -9,6 +9,8 @@ var parts_checked := 0
 var went_wrong := 0
 ## The answers' parts read in a term with a bill of the same months.
 var bills_beside := 0
+## How many of them were read in a run that went on past the sheet's month.
+var runs_past := 0
 ## The answers another beats, by question.
 var dominated := PackedStringArray()
 ## Whether the capital can stand at its most whatever an answer costs: then a month may have no
@@ -195,11 +197,22 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 	# A bill of the same months is no part of the answer: every fourth answer has one put after it.
 	var with_bill := parts_checked % 4 == 3 and int(part["at"]) > int(part["step"]) + 1
 	var billed := false
+	# And of another four, one is run past its month in one press ("3 months", "1 year").
+	var past := parts_checked % 4 == 1
 	while int(main.game.steps_done()) < int(part["at"]):
 		main.report.dismiss()
+		if past:
+			_answer_all()
+			await _until(func() -> bool: return not main.game.is_busy())
+			main.advance(int(part["at"]) - int(main.game.steps_done()) + 1)
+			await _settle()
+			runs_past += int(int(main.game.steps_done()) > int(part["at"]))
+			continue
 		if with_bill and not billed and int(main.game.steps_done()) > int(part["step"]):
 			billed = main.game.set_lever("basic_rate", 0.25) == ""
 		await _next_month()
+	if not main.report.visible:
+		return "%s, answer %d: the report of the sheet's month did not open" % [name, answer]
 	var key := "answer:%s:%d" % [name, answer]
 	var lines := _report_lines("Your decisions").filter(func(line): return str(line["key"]) == key)
 	var outcomes: Array = main.play.get("events", {}).get("outcomes", {}).get(name, ["", ""])

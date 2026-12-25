@@ -154,6 +154,11 @@ func set_capital(d: Array, have: float, label := "Political capital") -> void:
 	_capital_item = {"given": ["capital_earned", label, {}, "capital", 3, "high"], "d": d, "texts": texts, "capital": true}
 
 
+## The political capital answer `answer` (from 1) moves, by its column; 0 with no column.
+func capital_of(answer: int) -> float:
+	return float(_capital_item["d"][answer - 1]) if not _capital_item.is_empty() else 0.0
+
+
 ## The figures arrived: `rows` row name to one value per answer (the bridge's "answers" event),
 ## `none` row name to its value with no answer, `candidates` the rows that may
 ## be shown ([row, label, entry, kind, tier, better]; the first `always` of them first), `now` gives
