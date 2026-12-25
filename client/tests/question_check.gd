@@ -9,7 +9,7 @@ var parts_checked := 0
 var went_wrong := 0
 ## The answers' parts read in a term with a bill of the same months.
 var bills_beside := 0
-## How many of them were read in a run that went on past the sheet's month.
+## How many of them were read again a month after the sheet's.
 var runs_past := 0
 ## The answers another beats, by question.
 var dominated := PackedStringArray()
@@ -197,17 +197,8 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 	# A bill of the same months is no part of the answer: every fourth answer has one put after it.
 	var with_bill := parts_checked % 4 == 3 and int(part["at"]) > int(part["step"]) + 1
 	var billed := false
-	# And of another four, one is run past its month in one press ("3 months", "1 year").
-	var past := parts_checked % 4 == 1
 	while int(main.game.steps_done()) < int(part["at"]):
 		main.report.dismiss()
-		if past:
-			_answer_all()
-			await _until(func() -> bool: return not main.game.is_busy())
-			main.advance(int(part["at"]) - int(main.game.steps_done()) + 1)
-			await _settle()
-			runs_past += int(int(main.game.steps_done()) > int(part["at"]))
-			continue
 		if with_bill and not billed and int(main.game.steps_done()) > int(part["step"]):
 			billed = main.game.set_lever("basic_rate", 0.25) == ""
 		await _next_month()
@@ -235,6 +226,15 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 		var want := str(promised.get(label, "")).get_slice("\n", 0)
 		if str(own.get(label, "")) != want:
 			return "%s, answer %d: the sheet promised %s %s by its month, the report shows %s (%s)" % [name, answer, label, want, own.get(label, ""), own]
+	# A run that went on past the sheet's month tells the same; one that began after it tells nothing.
+	if parts_checked % 8 == 1 and wrong_at < 0:
+		var at := int(part["at"])
+		var said := func(since: int) -> Array: return main.answer_part_lines(part, since).map(func(line): return str(line["text"]))
+		var here: Array = said.call(at - 1)
+		await _next_month()
+		if said.call(at - 1) != here or said.call(at) != []:
+			return "%s, answer %d: a run past its month says %s, then %s, for %s" % [name, answer, said.call(at - 1), said.call(at), here]
+		runs_past += int(not here.is_empty())
 	parts_checked += 1
 	bills_beside += int(billed)
 	return ""
