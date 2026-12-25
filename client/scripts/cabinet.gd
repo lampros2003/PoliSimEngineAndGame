@@ -391,13 +391,7 @@ class Sheet extends VBoxContainer:
 		bills.alignment = BoxContainer.ALIGNMENT_END
 		bills.custom_minimum_size = Vector2(_widths["cost"], 0)
 		bills.add_child(Palette.column_head("Bills"))
-		var coin := TextureRect.new()
-		coin.texture = Palette.icon("capital", 16)
-		coin.custom_minimum_size = Vector2(16, 16)
-		coin.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		coin.modulate = Palette.MUTED
-		bills.add_child(coin)
+		bills.add_child(Palette.coin(16, Palette.MUTED))
 		Focus.tip(bills, "What bills cost in political capital")
 		head.add_child(bills)
 		var margin := MarginContainer.new()
@@ -612,13 +606,7 @@ class Sheet extends VBoxContainer:
 			# The price before the button, with the coin, as a bill's is.
 			var cost := Palette.hbox(4, "price")
 			cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var coin := TextureRect.new()
-			coin.texture = Palette.icon("capital", 16)
-			coin.custom_minimum_size = Vector2(16, 16)
-			coin.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			coin.modulate = Palette.INK
-			cost.add_child(coin)
+			cost.add_child(Palette.coin(16))
 			var figure := Palette.label("%.1f" % price)
 			figure.name = "figure"
 			Palette.set_type(figure, "body")

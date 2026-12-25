@@ -181,7 +181,8 @@ static var _fonts := {}  # file -> weight -> spacing -> font
 ## A font at a weight, with tabular figures so columns of numbers line up.
 ## Kept by file, weight and spacing in nested tables, so a call from a drawing builds
 ## no string to look it up.
-static func font(file: FontFile, weight: int, spacing := 0) -> FontVariation:
+## `plain` leaves out the tabular figures and the marks.
+static func font(file: FontFile, weight: int, spacing := 0, plain := false) -> FontVariation:
 	var by_spacing := _kept(file, weight)
 	var known: FontVariation = by_spacing.get(spacing)
 	if known != null:
@@ -190,8 +191,9 @@ static func font(file: FontFile, weight: int, spacing := 0) -> FontVariation:
 	var f := FontVariation.new()
 	f.base_font = file
 	f.variation_opentype = {ts.name_to_tag("wght"): weight}
-	f.opentype_features = {ts.name_to_tag("tnum"): 1}
-	f.fallbacks = [MARKS_FILE]
+	if not plain:
+		f.opentype_features = {ts.name_to_tag("tnum"): 1}
+		f.fallbacks = [MARKS_FILE]
 	if spacing != 0:
 		f.spacing_glyph = spacing
 	by_spacing[spacing] = f
@@ -231,18 +233,7 @@ static func display_turned(weight := 600, spacing := 2) -> FontVariation:
 		_turned_file.msdf_pixel_range = 10
 		_turned_file.msdf_size = 48
 		_turned_file.resource_path = ""
-	var by_spacing := _kept(_turned_file, weight)
-	var known: FontVariation = by_spacing.get(spacing)
-	if known != null:
-		return known
-	var ts := TextServerManager.get_primary_interface()
-	var f := FontVariation.new()
-	f.base_font = _turned_file
-	f.variation_opentype = {ts.name_to_tag("wght"): weight}
-	if spacing != 0:
-		f.spacing_glyph = spacing
-	by_spacing[spacing] = f
-	return f
+	return font(_turned_file, weight, spacing, true)
 
 
 ## A card: white, a hairline edge and a soft shadow below. `shadow` is how far the
@@ -663,7 +654,29 @@ static func picture(texture: Texture2D, px: int) -> TextureRect:
 	return made
 
 
-## Takes every child out of `node` and frees it.
+## The coin of political capital, beside a figure.
+static func coin(px: int, ink := INK) -> TextureRect:
+	var made := picture(icon("capital", px), px)
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.self_modulate = ink
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return made
+
+
+## What a card scrolls: up and down only, following the keyboard.
+static func scroll() -> ScrollContainer:
+	var made := ScrollContainer.new()
+	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	made.follow_focus = true  # what the keyboard reaches is scrolled into view
+	return made
+
+
+## The width of `words` in the label's own face and size.
+static func words_width(label: Label, words: String) -> float:
+	return ceilf(label.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x)
+
+
+## Takes every child out of `node` and frees it, at once, so that a card fits itself to what is left.
 static func clear(node: Node) -> void:
 	for child in node.get_children():
 		node.remove_child(child)

@@ -106,7 +106,7 @@ func build(board: Web) -> void:
 	])
 	# The coin, as the top bar and a policy's price show it.
 	_section(1, "Political capital", 140.0, [
-		[_coin(), "Spent on bills"],
+		[Palette.coin(22), "Spent on bills"],
 	])
 	var good := roundi(board.approval_good * 100.0)
 	var bad := roundi(board.approval_bad * 100.0)
@@ -268,14 +268,6 @@ func _links(specs: Array) -> Control:
 			link["points"] = web._curve(a, b, (a["pos"] + b["pos"]) / 2.0 + Vector2(0, -7))
 		web.place_link_tags())  # on the bowed link, as the board places them
 	return web
-
-
-## Political capital's coin, as the top bar and a policy's price show it.
-func _coin() -> Control:
-	var coin := Palette.picture(Palette.icon("capital", 22), 22)
-	coin.self_modulate = Palette.INK
-	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return coin
 
 
 ## A change as a table shows it: its bar (bar.gd, by `better`) and its figure, which

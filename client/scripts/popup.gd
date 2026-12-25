@@ -120,6 +120,14 @@ class MoreBelow extends Control:
 				Color(Palette.INK, _below), 2.5, true)
 
 
+## A card's scroll at the height of what it holds (`tall`); one taller than the room ends in a gap between
+## rows, the scroll bar shown.
+static func fit_scroll(scroll: ScrollContainer, wide: float, tall: float, room: float) -> void:
+	var over := tall > room
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if over else ScrollContainer.SCROLL_MODE_AUTO
+	scroll.custom_minimum_size = Vector2(wide, cut_at_row(scroll, room) if over else tall)
+
+
 ## The height for a scroll area whose content is taller than `room`: the room, cut
 ## back to fall in the gap after the last whole row that fits, so no row is cut in half at the
 ## bottom edge. A row is a child of a column (a VBox, and the columns inside it) or a row of a
@@ -242,9 +250,7 @@ func _ready() -> void:
 	column.add_child(_head)
 	_head_box = Palette.vbox(12)
 	_head.add_child(_head_box)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true  # what the keyboard reaches is scrolled into view
+	_scroll = Palette.scroll()
 	column.add_child(_scroll)
 	_holder = MarginContainer.new()
 	_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -364,10 +370,7 @@ func _place(grow: bool) -> void:
 	# The head stands above the scrolling part, out of its room.
 	if _head.visible:
 		room = maxf(room - _head.get_combined_minimum_size().y, 120.0)
-	# A body taller than the room ends in a gap between rows, the scroll bar shown.
-	var over := tall > room
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if over else ScrollContainer.SCROLL_MODE_AUTO
-	_scroll.custom_minimum_size = Vector2(_width(), cut_at_row(_scroll, room) if over else tall)
+	fit_scroll(_scroll, _width(), tall, room)
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	var x := 0.0

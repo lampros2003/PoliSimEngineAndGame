@@ -551,7 +551,7 @@ static func sign_faults() -> PackedStringArray:
 	# Palette.draw_arrow, so solid for the better, hollow for the worse, ink for neither, in either
 	# kind of rings.
 	for spec in [["high", 1, "good"], ["high", -1, "bad"], ["low", 1, "bad"], ["low", -1, "good"], ["", 1, "neither"], ["", -1, "neither"]]:
-		var tone := Web.badge_tone(spec[0], spec[1])
+		var tone := Bar.verdict(spec[0], spec[1])
 		if tone != spec[2]:
 			out.append("a badge for a move %+d where better is \"%s\" says \"%s\", not \"%s\"" % [spec[1], spec[0], tone, spec[2]])
 		if Palette.arrow_kind(tone) != arrows[spec[2]][0]:

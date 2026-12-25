@@ -12,7 +12,6 @@ extends PanelContainer
 ## column left out (three lines of "£0 £0 no change" after four years).
 
 const Palette := preload("res://scripts/palette.gd")
-const Focus := preload("res://scripts/focus.gd")
 const Format := preload("res://scripts/format.gd")
 
 ## A line was pressed: its entry's name, and where on screen, for the popup to grow from.
@@ -23,7 +22,6 @@ var _grid: GridContainer
 var _title: Label
 var _lines: Array = []  # {name, row, entry, labels: [this, last, change], sign}
 var _totals := {}  # "revenue" / "spending" / "balance" -> [this, last, change]
-var _sector := ""
 var _summary: Control
 var _sums := [0.0, 0.0]  # revenue and spending this month, for the bars
 ## The cells of last month's column and the change's (headings, figures and the
@@ -108,6 +106,11 @@ func _total(key: String, title: String) -> void:
 	_totals[key] = cells
 
 
+## A sum of the Budget's own, as an entry the format reads.
+func _money() -> Dictionary:
+	return {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
+
+
 func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 	_summary.custom_minimum_size = Vector2(0, Palette.em(SUMMARY_TALL))  # at the size of text now
 	for child in _grid.get_children():
@@ -117,7 +120,6 @@ func build(catalogue: Dictionary, entries: Dictionary, sector: String) -> void:
 	_later.clear()
 	_since.clear()
 	_month_heads.clear()
-	_sector = sector
 	var found := {}
 	for s in catalogue.get("sectors", []):
 		if s["name"] == sector:
@@ -208,11 +210,10 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 				known[key][i] = false
 			else:
 				sums[key][i] += int(v)
-	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
 	# The totals as the lines: more revenue is not good of itself, nor more spending bad
 	# (a rise in both can leave the balance better or worse); the balance under them is the judge.
 	for key in ["revenue", "spending"]:
-		_show_total(key, sums[key], known[key], money, 0, changes, since)
+		_show_total(key, sums[key], known[key], _money(), 0, changes, since)
 	_sums = [float(sums["revenue"][0]), float(sums["spending"][0])] if known["revenue"][0] and known["spending"][0] else [0.0, 0.0]
 	_summary.queue_redraw()
 	var balance := []
@@ -220,7 +221,7 @@ func refresh(latest: Callable, previous: Callable, first := Callable(), done := 
 	for i in 3:
 		balance.append(sums["revenue"][i] - sums["spending"][i])
 		balance_known.append(known["revenue"][i] and known["spending"][i])
-	_show_total("balance", balance, balance_known, money, 1, changes, since)
+	_show_total("balance", balance, balance_known, _money(), 1, changes, since)
 	var cells: Array = _totals.get("balance", [])
 	if cells.size() == 4 and balance_known[0]:
 		Palette.verdict(cells[0], "good" if balance[0] >= 0 else "bad")
@@ -312,11 +313,10 @@ func _show_amounts(column: int, latest: Callable, previous: Callable) -> void:
 		if fmt.is_money(c[1]) and shown > largest:
 			largest = shown
 			unit = fmt.column(c[1], float(c[2]))
-	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
 	for key in ["revenue", "spending", "balance"]:
 		var total: Array = _totals.get(key, [])
 		if total.size() == 4 and str(total[column].get_meta("amount", "")) != "":
-			cells.append([total[column], money, total[column].get_meta("amount")])
+			cells.append([total[column], _money(), total[column].get_meta("amount")])
 	if unit.is_empty():
 		return
 	for c in cells:
@@ -353,7 +353,6 @@ func _draw_summary() -> void:
 	var top: float = maxf(_sums[0], _sums[1])
 	if top <= 0.0:
 		return
-	var money := {"money": true, "shown_unit": "%s/%s" % [fmt.currency, fmt.step_unit], "type": "int"}
 	var name_font := Palette.text(500)
 	var figure := Palette.display(500)
 	# The bars' rows, their names' column and the totals grow with the text (k).
@@ -375,7 +374,7 @@ func _draw_summary() -> void:
 		_summary.draw_string(name_font, Vector2(0, line_y), ["Revenue", "Spending"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, body_px, Palette.INK)
 		_summary.draw_rect(Rect2(names_w, bar_y, w, bar_h), Palette.MAIN)
 		# Each total in a column past both bars.
-		_summary.draw_string(figure, Vector2(roundf(116.0 * k) + width, y + roundf((ROW_MIDDLE + 7.0) * k)), fmt.value(money, int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("verdict"), Palette.INK)
+		_summary.draw_string(figure, Vector2(roundf(116.0 * k) + width, y + roundf((ROW_MIDDLE + 7.0) * k)), fmt.value(_money(), int(_sums[i]), true, false), HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.type_size("verdict"), Palette.INK)
 	var stretch := absf(ends[0] - ends[1])
 	if stretch >= 1.0:
 		var at := Rect2(names_w + shorter, roundf((ROW_MIDDLE - BAR_TALL / 2.0) * k), stretch, bar_h)
@@ -386,7 +385,7 @@ func _draw_summary() -> void:
 		# A hairline from the gap's ends down to spending's row, so the gap reads as the space between the two ends.
 		for x_end in [names_w + ends[0], names_w + ends[1]]:
 			_summary.draw_line(Vector2(x_end, at.end.y), Vector2(x_end, roundf((ROW + ROW_MIDDLE - BAR_TALL / 2.0) * k)), Palette.RULE, 1.0)
-	var words: String = ("Surplus " if gap >= 0.0 else "Deficit ") + fmt.value(money, int(absf(gap)), true, false)
+	var words: String = ("Surplus " if gap >= 0.0 else "Deficit ") + fmt.value(_money(), int(absf(gap)), true, false)
 	# With the verdict's mark before it. Under spending's bar, from the gap's start.
 	var caption_px := Palette.type_size("caption")
 	var x := names_w + shorter

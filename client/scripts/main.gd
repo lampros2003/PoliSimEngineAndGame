@@ -947,6 +947,42 @@ func _build_bar() -> void:
 	add_child(_bar)
 	var row := Palette.hbox(4)
 	_bar.add_child(row)
+	_build_place(row)
+	row.add_child(_rule())
+	_build_vital(row)
+	_chips_rule = _rule()
+	row.add_child(_chips_rule)
+	_chips = Palette.hbox(0)
+	_chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chips.clip_contents = true
+	row.add_child(_chips)
+	row.add_child(_rule())
+	_build_finders(row)
+	row.add_child(_rule())
+	_status = Label.new()
+	_status.theme_type_variation = "Muted"
+	# No room of its own: what is spare (a figure gave way for it while the engine worked).
+	_status.clip_text = true
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_status)
+	# Next month, 3 mo and 1 yr side by side as one control.
+	var runs := Palette.hbox(0, "runs")
+	runs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(runs)
+	_build_runs(runs)
+	row.add_child(_rule())
+	_build_openers(row)
+	_build_menu(row)
+	_bar.resized.connect(_fit_bar)
+	resized.connect(_fit_bar)
+	get_viewport().size_changed.connect(_fit_bar)
+	_fill_menu(_menu.get_popup())
+	_update_menu()
+
+
+## The country, and the month under it.
+func _build_place(row: HBoxContainer) -> void:
 	var where := VBoxContainer.new()
 	where.add_theme_constant_override("separation", -4)  # off the scale: closes up the leading between the country and the date
 	where.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -962,10 +998,12 @@ func _build_bar() -> void:
 	where.add_child(_country)
 	_date = _date_button()
 	where.add_child(_date)
-	row.add_child(_rule())
-	# Approval and political capital first on the bar and the last to give way:
-	# the centre of the board is covered whenever a popup is open, and capital is what every
-	# decision is paid in.
+
+
+## Approval and political capital first on the bar and the last to give way:
+## the centre of the board is covered whenever a popup is open, and capital is what every
+## decision is paid in.
+func _build_vital(row: HBoxContainer) -> void:
 	_vital = Palette.hbox(0, "vital")
 	row.add_child(_vital)
 	_capital = _chip_button("Political capital")
@@ -975,21 +1013,14 @@ func _build_bar() -> void:
 	# why it moved, built as a statistic's card is.
 	_capital.pressed.connect(func() -> void: open_capital(_capital.get_global_rect()))
 	var line: HBoxContainer = _capital.get_meta("value").get_parent()
-	var coin := Palette.picture(Palette.icon("capital", 22), 22)
-	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	coin.self_modulate = Palette.INK
-	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var coin := Palette.coin(22)
 	line.add_child(coin)
 	line.move_child(coin, 0)
 	_vital.add_child(_capital)
-	_chips_rule = _rule()
-	row.add_child(_chips_rule)
-	_chips = Palette.hbox(0)
-	_chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_chips.clip_contents = true
-	row.add_child(_chips)
-	row.add_child(_rule())
-	# Search and Add policy, kept with words on a narrow window too.
+
+
+## Search and Add policy, kept with words on a narrow window too.
+func _build_finders(row: HBoxContainer) -> void:
 	search = Search.new()
 	search.fitted.connect(func() -> void: _fit_bar.call_deferred())
 	search.searched.connect(_searched)
@@ -1007,21 +1038,10 @@ func _build_bar() -> void:
 	add.accessibility_name = "Add policy"  # its words go on a narrow window, its name stays
 	add.pressed.connect(func() -> void: open_add_policy())
 	row.add_child(add)
-	row.add_child(_rule())
-	_status = Label.new()
-	_status.theme_type_variation = "Muted"
-	# No room of its own: what is spare (a figure gave way for it while the engine worked).
-	_status.clip_text = true
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_status)
-	# Next month, 3 mo and 1 yr side by side as one control.
-	var runs := Palette.hbox(0, "runs")
-	runs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(runs)
-	_build_runs(runs)
-	row.add_child(_rule())
-	# And the Cabinet, where the game has one.
+
+
+## The Budget, Parliament, the Cabinet where the game has one, and the key to the board.
+func _build_openers(row: HBoxContainer) -> void:
 	for spec in [["Budget", "balance", "budget", "B"], ["Parliament", "parliament", "parliament", "P"], ["Cabinet", "people", "cabinet", "C"]]:
 		var button := Palette.button(spec[0], "Quiet")
 		button.name = "open_" + spec[2]
@@ -1034,6 +1054,8 @@ func _build_bar() -> void:
 		button.accessibility_name = "The " + spec[0] if spec[2] != "parliament" else spec[0]  # its pictogram alone on a narrow window
 		row.add_child(button)
 		_wide.append(button)
+	_parliament_button = row.get_node("open_parliament")
+	_cabinet_button = row.get_node("open_cabinet")
 	# The key to the board.
 	var key := Palette.button("?", "Quiet")
 	key.name = "open_key"
@@ -1043,25 +1065,20 @@ func _build_bar() -> void:
 	key.accessibility_name = "The key"  # "?" is not its name
 	key.pressed.connect(show_key)
 	row.add_child(key)
+
+
+## The Menu takes the keyboard, last in the bar's Tab order: Enter or Space opens it, the arrows move in it
+## and its submenus, Esc shuts it and leaves the keyboard on it.
+func _build_menu(row: HBoxContainer) -> void:
 	_menu = MenuButton.new()
 	_menu.name = "menu"
 	_menu.text = "Menu"
 	Focus.tip(_menu, "Menu")
 	_menu.flat = false
 	_menu.theme_type_variation = "Quiet"
-	# The Menu takes the keyboard, last in the bar's Tab order: Enter or Space opens
-	# it, the arrows move in it and its submenus, Esc shuts it and leaves the keyboard on it.
 	_menu.focus_mode = Control.FOCUS_ALL
 	_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_menu)
-	_parliament_button = row.get_node("open_parliament")
-	_cabinet_button = row.get_node("open_cabinet")
-	_bar.resized.connect(_fit_bar)
-	resized.connect(_fit_bar)
-	get_viewport().size_changed.connect(_fit_bar)
-	var menu := _menu.get_popup()
-	_fill_menu(menu)
-	_update_menu()
 
 
 ## The month, a button drawn as the words alone.
@@ -1254,7 +1271,7 @@ func _reserve_room() -> void:
 			var px := change.get_theme_font_size("font_size")
 			var widest := 0.0
 			for d in [-10.88, -0.888, -88.8]:
-				widest = maxf(widest, _text_width(change, fmt.change(entry, d)))
+				widest = maxf(widest, Palette.words_width(change, fmt.change(entry, d)))
 			change.custom_minimum_size.x = maxf(change.custom_minimum_size.x, widest + Palette.mark_room(px))
 	if _capital != null:
 		_keep_room(_capital.get_meta("value"), "100.0")
@@ -1265,12 +1282,8 @@ static func _widest_form(text: String) -> String:
 	return RegEx.create_from_string("[0-9]").sub(text, "8", true)
 
 
-func _text_width(label: Label, text: String) -> float:
-	return ceilf(label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x)
-
-
 func _keep_room(label: Label, text: String) -> void:
-	label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, _text_width(label, text))
+	label.custom_minimum_size.x = maxf(label.custom_minimum_size.x, Palette.words_width(label, text))
 
 
 ## A plus, for Add policy: a heavy cross of the pictograms' weight, drawn here as
@@ -1296,7 +1309,7 @@ var _bar_state := {"mods": true, "words": true, "search": true, "hidden": Packed
 ## The kicker with its count of mods or without, as wide as its words (never cut).
 func _kicker(with_mods: bool) -> void:
 	_country.text = str(_kicker_words[0]) + (str(_kicker_words[1]) if with_mods else "")
-	_country.custom_minimum_size.x = _text_width(_country, _country.text) + 4.0
+	_country.custom_minimum_size.x = Palette.words_width(_country, _country.text) + 4.0
 
 
 ## How the top bar stands: `mods` (the kicker has its count of mods),
@@ -3289,7 +3302,11 @@ func _step_from(lever: String, off: float) -> String:
 
 ## The value of a stored lever setting as a bill or a look-ahead takes it.
 func _typed_value(lever: String, stored: Variant) -> Variant:
-	var entry: Dictionary = entries.get(lever, {})
+	return _typed_form(entries.get(lever, {}), stored)
+
+
+## A value as the model stores it, as a person types it: money in whole units, a count as a whole number.
+func _typed_form(entry: Dictionary, stored: Variant) -> Variant:
 	if entry.get("money", false):
 		return float(stored) / fmt.minor
 	return int(roundf(float(stored))) if str(entry.get("type", "")) == "int" else stored
@@ -6263,8 +6280,8 @@ func make_pledges(chosen: PackedStringArray, renew := false) -> void:
 			var made := chosen.has(row)
 			params["pledge_" + row] = made
 			if made:
-				params["pledge_%s_start" % row] = _as_param(p["entry"], game.latest(row))
-				params["pledge_%s_goal" % row] = _as_param(p["entry"], _renewed_goal(row))
+				params["pledge_%s_start" % row] = _typed_form(p["entry"], game.latest(row))
+				params["pledge_%s_goal" % row] = _typed_form(p["entry"], _renewed_goal(row))
 		var error := str(game.set_params(params))
 		if error != "":
 			_show_message("[b]Could not make the pledges[/b]\n%s" % error, true)
@@ -6321,26 +6338,12 @@ func _renewed_goal(row: String) -> float:
 	return float(game.latest(row)) + float(game.latest("pledge_%s_change" % row))
 
 
-## A value as the model stores it, as a parameter is written: money in whole units,
-## a count as a whole number.
-func _as_param(entry: Dictionary, stored: Variant) -> Variant:
-	var v := float(stored)
-	if bool(entry.get("money", false)):
-		return v / fmt.minor
-	if str(entry.get("type", "")) == "int":
-		return roundi(v)
-	return v
-
-
 ## `months_elapsed` in the month of the last election (a new term's pledges count
 ## from it), or now when there was none in the months the game holds.
 func _election_month_elapsed() -> int:
-	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
 	var elapsed: PackedFloat64Array = game.series("months_elapsed")
-	for i in range(held.size() - 1, -1, -1):
-		if held[i] >= 0.5 and i < elapsed.size():
-			return int(elapsed[i])
-	return int(game.latest("months_elapsed"))
+	var at := _last_vote(elapsed.size())
+	return int(elapsed[at]) if at >= 0 else int(game.latest("months_elapsed"))
 
 
 ## A pledge's course in month `at` as the game tells it: -1 before it is judged (the
@@ -6586,6 +6589,20 @@ func _vote_since() -> int:
 	return game.steps_done() if _election_now() and not _outlook.is_empty() else _election_before(game.steps_done())
 
 
+## Each month run: 1 in one that held an election.
+func _elections() -> PackedFloat64Array:
+	return game.series(str(play.get("politics", {}).get("election", "")))
+
+
+## The last month with an election, of the first `among` months run; -1 for none.
+func _last_vote(among := 1 << 30) -> int:
+	var held := _elections()
+	for i in range(mini(among, held.size()) - 1, -1, -1):
+		if held[i] >= 0.5:
+			return i
+	return -1
+
+
 func _election_now() -> bool:
 	return game.latest(str(play.get("politics", {}).get("election", ""))) == true
 
@@ -6661,22 +6678,15 @@ func _pledges_now() -> Dictionary:
 ## Whether the last election held is the one the pledges were made for (the model's
 ## `pledge_opening` in that month: the 2017 game's election of June 2017). False for a model without it.
 func _election_opens_pledges() -> bool:
-	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
 	var opening: PackedFloat64Array = game.series("pledge_opening")
-	for i in range(mini(held.size(), opening.size()) - 1, -1, -1):
-		if held[i] >= 0.5:
-			return opening[i] >= 0.5
-	return false
+	var at := _last_vote(opening.size())
+	return at >= 0 and opening[at] >= 0.5
 
 
 ## Election night's word on the pledges: each kept or broken, and what that did.
 ## A run of months that went past the election is judged as it stood that month (`series`).
 func _pledge_verdicts() -> Control:
-	var held: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
-	var at := -1
-	for i in held.size():
-		if held[i] >= 0.5:
-			at = i
+	var at := _last_vote()
 	if _election_opens_pledges():
 		return null  # The pledges were made for this election; they are judged at the next
 	var term_at: PackedFloat64Array = game.series("pledge_term")
@@ -6721,32 +6731,13 @@ func _process(_delta: float) -> void:
 	for event in events:
 		match str(event.get("kind", event.get("type", ""))):
 			"stepped":
-				_stepped_waiting = true
-				_month_ran = true
-				_pledges_next = []  # a new term's pledges are the model's own from this month
-				if _election_now():
-					_forget_outlook()  # it told of an election to come
-				_measured.clear()  # the new month's table is to come; the last one's links stay shown
-				effects_running = false
-				_announce_election()
-				_announce_leadership()
-				_ask_after_month.call_deferred()
-				if game.steps_done() >= term and not term_announced and not lost:
-					_announce_term.call_deferred()
+				_take_stepped()
 			"failed":
 				failed = true
 				whole = true
 				_show_message("[b]The game stopped.[/b]\n%s\n\nLoad your save or start a new game." % event["error"], true)
 			"explained":
-				var trace := current_trace()
-				var card := indicator_card()
-				var asked := str(event.get("name", event.get("explanation", {}).get("name", "")))
-				if trace != null and card.name_shown == asked:
-					if event.has("explanation"):
-						trace.show_explanation(event["explanation"])
-					else:
-						trace.show_error(event["name"], event["error"])
-					popup.relayout()
+				_take_explained(event)
 			"forecast":
 				_take_forecast(event)
 			"next_month":
@@ -6759,28 +6750,11 @@ func _process(_delta: float) -> void:
 				_without_bills = event
 				_show_bills_doing(event)
 			"records":
-				var group := group_card()
-				if group != null and str(event.get("tag", "")) == group.key:
-					# A loaded game has its households at once (the save runs its last month
-					# again), so there is no apology for their absence.
-					group.show_households(event.get("records", []), play.get("web", {}).get("household", {}), _household_words())
-					popup.relayout()
+				_take_records(event)
 			"effects_done":
-				effects_running = false
-				board.measuring = false
-				board.effects_done()
-				if indicator_card() != null:
-					_refresh_popup(game.pending(), float(game.latest(_capital_row()))) # its chart marks the bills that move it
+				_take_effects_done()
 			"saved":
-				# The answer to the oldest save asked; one made for a game since
-				# left or loaded over is not this game's.
-				var asked: Dictionary = _saves_asked.pop_front() if not _saves_asked.is_empty() else {}
-				if asked.is_empty() or int(asked["game"]) != _game_serial:
-					pass
-				elif event["error"] != "":
-					_save_problem("[b]Could not save[/b]: " + event["error"], asked["auto"])
-				else:
-					_saved(asked)
+				_take_saved(event)
 			"loaded":
 				whole = true
 				_measured.clear()  # a saved table's effects follow at once
@@ -6815,28 +6789,7 @@ func _process(_delta: float) -> void:
 		if loaded:
 			ask_dilemma.call_deferred()  # the loaded game's own question, once its screen stands
 		if stepped:
-			# A run of quiet months goes on only from _build_report.
-			_run_going = _running_on
-			_running_on = false
-			_want_effects()
-			_want_outlook()
-			_explain_again()
-			# The month's own save, web build only. Asked for before a
-			# run of quiet months goes on (_build_report runs the next month), so it holds the
-			# month it names.
-			if _month_ran and not _opening:
-				_autosave()
-			_month_ran = false
-			# Once the months asked for have all run, the report.
-			if _opening:
-				_opening = false
-				_saved_at = game.steps_done()  # the opening month is not the player's to save
-				_report_from = {}
-				if _offer_pledges:
-					_offer_pledges = false
-					offer_pledges()
-			elif not _report_from.is_empty():
-				_build_report()
+			_after_months()
 	elif _status.text == "working…" and not game.is_busy():
 		_set_controls(not failed and not lost)
 	# Months pressed for while the engine was busy, once the month before them is
@@ -6848,6 +6801,91 @@ func _process(_delta: float) -> void:
 		# Space does not run a month while a sheet is open. A question stops them in advance().
 		if not _month_opened_sheet():
 			advance(months)
+
+
+## A month run.
+func _take_stepped() -> void:
+	_stepped_waiting = true
+	_month_ran = true
+	_pledges_next = []  # a new term's pledges are the model's own from this month
+	if _election_now():
+		_forget_outlook()  # it told of an election to come
+	_measured.clear()  # the new month's table is to come; the last one's links stay shown
+	effects_running = false
+	_announce_election()
+	_announce_leadership()
+	_ask_after_month.call_deferred()
+	if game.steps_done() >= term and not term_announced and not lost:
+		_announce_term.call_deferred()
+
+
+## What moved a figure, for the card that asked.
+func _take_explained(event: Dictionary) -> void:
+	var trace := current_trace()
+	var card := indicator_card()
+	var asked := str(event.get("name", event.get("explanation", {}).get("name", "")))
+	if trace != null and card.name_shown == asked:
+		if event.has("explanation"):
+			trace.show_explanation(event["explanation"])
+		else:
+			trace.show_error(event["name"], event["error"])
+		popup.relayout()
+
+
+## The households of a group, for its card.
+func _take_records(event: Dictionary) -> void:
+	var group := group_card()
+	if group != null and str(event.get("tag", "")) == group.key:
+		# A loaded game has its households at once (the save runs its last month
+		# again), so there is no apology for their absence.
+		group.show_households(event.get("records", []), play.get("web", {}).get("household", {}), _household_words())
+		popup.relayout()
+
+
+## The whole table of effects in.
+func _take_effects_done() -> void:
+	effects_running = false
+	board.measuring = false
+	board.effects_done()
+	if indicator_card() != null:
+		_refresh_popup(game.pending(), float(game.latest(_capital_row()))) # its chart marks the bills that move it
+
+
+## The answer to the oldest save asked; one made for a game since left or loaded over is not this game's.
+func _take_saved(event: Dictionary) -> void:
+	var asked: Dictionary = _saves_asked.pop_front() if not _saves_asked.is_empty() else {}
+	if asked.is_empty() or int(asked["game"]) != _game_serial:
+		return
+	if event["error"] != "":
+		_save_problem("[b]Could not save[/b]: " + event["error"], asked["auto"])
+	else:
+		_saved(asked)
+
+
+## Once the months asked for are shown: what is asked of the engine next, the save, and the report.
+func _after_months() -> void:
+	# A run of quiet months goes on only from _build_report.
+	_run_going = _running_on
+	_running_on = false
+	_want_effects()
+	_want_outlook()
+	_explain_again()
+	# The month's own save, web build only. Asked for before a
+	# run of quiet months goes on (_build_report runs the next month), so it holds the
+	# month it names.
+	if _month_ran and not _opening:
+		_autosave()
+	_month_ran = false
+	# Once the months asked for have all run, the report.
+	if _opening:
+		_opening = false
+		_saved_at = game.steps_done()  # the opening month is not the player's to save
+		_report_from = {}
+		if _offer_pledges:
+			_offer_pledges = false
+			offer_pledges()
+	elif not _report_from.is_empty():
+		_build_report()
 
 
 ## A forecast in: the pledges' or the election's, or the open card's year ahead.
@@ -7300,11 +7338,7 @@ func _approval_turns(first: int) -> Array:
 ## The months run at the election before the one held after `step` months (0 for
 ## none): the causes on election night count from it.
 func _election_before(step: int) -> int:
-	var series: PackedFloat64Array = game.series(str(play.get("politics", {}).get("election", "")))
-	for i in range(mini(step, series.size()) - 2, -1, -1):
-		if series[i] >= 0.5:
-			return i + 1
-	return 0
+	return _last_vote(mini(step, _elections().size()) - 1) + 1
 
 
 ## The causes of approval since the month `since`, for election night, as the vote

@@ -11,7 +11,6 @@ const Chart := preload("res://scripts/chart.gd")
 const TracePanel := preload("res://scripts/trace_panel.gd")
 const BreakdownPanel := preload("res://scripts/breakdown_panel.gd")
 const Bar := preload("res://scripts/bar.gd")
-const LeverPanel := preload("res://scripts/lever_panel.gd")
 
 ## The player followed a cause: an entry's name, or a board key ("policy:...").
 signal follow(name: String)
