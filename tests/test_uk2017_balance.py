@@ -33,8 +33,8 @@ import random
 import statistics
 import unittest
 
-from tests.support import MODS_2017, UK2017, opened
-from engine import Model, load_scenario, run_side_by_side
+from tests.support import MODS_2017, UK2017, load_scenario, opened
+from engine import Model, run_side_by_side
 from tests.test_uk2017_terms import PLANS, offered
 
 SCENARIOS = UK2017 / "scenarios"

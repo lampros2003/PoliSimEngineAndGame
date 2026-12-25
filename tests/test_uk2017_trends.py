@@ -12,8 +12,8 @@ import functools
 import statistics
 import unittest
 
-from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, load, opened, played
-from engine import Model, Simulation, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, load, load_scenario, opened, played
+from engine import Simulation, run_side_by_side
 
 SEEDS = (1, 2, 3, 4)
 # Months of the game: June 2018, June 2019, December 2019 and May 2022.
@@ -47,25 +47,30 @@ NO_DEAL_MOST = 33.8
 
 
 @functools.lru_cache(maxsize=None)
-def term(seed: int, months: int = END + 1, change: tuple = (), answer: int = 1) -> list[dict]:
-    """A term with nothing changed, or with `change` made for nothing, after the election of June 2017."""
-    scenario = load_scenario(CONSERVATIVE)
-    params = {k: v for k, v in scenario.params.items()}
-    params |= {"capital_bill": 0.0, "capital_swing": 0.0} if change else {}
-    commands = {3: dict(change)} if change else {}
-    model = load(CONSERVATIVE)
-    params = {k: v for k, v in params.items() if k in model.symbols}
-    levers = {k: v for k, v in scenario.levers.items() if k in model.symbols}
-    sim = Simulation(model, seed, scenario.preset, params, levers, commands)
-    return [row for row, _ in played(sim, months, answer)]
+def terms(seeds: tuple, months: int, change: tuple, answer: int | None) -> dict[int, list[dict]]:
+    """For each seed, a term with nothing changed, or with `change` made for nothing, after the election of June 2017."""
+    scenario, commands = load_scenario(CONSERVATIVE), {3: dict(change)} if change else {}
+    params = scenario.params | ({"capital_bill": 0.0, "capital_swing": 0.0} if change else {})
+
+    def play(model, seed: int) -> list[dict]:
+        known = {k: v for k, v in params.items() if k in model.symbols}
+        levers = {k: v for k, v in scenario.levers.items() if k in model.symbols}
+        return [row for row, _ in played(Simulation(model, seed, scenario.preset, known, levers, commands), months, answer)]
+    return dict(zip(seeds, run_side_by_side(CONSERVATIVE, seeds, play)))
+
+
+def term(seed: int, months: int = END + 1, change: tuple = (), answer: int | None = 1) -> list[dict]:
+    if not change and answer == 1:  # the whole term is played for other tests anyway
+        return terms(SEEDS, END + 1, change, answer)[seed][:months]
+    return terms(SEEDS, months, change, answer)[seed]
 
 
 @functools.lru_cache(maxsize=None)
-def side(name: str, seed: int) -> list[dict]:
-    """A full game of a side's middle wing with nothing changed and each question given its first answer."""
+def sides(name: str) -> list[list[dict]]:
+    """For each seed, a full game of a side's middle wing with nothing changed and each question given its first answer."""
     path = SIDES_2017[name]
-    sim = opened(load_scenario(path), Model(path, mods=MODS_2017[name]), seed)
-    return [row for row, _ in played(sim, END + 1)]
+    return run_side_by_side(path, SEEDS, lambda model, seed: [
+        row for row, _ in played(opened(load_scenario(path), model, seed), END + 1)], mods=MODS_2017[name])
 
 
 def nhs(billion: float) -> tuple:
@@ -89,7 +94,7 @@ class Published(unittest.TestCase):
 
     def test_policies_still_move_the_figures(self):
         change = (("tobacco_duty", 1.5), ("sentencing", 3))
-        base, moved = term(1), term(1, change=change)
+        base, moved = term(1), terms((1,), END + 1, change, 1)[1]
         self.assertLess(moved[END]["smoking_prevalence"], base[END]["smoking_prevalence"] - 0.002)
         self.assertGreater(moved[END]["prison_population"], base[END]["prison_population"] * 1.04)
         self.assertGreater(moved[END]["prison_cost_change"], 0)
@@ -98,9 +103,9 @@ class Published(unittest.TestCase):
 class BothSides(unittest.TestCase):
     def each(self):
         for name in MODS_2017:
-            for seed in SEEDS:
+            for seed, rows in zip(SEEDS, sides(name)):
                 with self.subTest(side=name, seed=seed):
-                    yield side(name, seed)
+                    yield rows
 
     def test_the_deficit_does_not_melt_away(self):
         for rows in self.each():

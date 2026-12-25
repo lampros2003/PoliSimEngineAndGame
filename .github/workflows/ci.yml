@@ -9,8 +9,7 @@ on:
 jobs:
   engine:
     # The engine and its pins: the recorded state hashes, the conformance fixtures, save and
-    # resume (Rust tests), the behaviour tests on the engine through `polisim serve`, and the
-    # UK hindcast's committed results.
+    # resume (Rust tests).
     name: Engine (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -35,25 +34,56 @@ jobs:
         run: cargo test --release --workspace
       - name: Build the runner
         run: cargo build --release
-      - name: Behaviour tests on the engine
-        # The test modules run in parallel processes (tools/run_tests.py); the
-        # plain `python -m unittest discover -s tests` runs the same tests one after another.
-        run: python tools/run_tests.py
       - name: The recorded state hashes, through the runner
         run: python tools/record_goldens.py --check
-      # The UK hindcast's committed results are checked by tests/test_generated.py
-      # (on Linux, where its exp and log agree), so it has no step of its own.
 
-  client:
-    # The game client: build the engine library, let Godot register it, play 60 scripted
-    # months through the bridge and compare every state hash with the runner. The
-    # library is kept for the release job, which builds the game for players from it.
-    name: Client (${{ matrix.os }})
+  behaviour:
+    # The behaviour tests (tests/), on the engine through `polisim serve`, in two parts side by side.
+    # The UK hindcast's committed results are checked by tests/test_generated.py (on Linux, where
+    # its exp and log agree), so it has no step of its own.
+    name: Behaviour ${{ matrix.part }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the runner
+        run: cargo build --release -p polisim-cli
+      - name: Behaviour tests on the engine
+        # The test modules run in parallel processes (tools/run_tests.py); the
+        # plain `python -m unittest discover -s tests` runs the same tests one after another.
+        run: python tools/run_tests.py --part ${{ matrix.part }}/2
+
+  client:
+    # The game client: build the engine library, let Godot register it, play 60 scripted
+    # months through the bridge and compare every state hash with the runner. The
+    # library is kept for the release job, which builds the game for players from it.
+    # The checks run in three parts side by side, about as long as each other. tests/test_ci.py
+    # holds that each check is in one part: a new check needs a word in one of the lists.
+    name: Client ${{ matrix.part }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        part: [1, 2, 3]
+        include:
+          - part: 1
+            only: "brexit,events,state,perf"
+          - part: 2
+            only: "board,bar_,pledges_2017"
+          - part: 3
+            only: "scripted,ui_run,reload,situations,dilemma,lag_,language,start_,migrate,second_model,bill,web_walk,\
+              politics,capital,forecast,people,policies,add_search,full_term,feel,contrast,folds,focus,map,plates,\
+              reader,text,pledges_check,cabinet,party,world,taboo,cards,budget"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -77,8 +107,9 @@ jobs:
       - name: Scripted client run against the runner
         # Two checks at a time, with twice the time to finish (each shares the machine). perf_check
         # measures time, so the tool runs it last and alone.
-        run: python tools/check_client.py --godot "${{ steps.godot.outputs.exe }}" --jobs ${{ runner.os == 'Windows' && 1 || 2 }} --timeout-scale 2
+        run: python tools/check_client.py --godot "${{ steps.godot.outputs.exe }}" --jobs ${{ runner.os == 'Windows' && 1 || 2 }} --timeout-scale 2 --only "${{ matrix.only }}"
       - name: Keep the engine library for the release job
+        if: matrix.part == 1
         uses: actions/upload-artifact@v4
         with:
           name: engine-library-${{ runner.os }}

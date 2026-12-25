@@ -20,11 +20,11 @@ import tomllib
 import unittest
 from collections import namedtuple
 
-from tests.support import ENDINGS_2017, MODS_2017, SIDES_2017, opened, played
+from tests.support import ENDINGS_2017, MODS_2017, SIDES_2017, load, load_scenario, opened, played
 from tests.test_uk2017_later import NUMBER
 from brexit import QUESTIONS
 from later import FROM
-from engine import load_model, load_scenario, run_side_by_side
+from engine import run_side_by_side
 
 SEEDS = (1, 2, 3)
 AFTER = (12, 48)
@@ -190,8 +190,7 @@ def look(sim, name: str, count: int, waiting: list[str], months: int) -> tuple[l
 
 def outcome(sim, name: str, k: int, others: list[str]) -> list[float]:
     """Approval, in points, and the seats forecast a year and four years on, with answer `k` given."""
-    copy = sim.fork()
-    copy.held = sim.held
+    copy = copy_of(sim)
     copy.commands[copy.steps_done] = {other: 1 for other in others} | {name: k}
     copy.set_param("look_ahead", not name.startswith("scandal_"))  # whether a scandal grows is what its answers run
     out = []
@@ -202,22 +201,44 @@ def outcome(sim, name: str, k: int, others: list[str]) -> list[float]:
     return out
 
 
-def brought(model, side: str, name: str, seed: int) -> tuple:
-    """A game in which the question has just been put, and that month's row."""
+def game_of(name: str, seed: int) -> tuple:
+    """The game question `name` is put in on this seed: its own seed, the ending forced and whether the world's shocks are
+    on; then the month the question is put, and the month its game leaves that of the questions before it."""
     in_deck = name.startswith("events_")
     q = QUESTIONS[NUMBER[name.removeprefix("events_")] - 1] if in_deck else {}
     at, ending = first_put(q) if in_deck else BROUGHT[name]
+    return (RARE_SEEDS.get(name, {}).get(seed, seed), ending, bool(q.get("world"))), at, at - 5 if name in SETTINGS else at
+
+
+def brought_each(model, side: str, game: tuple, names: list[tuple[str, int]]):
+    """For each question and seed of `names`, all of one `game` (`game_of`): the question, its seed, a game in which it has
+    just been put, and that month's row. The months before are played once for all."""
+    game_seed, ending, world = game
     # No chance goes wrong on the way: the government does not fall, and no scandal strikes.
-    params = {"look_ahead": True} | (ENDINGS_2017[ending] if ending else {})
-    if q.get("world"):
-        params["world_events"] = 1
-    sim = opened(load_scenario(SIDES_2017[side]), model, RARE_SEEDS.get(name, {}).get(seed, seed), params)
-    sim.held = SWING[side]
-    if name in SETTINGS:
-        sim.commands[at - 5] = dict(SETTINGS[name])
-    on(sim, at)
-    if in_deck and q["name"] not in ("future_talks", "repair_talks"):
-        sim.set_param("events_force", NUMBER[q["name"]])
+    params = {"look_ahead": True} | (ENDINGS_2017[ending] if ending else {}) | ({"world_events": 1} if world else {})
+    base = opened(load_scenario(SIDES_2017[side]), model, game_seed, params)
+    base.held = SWING[side]
+    for name, seed in sorted(names, key=lambda one: game_of(*one)[2]):
+        _, at, leaves = game_of(name, seed)
+        on(base, leaves - base.steps_done)
+        sim = copy_of(base)
+        if name in SETTINGS:
+            sim.commands[leaves] = SETTINGS[name] | sim.commands.get(leaves, {})
+            on(sim, at - leaves)
+        yield name, seed, *brought(sim, side, name, seed)
+
+
+def copy_of(sim):
+    copy = sim.fork()
+    copy.held = sim.held
+    return copy
+
+
+def brought(sim, side: str, name: str, seed: int) -> tuple:
+    """The game on from the month before question `name` is put to where it has just been put, and that month's row."""
+    in_deck, model = name.startswith("events_"), sim.model
+    if in_deck and name not in ("events_future_talks", "events_repair_talks"):
+        sim.set_param("events_force", NUMBER[name.removeprefix("events_")])
         now = sim.step()
         sim.set_param("events_force", 0)
         if not now[f"{name}_open"] or not now["player_governs"]:
@@ -231,8 +252,7 @@ def brought(model, side: str, name: str, seed: int) -> tuple:
     for month in range(60):
         # A scandal is struck in a copy, month by month, until it is of the kind wanted; the first of any kind can grow.
         strikes = scandal and (name != "scandal_grows" or month == 0)
-        tried = sim.fork() if strikes else sim
-        tried.held = sim.held
+        tried = copy_of(sim) if strikes else sim
         if strikes:
             tried.set_param("look_ahead", False)
             tried.set_param("scandal_sure_government_month", sim.steps_done + 1)
@@ -248,11 +268,17 @@ def brought(model, side: str, name: str, seed: int) -> tuple:
     raise AssertionError(f"{name} was not put for {side}, seed {seed}")
 
 
-def measured(model, item) -> tuple:
+def measured(model, item) -> dict:
+    """For each question and seed of one game, the sheet's columns and each answer's outcome (`worked_out`)."""
+    side, game, names, all_of = item
+    return {(side, name, seed): worked_out(sim, side, name, now, all_of)
+            for name, seed, sim, now in brought_each(model, side, game, names)}
+
+
+def worked_out(sim, side: str, name: str, now: dict, all_of: bool) -> tuple:
     """The sheet's columns for one question on one side and seed, and each answer's outcome: always when `all_of` it is
     wanted, else only where an answer beats another on the sheet."""
-    side, name, seed, all_of = item
-    sim, now = brought(model, side, name, seed)
+    model = sim.model
     others = [d["name"] for d in model.dilemmas if now.get(d["name"] + "_open") and d["name"] != name]
     options = next(d["options"] for d in model.dilemmas if d["name"] == name)
     to_vote = now.get("months_to_election") or SHEET
@@ -267,14 +293,21 @@ def games(names=(), all_of=False, seeds=SEEDS) -> dict:
     """{(side, question): [(columns, outcomes), one a seed]}, and {question: its answers' names}."""
     out, answers = {}, {}
     for side, mods in MODS_2017.items():
-        model = load_model(SIDES_2017[side], mods)
+        model = load(SIDES_2017[side], mods)
         put = [d for d in model.dilemmas if d["name"] in BROUGHT or d["name"].startswith("events_")
                and side in sides(QUESTIONS[NUMBER[d["name"].removeprefix("events_")] - 1])]
         answers |= {d["name"]: [o["name"] for o in d["options"]] for d in put}
-        items = [(side, d["name"], seed, all_of) for d in put for seed in seeds if not names or d["name"] in names]
-        if items:
-            for item, found in zip(items, run_side_by_side(SIDES_2017[side], items, measured, mods=mods)):
-                out.setdefault(item[:2], []).append(found)
+        wanted = [(d["name"], seed) for d in put for seed in seeds if not names or d["name"] in names]
+        shared: dict[tuple, list] = {}
+        for one in wanted:
+            shared.setdefault(game_of(*one)[0], []).append(one)
+        # The games most questions are put in go first, so none is left running alone at the end.
+        items = sorted(((side, game, those, all_of) for game, those in shared.items()), key=lambda item: -len(item[2]))
+        found = {}
+        for some in run_side_by_side(SIDES_2017[side], items, measured, mods=mods) if items else ():
+            found |= some
+        for name, seed in wanted:
+            out.setdefault((side, name), []).append(found[side, name, seed])
     return out, answers
 
 
@@ -357,11 +390,10 @@ class Stated(unittest.TestCase):
     def after(self, name: str, months: int) -> list[list[dict]]:
         """The rows after each answer to `name`, for two games of the Conservatives."""
         def play(model, seed):
-            sim, now = brought(model, "conservative", name, seed)
+            _, _, sim, now = next(brought_each(model, "conservative", game_of(name, seed)[0], [(name, seed)]))
             out = []
             for k in range(1, 4):
-                copy = sim.fork()
-                copy.held = sim.held
+                copy = copy_of(sim)
                 copy.commands[copy.steps_done] = {name: k}
                 out.append([now, *on(copy, months)])
             return out

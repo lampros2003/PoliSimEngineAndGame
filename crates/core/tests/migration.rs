@@ -1,7 +1,6 @@
 //! Stage S7.0: saves that follow the model when its files change.
 
-mod common;
-use common::{Folder, edit, root};
+use crate::common::{Folder, edit, root};
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

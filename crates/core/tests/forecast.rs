@@ -2,8 +2,7 @@
 //! those months; forks, effects and records must never disturb the game; a vote preview
 //! must agree with what the legislature then does.
 
-mod common;
-use common::game;
+use crate::common::game;
 
 use std::sync::Mutex;
 

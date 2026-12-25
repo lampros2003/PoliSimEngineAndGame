@@ -25,6 +25,7 @@ import math
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +89,7 @@ class Server:
         # Replies are read through a buffer. Unbuffered, a line was read a byte at a time.
         self.replies = io.BufferedReader(self.process.stdout, 1 << 16)
         self.closing: list[int] = []  # runs to close before the next request
+        self.busy = threading.Lock()  # one request at a time, whichever threads ask
         _RUNNING.add(self)
         try:
             self.hello = self._read()
@@ -107,16 +109,17 @@ class Server:
         return reply
 
     def ask(self, line: str) -> dict:
-        # Runs given up by simulations that were garbage collected are closed here, never
-        # from the collector itself, which may run between a request and its reply.
-        while self.closing:
-            self.process.stdin.write(f"@{self.closing.pop()} close\n".encode())
-            try:
-                self._read()
-            except RequestError:
-                pass
-        self.process.stdin.write(line.encode("utf-8") + b"\n")
-        return self._read()
+        with self.busy:
+            # Runs given up by simulations that were garbage collected are closed here, never
+            # from the collector itself, which may run between a request and its reply.
+            while self.closing:
+                self.process.stdin.write(f"@{self.closing.pop()} close\n".encode())
+                try:
+                    self._read()
+                except RequestError:
+                    pass
+            self.process.stdin.write(line.encode("utf-8") + b"\n")
+            return self._read()
 
     def close(self) -> None:
         _RUNNING.discard(self)

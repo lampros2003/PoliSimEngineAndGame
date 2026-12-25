@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017, opened, played
-from engine import Model, Simulation, load_model, load_scenario
+from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017, load_scenario, opened, played
+from engine import Model, Simulation, load_model
 
 MODS = MODS_2017["conservative"]
 MONTHS = 25

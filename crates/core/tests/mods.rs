@@ -1,8 +1,7 @@
 //! Stage S7.1: mods. The shared cases in conformance/mod_cases.toml: the recorded outcome,
 //! values and model hash.
 
-mod common;
-use common::{Folder, cases, each_case, same, text};
+use crate::common::{Folder, cases, each_case, same, text};
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

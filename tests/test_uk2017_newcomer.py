@@ -23,8 +23,8 @@ from __future__ import annotations
 import random
 import unittest
 
-from tests.support import MODS_2017, SIDES_2017, opened
-from engine import Model, load_scenario, run_side_by_side
+from tests.support import MODS_2017, SIDES_2017, load_scenario, opened
+from engine import Model, run_side_by_side
 from tests.test_uk2017_balance import ELECTION, ISSUES, PARTS, careful_answer, num
 
 SEEDS = (0, 1, 2, 3)

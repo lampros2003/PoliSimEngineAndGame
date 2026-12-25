@@ -5,6 +5,11 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+# One program holds every test (tests/all.rs), as each is linked with the whole engine.
+autotests = false
+
+[[test]]
+name = "all"
 
 [dependencies]
 rayon = "1"

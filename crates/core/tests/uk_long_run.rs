@@ -2,8 +2,7 @@
 //! the first two years in detail, where the recorded hashes pin the run.
 //! Ranges are wide on purpose: they catch a model that breaks, not one slightly off.
 
-mod common;
-use common::simulation;
+use crate::common::simulation;
 
 use std::collections::HashMap;
 

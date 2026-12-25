@@ -1,7 +1,6 @@
 //! Explanations and reload: both observe or restructure a run and must never change it.
 
-mod common;
-use common::{Folder, edit, root};
+use crate::common::{Folder, edit, root};
 
 use std::sync::Arc;
 

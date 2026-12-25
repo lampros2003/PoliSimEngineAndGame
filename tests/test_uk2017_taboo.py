@@ -14,8 +14,7 @@ import csv
 import tomllib
 import unittest
 
-from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, UK2017, opened, played
-from engine import Model, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, UK2017, load, load_scenario, opened, played
 import issues
 
 MODS = MODS_2017["conservative"]
@@ -70,7 +69,7 @@ class TheLine(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.scenario = load_scenario(CONSERVATIVE)
-        cls.model = Model(CONSERVATIVE, mods=MODS)
+        cls.model = load(CONSERVATIVE, MODS)
 
     def cost(self, lever, value, step=6):
         """What a bill setting `lever` to `value` at `step` costs, as the vote records it."""
@@ -148,7 +147,7 @@ class TheLine(unittest.TestCase):
         for side in ("conservative", "labour"):
             path = SIDES_2017[side]
             scenario = load_scenario(path)
-            rows, _ = run(Model(path, mods=MODS_2017[side]), scenario, months=4)
+            rows, _ = run(load(path, MODS_2017[side]), scenario, months=4)
             for month, row in enumerate(rows):
                 for k in FIVE:
                     if f"taboo_points_{k}" in row:
@@ -177,7 +176,7 @@ class TheCuts(unittest.TestCase):
 
     def test_the_three_kept_have_the_sizes_their_sources_give(self):
         scenario = load_scenario(CONSERVATIVE)
-        model = Model(CONSERVATIVE, mods=MODS)
+        model = load(CONSERVATIVE, MODS)
         base, _ = run(model, scenario, months=14)
         cards, _ = run(model, scenario, levers={"identity_cards": 1}, months=14)
         # Identity cards: about £0.5bn a year.

@@ -4,8 +4,7 @@
 //! the history, built a month at a time, is the history; a saved effects table comes back
 //! as it was; and the graph queries follow the dependency edges.
 
-mod common;
-use common::{game, root};
+use crate::common::{game, root};
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -85,8 +84,8 @@ fn hashes_made_only_when_asked_for_are_the_recorded_ones() {
         ("models/uk/scenarios/2025.toml", "models/uk/golden/2025.hashes.csv"),
         ("models/cohort/scenarios/base.toml", "models/cohort/golden/base.hashes.csv"),
     ] {
-        let golden = common::golden(golden);
-        let mut sim = common::simulation(scenario);
+        let golden = crate::common::golden(golden);
+        let mut sim = crate::common::simulation(scenario);
         for (step, want) in golden.iter().enumerate() {
             sim.advance().unwrap();
             // Every third month only, as a look ahead asks.

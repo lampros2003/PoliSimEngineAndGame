@@ -19,6 +19,7 @@ for _folder in (ROOT / "tools", ROOT / "tools" / "uk"):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 
+import engine  # noqa: E402
 from engine import Simulation, load_model  # noqa: E402
 
 UK = ROOT / "models" / "uk"
@@ -27,7 +28,7 @@ UK_SCENARIO = UK / "scenarios" / "2025.toml"
 SIDES_2017 = {side: UK2017 / "scenarios" / f"2017_{side}.toml" for side in ("conservative", "labour")}
 CONSERVATIVE = SIDES_2017["conservative"]
 UK_MODS = [UK / "cabinet", UK / "party", UK / "events"]
-MODS_2017 = {side: [UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit"]
+MODS_2017 = {side: (UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit")
              for side in SIDES_2017}
 # Brexit's ending forced on a 2017 game: a deal at each of three places (its middle one the likeliest), no deal, or
 # Brexit stopped at exit day.
@@ -40,9 +41,15 @@ PENCE_PER_MILLION = 100_000_000  # £1 million in pence
 
 
 @functools.lru_cache(maxsize=None)
-def load(folder: Path):
-    """The model of `folder`, loaded once."""
-    return load_model(folder)
+def load(path: Path, mods: tuple = ()):
+    """The model of a folder or a scenario, with these mods, loaded once."""
+    return load_model(path, mods)
+
+
+@functools.lru_cache(maxsize=None)
+def load_scenario(path: Path) -> engine.Scenario:
+    """A scenario, loaded once: a test that changes its settings changes a copy, or passes them to `opened`."""
+    return engine.load_scenario(path)
 
 
 class Months(Sequence):

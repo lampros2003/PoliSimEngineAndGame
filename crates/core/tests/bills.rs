@@ -2,8 +2,7 @@
 //! conformance/bill_cases.toml, with their recorded outcomes, and the UK model's coalition
 //! losing a bill, against its recorded hashes.
 
-mod common;
-use common::{check_first_step, follow, golden, root, same, simulation};
+use crate::common::{check_first_step, follow, golden, root, same, simulation};
 
 use polisim_core::Val;
 use toml::Value;

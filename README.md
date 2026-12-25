@@ -108,7 +108,7 @@ cargo test --release --workspace
 The behaviour tests, on the engine (Python 3.11 or later and nothing else; they drive the
 release runner, `target/release/polisim`, so build it first with
 `cargo build --release --workspace`). `tools/run_tests.py` runs them in parallel
-(`-j N` sets how many at once; module names, such as `test_uk`, run only those):
+(`-j N` sets how many at once; `--part K/N` runs one of N parts; module names, such as `test_uk`, run only those):
 
 ```bash
 python tools/run_tests.py

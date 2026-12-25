@@ -11,13 +11,14 @@ The words: no doc, label or text a player reads in the 2017 game names 2024 or 2
 
 from __future__ import annotations
 
+import copy
 import re
 import tomllib
 import unittest
 from pathlib import Path
 
-from tests.support import CONSERVATIVE, MODS_2017, UK2017, opened, played
-from engine import Model, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, UK2017, load_scenario, opened, played
+from engine import Model
 from pledges import PLEDGES_2017
 
 SCENARIOS = UK2017 / "scenarios"
@@ -148,8 +149,8 @@ class Pledges(unittest.TestCase):
     def test_a_later_limit_on_the_waiting_list_takes_money(self):
         """A term of doing nothing keeps no pledge made for the next term either: the first term's limit, asked for
         again, was kept by doing nothing. More for the NHS keeps it."""
-        scenario = load_scenario(CONSERVATIVE)
-        scenario.params["side_swing"] = -0.4  # the party wins in 2022
+        scenario = copy.copy(self.scenario)
+        scenario.params = scenario.params | {"side_swing": -0.4}  # the party wins in 2022
         for plan, kept in ((None, False), (PLANS["waiting_list"], True)):
             with self.subTest(kept=kept):
                 rows = run(self.model, scenario, plan, pledges=[], months=ELECTION + 61, answer=careful, since=ELECTION + 3)
@@ -203,8 +204,8 @@ class Pledges(unittest.TestCase):
         # defeats cost the party 1 to 4 points of its vote.
         made, early = self.fallen, self.early
         self.assertGreaterEqual(made[early - 1]["events_defeats"], 2)
-        scenario = load_scenario(CONSERVATIVE)
-        scenario.params["events_defeat_effect"] = 0.0
+        scenario = copy.copy(self.scenario)
+        scenario.params = scenario.params | {"events_defeat_effect": 0.0}
         spared = run(self.model, scenario, months=early + 1, answer=1)
         cost = spared[early - 1]["own_support"] - made[early - 1]["own_support"]
         self.assertGreater(cost, 0.01)

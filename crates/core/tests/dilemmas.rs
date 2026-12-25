@@ -1,8 +1,7 @@
 //! Stage S9.1: dilemmas. The shared cases in conformance/dilemma_cases.toml, with their
 //! recorded outcomes, and what a save holds between steps.
 
-mod common;
-use common::{base, check_series, model_of, root};
+use crate::common::{base, check_series, model_of, root};
 
 use std::sync::Arc;
 

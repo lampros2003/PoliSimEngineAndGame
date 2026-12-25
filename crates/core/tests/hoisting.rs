@@ -2,8 +2,7 @@
 //! computed once (docs/S10-PLAN.md). The values must be what plain evaluation gives, and a
 //! national part that fails must stop the run at the same step, naming the same variable.
 
-mod common;
-use common::model_of;
+use crate::common::model_of;
 
 use std::sync::Arc;
 

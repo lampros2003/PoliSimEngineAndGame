@@ -1,8 +1,7 @@
 //! Stage S7.3: situations. The shared cases in conformance/situation_cases.toml, with their
 //! recorded outcomes.
 
-mod common;
-use common::{base, check_series, model_of, root};
+use crate::common::{base, check_series, model_of, root};
 
 use std::sync::Arc;
 

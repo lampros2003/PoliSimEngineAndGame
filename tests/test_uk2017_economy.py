@@ -18,7 +18,7 @@ import functools
 import unittest
 
 from tests.support import UK2017, load
-from engine import Simulation
+from engine import Simulation, run_side_by_side
 
 YEARS = 6
 SERVICES = ("public_pay", "procurement")
@@ -36,17 +36,22 @@ CHANGES = {
 }
 
 
-@functools.lru_cache(maxsize=None)
-def rows(name: str = "") -> list[dict]:
+def game(model, name: str) -> list[dict]:
     levers = {}
     for lever, (how, value) in (CHANGES[name][0] if name else {}).items():
-        start = load(UK2017).symbols[lever].spec["default"]
+        start = model.symbols[lever].spec["default"]
         levers[lever] = round(start * value) if how == "x" else start + value
-    return Simulation(load(UK2017), seed=2017, levers=levers).run(12 * YEARS + 1)
+    return Simulation(model, seed=2017, levers=levers).run(12 * YEARS + 1)
+
+
+@functools.lru_cache(maxsize=None)
+def games() -> dict[str, list[dict]]:
+    """The game with each change, and with none under ""."""
+    return dict(zip(("", *CHANGES), run_side_by_side(UK2017, ("", *CHANGES), game)))
 
 
 def multipliers(name: str) -> list[float]:
-    base, moved = rows(), rows(name)
+    base, moved = games()[""], games()[name]
     levers, keys, _ = CHANGES[name]
     sign = 1.0 if keys[0] in ("public_investment", "benefits", *SERVICES) else -1.0
     out = []
@@ -74,7 +79,7 @@ class Multipliers(unittest.TestCase):
     def test_the_economy_is_still_where_nothing_changes(self):
         # Every term the stage added is nil in the first month, so the first month's own figures, which
         # tools/uk/calibrate.py writes into the model, are what the model gives.
-        first = rows()[0]
+        first = games()[""][0]
         params = {k: s.spec["value"] for k, s in load(UK2017).symbols.items() if k.endswith("_first") and "value" in s.spec}
         for name in ("disposable_income", "benefits", "gdp"):
             with self.subTest(name=name):

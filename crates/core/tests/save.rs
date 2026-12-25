@@ -1,7 +1,6 @@
 //! Save, load and continue must equal a run that was never interrupted.
 
-mod common;
-use common::{root, scenario};
+use crate::common::{root, scenario};
 
 use std::sync::Arc;
 

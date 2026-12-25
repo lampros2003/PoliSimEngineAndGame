@@ -1,8 +1,7 @@
 //! Stage S23: a scenario takes another scenario's `[play]` with `[play] from` and lays its own
 //! entries over it.
 
-mod common;
-use common::{Folder, root};
+use crate::common::{Folder, root};
 
 use std::path::Path;
 

@@ -21,8 +21,8 @@ import random
 import statistics
 import unittest
 
-from tests.support import ENDINGS_2017, MODS_2017, SIDES_2017, opened, played
-from engine import load_scenario, run_side_by_side
+from tests.support import ENDINGS_2017, MODS_2017, SIDES_2017, load_scenario, opened, played
+from engine import run_side_by_side
 
 ENDINGS = ("middle", "stay", "no_deal")
 SEEDS = (1, 2, 3, 4)

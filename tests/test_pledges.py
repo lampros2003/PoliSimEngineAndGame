@@ -8,11 +8,12 @@ one broken takes about as much away; and with no pledge made nothing in the run 
 
 from __future__ import annotations
 
+import functools
 import unittest
 
-from tests.support import ROOT, UK_SCENARIO as SCENARIO, opened, played
-from engine import load_scenario
+from tests.support import ROOT, UK_SCENARIO as SCENARIO, load_scenario, opened, played
 from pledges import PLEDGES
+from engine import run_side_by_side
 
 ELECTION = 54  # July 2029, the 55th month of the 2025 scenario
 
@@ -34,18 +35,23 @@ SCALED = {"spending_health", "spending_social_care", "benefits_bill", "uc_single
           "child_benefit_eldest", "child_benefit_other", "spending_public_order"}
 
 
-def run(pledges=(), plan=(), months: int = ELECTION + 1, answer: int | None = 1):
+def game(model, item) -> list[dict]:
     """The 2025 scenario with these pledges made and these bills, every question given its
     first answer (none with answer=None). Returns the rows."""
-    scenario = load_scenario(SCENARIO)
-    symbols = scenario.model.symbols
+    pledges, plan, months, answer = item
     commands: dict[int, dict] = {}
     for step, lever, value in plan:
         if lever in SCALED:
-            value = round(symbols[lever].initial * value, 2)
+            value = round(model.symbols[lever].initial * value, 2)
         commands.setdefault(step, {})[lever] = value
-    sim = opened(scenario, params={f"pledge_{row}": True for row in pledges}, commands=commands)
+    sim = opened(load_scenario(SCENARIO), model, params={f"pledge_{row}": True for row in pledges}, commands=commands)
     return [row for row, _ in played(sim, months, answer)]
+
+
+@functools.lru_cache(maxsize=None)
+def run(pledges: tuple = (), plan: tuple = (), months: int = ELECTION + 1, answer: int | None = 1) -> list[dict]:
+    """The rows of `game`, played once."""
+    return game(load_scenario(SCENARIO).model, (pledges, plan, months, answer))
 
 
 def points(rows) -> float:
@@ -55,8 +61,8 @@ def points(rows) -> float:
 class Targets(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.nothing = run(pledges=[p[0] for p in PLEDGES])
-        cls.silent = run(pledges=[p[0] for p in PLEDGES], answer=None)
+        every = tuple(p[0] for p in PLEDGES)
+        cls.nothing, cls.silent = run_side_by_side(SCENARIO, [(every, (), ELECTION + 1, answer) for answer in (1, None)], game)
 
     def test_eight_pledges_each_on_a_statistic_of_the_board(self):
         board = (ROOT / "models" / "uk" / "scenarios" / "2025.toml").read_text(encoding="utf-8")
@@ -90,9 +96,9 @@ class Targets(unittest.TestCase):
                 self.assertEqual(row["pledge_judged"], 6 <= t <= ELECTION)
 
     def test_one_determined_plan_meets_each(self):
-        for row, *_ in PLEDGES:
+        items = [((row,), PLANS[row], ELECTION + 1, 1) for row, *_ in PLEDGES]
+        for ((row,), *_), rows in zip(items, run_side_by_side(SCENARIO, items, game)):
             with self.subTest(pledge=row):
-                rows = run(pledges=[row], plan=PLANS[row])
                 self.assertTrue(rows[ELECTION][f"pledge_{row}_on_course"], rows[ELECTION][f"pledge_{row}_progress"])
                 # Within reach, not met by a wide margin: the plan does not reach twice the way.
                 self.assertLess(rows[ELECTION][f"pledge_{row}_progress"], 2.0)
@@ -143,21 +149,21 @@ class NewTerm(unittest.TestCase):
 
 class Stakes(unittest.TestCase):
     def test_a_kept_pledge_adds_about_a_point_and_a_half_at_the_election(self):
-        plan = PLANS["waiting_list"]
-        gain = points(run(pledges=["waiting_list"], plan=plan)) - points(run(plan=plan))
+        plan = tuple(PLANS["waiting_list"])
+        gain = points(run(pledges=("waiting_list",), plan=plan)) - points(run(plan=plan))
         self.assertTrue(1.0 <= gain <= 2.0, gain)
 
     def test_a_broken_pledge_takes_about_as_much_away(self):
-        loss = points(run(pledges=["waiting_list"])) - points(run())
+        loss = points(run(pledges=("waiting_list",))) - points(run())
         self.assertTrue(-2.0 <= loss <= -1.0, loss)
 
     def test_three_broken_pledges_take_three_times_as_much_within_a_point(self):
-        one = points(run(pledges=["waiting_list"])) - points(run())
-        three = points(run(pledges=["waiting_list", "crime_incidents", "homes_built"])) - points(run())
+        one = points(run(pledges=("waiting_list",))) - points(run())
+        three = points(run(pledges=("waiting_list", "crime_incidents", "homes_built"))) - points(run())
         self.assertAlmostEqual(three, 3 * one, delta=1.0)
 
     def test_the_stakes_start_a_year_before_the_election_and_end_with_it(self):
-        rows = run(pledges=["waiting_list"], months=ELECTION + 3)
+        rows = run(pledges=("waiting_list",), months=ELECTION + 3)
         for t, row in enumerate(rows):
             if t < ELECTION - 11 or t > ELECTION:
                 self.assertEqual(row["pledge_effect"], 0.0, t)

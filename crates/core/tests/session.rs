@@ -1,8 +1,7 @@
 //! A game session must run exactly like a scripted run with the same lever changes, and
 //! a saved game must continue exactly, charts included.
 
-mod common;
-use common::{Folder, copy_tree, edit, root};
+use crate::common::{Folder, copy_tree, edit, root};
 
 use std::path::PathBuf;
 use std::sync::Arc;

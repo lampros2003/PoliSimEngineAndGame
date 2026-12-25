@@ -2,8 +2,7 @@
 //! conformance/rake_cases.toml, with their recorded outcomes,
 //! and the test model models/raking through saves, explanations and a reload.
 
-mod common;
-use common::{base, cases, check_first_step, follow, golden, model_of, scenario};
+use crate::common::{base, cases, check_first_step, follow, golden, model_of, scenario};
 
 use std::sync::Arc;
 
