@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import subprocess
 import sys
 import urllib.request
 import zipfile
@@ -44,6 +45,41 @@ DESKTOP_TEMPLATES = {
     "windows": ("windows_release_x86_64.exe", "windows_release_x86_64_console.exe"),
     "macos": ("macos.zip",),
 }
+
+
+# The head of an export preset, the same for every platform.
+PRESET = """[preset.0]
+
+name="{name}"
+platform="{name}"
+runnable=true
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter="{include}"
+exclude_filter=""
+export_path=""
+encryption_include_filters=""
+encryption_exclude_filters=""
+encrypt_pck=false
+encrypt_directory=false
+
+[preset.0.options]
+
+custom_template/debug=""
+custom_template/release=""
+"""
+
+
+def run(command: list[str], **kw) -> subprocess.CompletedProcess:
+    """Runs a command, printed first; one that fails stops the build."""
+    print("+", " ".join(command), flush=True)
+    return subprocess.run(command, check=True, **kw)
+
+
+def preset(platform: str, options: str, include: str = "") -> str:
+    """The export preset for one of Godot's platforms, with the platform's own `options` last."""
+    return PRESET.format(name=platform, include=include) + options
 
 
 def game_files() -> list[Path]:

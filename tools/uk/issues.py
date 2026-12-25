@@ -28,6 +28,8 @@ Sources (opened and read in stage S49.3, unless said otherwise):
 
 from __future__ import annotations
 
+import taboo
+
 # The share of mentions in 2017 (Ipsos, 2017 in review) of each issue's heading, in points.
 # Unemployment 12% is the anchor (JOBS_SHARE). Pollution and the environment: 8% in Britain, as
 # the London and Southern England slides show beside their own 12%.
@@ -210,7 +212,6 @@ def weights(types, voters, estimated, unemployment_effect: float) -> list[str]:
 def taboo_weights(types, estimated) -> list[str]:
     """The lines of politics/taboo_weights.csv: 1 plus each National Taboo's extra
     weight on its issue, by voter type (tools/uk/taboo.py); 1 for an issue with no taboo."""
-    import taboo
     extra = taboo.extra_weights(types, estimated)
     return [f"{t},{key},{1.0 + extra.get(key, [0.0] * len(types))[t]!r}"
             for t in range(len(types)) for key, *_ in ISSUES]
@@ -274,7 +275,6 @@ def section() -> str:
         if rows:
             on = "select(" + " or ".join(f"pledge_{r}" for r in rows) + ", 1.0, 0.0)"
             pledged = f"select(coord(issue) == {k}, {on}, {pledged})"
-    import taboo
     blows = taboo.blows([(k, span) for k, _, _, _, _, span, _, _ in ISSUES])
     bases = ""
     for *_, base, _, _, _, _ in ISSUES:

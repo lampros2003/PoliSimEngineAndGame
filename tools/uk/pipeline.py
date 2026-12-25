@@ -48,6 +48,20 @@ def year_and_cache(about: str) -> argparse.Namespace:
     return parser.parse_args()
 
 
+def year_file(name: str, year: str) -> Path:
+    """A table in the data folder of the base year's own model."""
+    return OUT / name if year == str(BASE_YEAR) else ROOT / "models" / f"uk{year}" / "data" / name
+
+
+def save_year(name: str, year: str, lines: list[str]) -> None:
+    year_file(name, year).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def read_year(name: str, year: str) -> list[dict[str, str]]:
+    with open(year_file(name, year), newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
 # ---------------------------------------------------------------------------- fetch
 
 def fetch(only: list[str] | None = None) -> None:

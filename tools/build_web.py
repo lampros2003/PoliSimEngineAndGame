@@ -61,27 +61,7 @@ RUSTFLAGS = " ".join([
 # helpers, a forecast, next month, a question's answers, a month without its bills). A thread
 # asked for beyond the pool starts only when the page's main thread is free, and closing a game
 # waits on the main thread for the engine's threads: so the pool holds them all, with room over.
-PRESET = """[preset.0]
-
-name="Web"
-platform="Web"
-runnable=true
-dedicated_server=false
-custom_features=""
-export_filter="all_resources"
-include_filter="game_files.zip"
-exclude_filter=""
-export_path=""
-encryption_include_filters=""
-encryption_exclude_filters=""
-encrypt_pck=false
-encrypt_directory=false
-
-[preset.0.options]
-
-custom_template/debug=""
-custom_template/release=""
-variant/extensions_support=true
+OPTIONS = """variant/extensions_support=true
 variant/thread_support=true
 threads/emscripten_pool_size=16
 threads/godot_pool_size=4
@@ -95,11 +75,6 @@ html/focus_canvas_on_start=true
 html/experimental_virtual_keyboard=false
 progressive_web_app/enabled=false
 """
-
-
-def run(command: list[str], **kw) -> None:
-    print("+", " ".join(command), flush=True)
-    subprocess.run(command, check=True, **kw)
 
 
 def build_engine(jobs: int, toolchain: str, probe: bool = False) -> Path:
@@ -117,7 +92,7 @@ def build_engine(jobs: int, toolchain: str, probe: bool = False) -> Path:
         # Built apart, so the library of a release is never the probe's.
         target = target / "panic-probe"
         command += ["--features", "panic-probe", "--target-dir", str(target)]
-    run(command, cwd=ROOT, env=env)
+    release_files.run(command, cwd=ROOT, env=env)
     return target / TARGET / "release" / "polisim_godot.wasm"
 
 
@@ -148,18 +123,18 @@ def stage(project: Path, library: Path) -> None:
     if desktop.exists() and sys.platform.startswith("linux"):
         shutil.copy2(desktop, project / "bin" / desktop.name)
     print(f"game_files.zip: {game_files(project / 'game_files.zip')} files")
-    (project / "export_presets.cfg").write_text(PRESET)
+    (project / "export_presets.cfg").write_text(release_files.preset("Web", OPTIONS, "game_files.zip"))
 
 
 def export(godot: str, project: Path, web: Path) -> None:
     command = [godot, "--headless", "--path", str(project), "--import"]
     # As tools/build_client.py: a first import may abort while quitting; the second is the check.
     if subprocess.run(command, capture_output=True, timeout=900).returncode != 0:
-        run(command, timeout=900, stdout=subprocess.DEVNULL)
+        release_files.run(command, timeout=900, stdout=subprocess.DEVNULL)
     if web.exists():
         shutil.rmtree(web)
     web.mkdir(parents=True)
-    run([godot, "--headless", "--path", str(project), "--export-release", "Web", str(web / "index.html")], timeout=900)
+    release_files.run([godot, "--headless", "--path", str(project), "--export-release", "Web", str(web / "index.html")], timeout=900)
     if not (web / "polisim_godot.wasm").exists() and not any(web.glob("*polisim_godot*.wasm")):
         sys.exit("the export holds no engine library")
 

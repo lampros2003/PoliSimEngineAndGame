@@ -33,6 +33,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+from brexit import WHIPS
 from mod_text import ROOT, add_table, by_member, run
 
 SCENARIO = ROOT / "models" / "uk" / "scenarios" / "2025.toml"
@@ -289,7 +290,6 @@ def write(out_dir: Path, year: str = "2024", side: str = "") -> tuple[str, str]:
     if wings:
         # A minister of another wing than yours is less loyal; one far from your Brexit aim
         # less again; the aim moving toward their wing's place pleases them at once.
-        from brexit import WHIPS
         bloc = 1 if cast == "conservative" else 0
         places = [w[4] for w in WHIPS if w[2] == bloc]
         dims("wing_of", "int", by_member(per("wing"), "cabinet_minister"), "minister", doc="The wing of the party each minister belongs to")

@@ -15,17 +15,14 @@ models/uk2017/data/trade_partners.csv, and the 2017 model's shares are 2017's.
 
 from __future__ import annotations
 
-import csv
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-CACHE = ROOT / ".cache" / "uk"
-OUT = ROOT / "models" / "uk" / "data" / "trade_partners.csv"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pipeline import CACHE, read_year, save_year, year_and_cache  # noqa: E402
 
+FILE = "trade_partners.csv"  # in the data folder of each base year's model
 
-def out_file(year: str = "2024") -> Path:
-    """Each base year's trade by partner, in its own model's data folder."""
-    return OUT if year == "2024" else ROOT / "models" / f"uk{year}" / "data" / "trade_partners.csv"
 # Model partner: (label, ONS country code; "rest" is the world total less the others)
 PARTNERS = [("eu", "The EU", "B5"), ("united_states", "The United States", "US"), ("china", "China", "CN"),
             ("rest_of_world", "The rest of the world", "rest")]
@@ -58,15 +55,14 @@ def extract(year: str = "2024", cache: Path = CACHE) -> dict[str, tuple[float, f
         for name, _, code in PARTNERS:
             out.setdefault(name, {})[which] = rest if code == "rest" else values[code]
     lines = ["partner,exports,imports"] + [f"{n},{out[n]['exports']:.0f},{out[n]['imports']:.0f}" for n, _, _ in PARTNERS]
-    out_file(year).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    save_year(FILE, year, lines)
     return {n: (out[n]["exports"], out[n]["imports"]) for n, _, _ in PARTNERS}
 
 
 def shares(column: str, year: str = "2024") -> list[float]:
     """Each partner's share in the base year, adjusted in the last place so that they add to
     exactly 1 in order, so the base month's exports and imports are unchanged."""
-    with open(out_file(year), newline="", encoding="utf-8") as handle:
-        values = [float(r[column]) for r in csv.DictReader(handle)]
+    values = [float(r[column]) for r in read_year(FILE, year)]
     out = [v / sum(values) for v in values]
     out[-1] = 1.0 - sum(out[:-1])
     total = 0.0
@@ -189,7 +185,6 @@ def write(out_dir: Path, year: str = "2024") -> str:
 
 
 if __name__ == "__main__":
-    from pipeline import year_and_cache
     args = year_and_cache(__doc__)
     values = extract(args.year, args.cache)
     for name, (e, i) in values.items():

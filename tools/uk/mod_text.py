@@ -66,6 +66,37 @@ def other_questions(out_dir: Path) -> list[tuple[str, str, int | None, bool]]:
     return found
 
 
+def watch_others(var, out_dir: Path) -> tuple[list[str], list[tuple[str, str]]]:
+    """Writes with `var` whether each question the game has before a deck's own opens next month. Returns
+    those variables, and for each question that waits for room, those put before it as a sum."""
+    terms, rooms = [], []
+    for name, start, again, room in other_questions(out_dir):
+        guard = f"{name}_choice == 0" if again is None else f"({name}_choice == 0 or {name}_age + 1 >= {again})"
+        var(f"events_opens_{name}", "int", f"select(select({name}_open, {name} == 0, ({start}) and {guard}), 1, 0)",
+            doc="Whether this question is put next month (1) or not (0)")
+        if room:
+            rooms.append((name, " + ".join(terms) or "0"))
+        terms.append(f"events_opens_{name}")
+    return terms, rooms
+
+
+def dilemma_head(n: str, q: dict, again: int | None) -> list[str]:
+    """The first lines of the question `q` as the dilemma `n`; `again` None for one put once."""
+    return [f"[dilemma.{n}]", f'label = "{q["label"]}"', f'doc = "{q["doc"]}"', f'start = "{n}_starts"',
+            *([f"again_after = {again}"] if again is not None else []), ""]
+
+
+def dilemma_option(n: str, o: dict, effect: dict[str, str]) -> list[str]:
+    """An answer of the dilemma `n` and what it does, with {age} the months since; the caller ends it."""
+    lines = [f"[[dilemma.{n}.option]]", f'name = "{o["name"]}"', f'label = "{o["label"]}"', f'doc = "{o["doc"]}"']
+    if o["months"]:
+        lines.append(f"months = {o['months']}")
+    if effect:
+        parts = [f'{target} = "{formula}"'.replace("{age}", f"{n}_age") for target, formula in effect.items()]
+        lines.append("effect = { " + ", ".join(parts) + " }")
+    return lines
+
+
 def write_mod(folder: Path, name: str, texts: tuple[str, str]) -> None:
     """A mod's two files: mod.toml and `name`.toml."""
     folder.mkdir(parents=True, exist_ok=True)

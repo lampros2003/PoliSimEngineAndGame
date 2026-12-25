@@ -37,6 +37,9 @@ from pathlib import Path
 
 import openpyxl
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pipeline import year_and_cache  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
 OUT = ROOT / "models" / "uk" / "data"
@@ -186,6 +189,5 @@ def main(year: str = "2024", cache: Path = CACHE) -> int:
 
 
 if __name__ == "__main__":
-    from pipeline import year_and_cache
     args = year_and_cache(__doc__)
     sys.exit(main(args.year, args.cache))

@@ -15,18 +15,15 @@ from them.
 
 from __future__ import annotations
 
-import csv
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-CACHE = ROOT / ".cache" / "uk"
-OUT = ROOT / "models" / "uk" / "data" / "emissions.csv"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pipeline import CACHE, read_year, save_year, year_and_cache  # noqa: E402
+
+FILE = "emissions.csv"  # in the data folder of each base year's model
 YEAR = "2024"
 
-
-def out_file(year: str = YEAR) -> Path:
-    """Each base year's emissions, in its own model's data folder."""
-    return OUT if year == YEAR else ROOT / "models" / f"uk{year}" / "data" / "emissions.csv"
 # The model's industries (tools/uk/industries.py) by SIC 2007 section; "households" is the
 # accounts' consumer expenditure.
 SECTIONS = {
@@ -55,13 +52,12 @@ def extract(year: str = YEAR, cache: Path = CACHE) -> dict[str, float]:
     first = float(years["1990"][column["Total"]])
     lines = ["sector,kt_co2e"] + [f"{n},{v!r}" for n, v in out.items()]
     lines += [f"total_1990,{first!r}", f"total_{year},{float(total)!r}"]
-    out_file(year).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    save_year(FILE, year, lines)
     return out
 
 
 def table(year: str = YEAR) -> dict[str, float]:
-    with open(out_file(year), newline="", encoding="utf-8") as handle:
-        return {r["sector"]: float(r["kt_co2e"]) for r in csv.DictReader(handle)}
+    return {r["sector"]: float(r["kt_co2e"]) for r in read_year(FILE, year)}
 
 
 # How fast emissions per pound of output fall without a carbon price: a judgement from the
@@ -248,7 +244,6 @@ expr = "round(carbon_price * prev(household_emissions))"
 
 
 if __name__ == "__main__":
-    from pipeline import year_and_cache
     args = year_and_cache(__doc__)
     values = extract(args.year, args.cache)
     for name, kt in values.items():
