@@ -1176,7 +1176,7 @@ impl Session {
     }
 
     pub fn explain(&self, name: &str) -> Result<Explanation> {
-        self.sim.explain(name)
+        self.sim.explain_through_answers(name)
     }
 
     /// Reads the model files again and continues the run on the new model. Returns the

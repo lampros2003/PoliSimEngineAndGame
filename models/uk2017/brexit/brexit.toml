@@ -6041,7 +6041,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 34 and not events_universities_open and (events_universities_choice == 0 or events_universities_age + 1 >= 1), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and tuition_fee_cap <= tuition_fee_2024 and rand(events_universities_chance) < 0.05 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) < 2 and events_room_left) and not events_universities_open and events_universities_choice == 0)"
+expr = "select(events_force > 0, events_force == 34 and not events_universities_open and (events_universities_choice == 0 or events_universities_age + 1 >= 1), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and tuition_fee_cap == tuition_fee_2024 and rand(events_universities_chance) < 0.05 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) < 2 and events_room_left) and not events_universities_open and events_universities_choice == 0)"
 
 [var.events_universities_party_1]
 label = "Party"
@@ -7268,6 +7268,15 @@ unit = "person/year"
 phase = "politics"
 expr = "events_eu_migration * select(events_brexit_stage == 1 or events_brexit_stage == 2, clamp(events_deal_borders / 3.0, 0.0, 1.0), 0.0) - events_eu_migration_cut"
 
+[var.events_defence_share]
+label = "Defence spending"
+doc = "Defence spending as NATO counts it, as a share of GDP"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "(spending_by_function[function: 2] * 1.3677 + procurement * select(events_defence_summit_age < 48, select(events_defence_summit_choice == 1, 0.0157, select(events_defence_summit_choice == 2, 0.0079, select(events_defence_summit_choice == 3, 0.0, 0.0))), 0.0)) / gdp"
+
 # ---------------------------------------------------------------- the questions
 
 [dilemma.events_supply_dup]
@@ -7919,7 +7928,6 @@ again_after = 36
 name = "meet"
 label = "Pay the claim"
 doc = "Public pay is 4% higher for good, about £9bn a year. No strikes"
-effect = { government_standing = "{base} + select(events_pay_claim_age < 12, 0.02 * group_member[group: public_sector], 0.0)" }
 
 [[dilemma.events_pay_claim.option]]
 name = "split"
@@ -8001,7 +8009,7 @@ effect = { inflation = "{base} + select(events_water_company_age < 12, 0.0000833
 
 [dilemma.events_defence_summit]
 label = "Allies ask for more on defence"
-doc = "Britain spends just over 2% of its output on defence. At this summer's NATO summit its allies ask every member for more. The chiefs of staff want £16.5bn over four years"
+doc = "At this summer's NATO summit Britain's allies ask every member for more. The chiefs of staff want £16.5bn over four years"
 start = "events_defence_summit_starts"
 again_after = 36
 
@@ -8057,7 +8065,8 @@ again_after = 1
 name = "fees"
 label = "Let fees rise by £285 a year"
 doc = "Universities get about £0.3bn a year more, two thirds of it from students. Voters under 25 think less of the government for two years"
-effect = { procurement = "round({base} * 1.00048)", university_funding = "round({base} * 1.0287)", graduate_debt = "round({base} * 1.02)", government_standing = "{base} + select(events_universities_age < 24, select(type_age == 0, -0.03, 0.0), 0.0)" }
+effect = { government_standing = "{base} + select(events_universities_age < 24, select(type_age == 0, -0.03, 0.0), 0.0)" }
+raise = { tuition_fee_cap = 285 }
 
 [[dilemma.events_universities.option]]
 name = "grant"
@@ -8220,6 +8229,9 @@ expr = "{base} - (1.0 - pledge_net_migration_annual_stride) * events_eu_migratio
 
 [patch.flow.public_pay]
 expr = "round({base} * events_pay_award)"
+
+[patch.var.public_real_pay]
+expr = "{base} * events_pay_award"
 
 [patch.var.house_price_target]
 expr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"

@@ -141,3 +141,25 @@ fn an_answer_is_one_cause_of_what_it_moves() {
     }
     assert_eq!(moved, [Some(Num::Real(1.0)), Some(Num::Real(-1.0))]); // it begins, and it ends
 }
+
+#[test]
+fn two_answers_of_one_month_are_both_named() {
+    // The second question's answer reads the value the first one left: the first was hidden in "cost_before_e".
+    let second = ADD.replace("dilemma.d", "dilemma.e").replace("+ 1.0", "+ 2.0");
+    let model = model_of(&[("model.toml", &format!("{}\n{ADD}\n{second}\n", base("dilemma_cases.toml")))]).unwrap();
+    let mut sim = Simulation::new(Arc::new(model), RunConfig::default()).unwrap();
+    sim.set_tracing(true);
+    sim.set_commands(vec![(2, "d".to_string(), Value::Integer(1)), (2, "e".to_string(), Value::Integer(1))]);
+    for _ in 0..3 {
+        sim.step().unwrap();
+    }
+    let whole = sim.explain_through_answers("cost").unwrap();
+    let moved: Vec<(&str, f64)> = whole
+        .parts
+        .iter()
+        .filter_map(|p| Some((p.symbol.as_deref()?, p.effect?.as_f64())))
+        .filter(|(_, effect)| *effect != 0.0)
+        .collect();
+    assert_eq!(moved, [("e", 2.0), ("d", 1.0)]);
+    assert_eq!(whole.remainder.as_f64(), 0.0);
+}

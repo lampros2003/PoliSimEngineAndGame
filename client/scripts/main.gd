@@ -2485,18 +2485,45 @@ func _show_trigger(card: IndicatorCard) -> void:
 
 
 ## The figures a situation's card shows under its explanation, from [play.web]
-## `situation_figures` ({situation: [[words, row, how]]}, `how` "share", "approval" or "chance";
-## "month", "count" or "seats"),
-## as the capital's account sets its rows: "Rise since the election  +1.6% of GDP", "Approval it
-## costs  −4.8 pts", "Lenders refuse at  +2.0% of GDP", "Chance of refusal, a month  5%". Built
-## again after each month.
+## `situation_figures`, as the capital's account sets its rows: "Rise since the election  +1.6% of
+## GDP", "Approval it costs  −4.8 pts", "Lenders refuse at  +2.0% of GDP", "Chance of refusal, a
+## month  5%". Built again after each month.
 func _situation_figures(card: IndicatorCard) -> void:
-	var wanted: Array = play.get("web", {}).get("situation_figures", {}).get(card.name_shown, [])
 	_take_off(card, "situation_figures")
 	situation_figures_shown = []
-	if wanted.is_empty():
+	var grid := _figures_grid("situation_figures", card.name_shown, situation_figures_shown)
+	if grid == null:
 		return
-	var grid := Palette.grid(2, 16, 4, "situation_figures")
+	card.add_child(grid)
+	# Under the trigger's line where it has one, else under what set it off.
+	var after := card.find_child("trigger_line", false, false)
+	if after == null:
+		after = card.find_child("set_off_by", false, false)
+	card.move_child(grid, after.get_index() + 1 if after != null else mini(2, card.get_child_count() - 1))
+	# The exit clock's card has the whips' count under its figures.
+	_take_off(card, "whip_count")
+	if str(_whips().get("situation", "")) == card.name_shown:
+		var whips := _whip_count(1)
+		if whips != null:
+			card.add_child(whips)
+			card.move_child(whips, grid.get_index() + 1)
+	# And the deal's four parts and two gauges between them.
+	_take_off(card, "deal_view")
+	if str(_deal().get("situation", "")) == card.name_shown:
+		var deal := _deal_view(null)
+		if deal != null:
+			card.add_child(deal)
+			card.move_child(deal, grid.get_index() + 1)
+
+
+## The figures [play.web] `part` gives `named`, in two columns, or null where it gives none:
+## {name: [[words, row, how]]}, `how` "share", "approval", "chance", "month", "count", "seats",
+## "score" or "of_gdp". Each goes into `said` as it reads.
+func _figures_grid(part: String, named: String, said: Array) -> GridContainer:
+	var wanted: Array = play.get("web", {}).get(part, {}).get(named, [])
+	if wanted.is_empty():
+		return null
+	var grid := Palette.grid(2, 16, 4, part)
 	for spec in wanted:
 		var v: Variant = game.latest(str(spec[1]))
 		if v == null or typeof(v) == TYPE_BOOL:
@@ -2522,30 +2549,13 @@ func _situation_figures(card: IndicatorCard) -> void:
 				tone = "nothing" if roundi(x) == 0 else ("bad" if x < 0.0 else "good")
 			"score":  # A score out of 100 (the partners' support)
 				shown = "%d of 100" % roundi(x)
+			"of_gdp":
+				shown = Format.percent(x, 1) + " of GDP"
 			_:
 				shown = Format.percent(x, 0)
 		_figure_row(grid, str(spec[0]), shown, tone)
-		situation_figures_shown.append("%s %s" % [spec[0], shown])
-	card.add_child(grid)
-	# Under the trigger's line where it has one, else under what set it off.
-	var after := card.find_child("trigger_line", false, false)
-	if after == null:
-		after = card.find_child("set_off_by", false, false)
-	card.move_child(grid, after.get_index() + 1 if after != null else mini(2, card.get_child_count() - 1))
-	# The exit clock's card has the whips' count under its figures.
-	_take_off(card, "whip_count")
-	if str(_whips().get("situation", "")) == card.name_shown:
-		var whips := _whip_count(1)
-		if whips != null:
-			card.add_child(whips)
-			card.move_child(whips, grid.get_index() + 1)
-	# And the deal's four parts and two gauges between them.
-	_take_off(card, "deal_view")
-	if str(_deal().get("situation", "")) == card.name_shown:
-		var deal := _deal_view(null)
-		if deal != null:
-			card.add_child(deal)
-			card.move_child(deal, grid.get_index() + 1)
+		said.append("%s %s" % [spec[0], shown])
+	return grid
 
 
 ## A row of a card's two columns: what, and its figure in `tone`.
@@ -2570,6 +2580,8 @@ static func _take_off(card: Control, part: String) -> void:
 
 ## For the checks: the situation's figures as its card shows them, ["Approval it costs −4.8 pts", ...].
 var situation_figures_shown: Array = []
+## And a question's, as its sheet shows them.
+var question_figures_shown: Array = []
 
 
 ## A second referendum held in the last `months` months, as a line of the month's
@@ -3764,16 +3776,6 @@ func indicator_card() -> IndicatorCard:
 ## question that can change it); another name as it is.
 static func _figure_of(name: String) -> String:
 	return name.get_slice("_before_", 0)
-
-
-## The same figure without some question's answers, when nothing else moved it: its causes are the
-## figure's own. "" for any other explanation.
-static func _same_figure(explanation: Dictionary) -> String:
-	var moved: Array = explanation.get("parts", []).filter(func(part): return part["effect"] == null or float(part["effect"]) != 0.0)
-	if moved.size() != 1 or moved[0]["lagged"]:
-		return ""
-	var symbol := str(moved[0]["symbol"])
-	return symbol if symbol.contains("_before_") and _figure_of(symbol) == _figure_of(str(explanation["name"])) else ""
 
 
 ## After a month has run with a statistic's popup open, why it moved is asked for
@@ -5102,6 +5104,11 @@ func ask_dilemma() -> void:
 		sheet.body.add_child(deal)
 	elif str(d.get("doc", "")) != "":
 		sheet.add_text(str(d["doc"]) + ".")
+	question_figures_shown = []
+	var figures := _figures_grid("question_figures", name, question_figures_shown)
+	if figures != null:
+		figures.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		sheet.body.add_child(figures)
 	# A vote on the Brexit deal: the whips' count, wing by wing, before the answers.
 	if deal == null and _whips().get("questions", []).has(name):
 		var whips := _whip_count(2)
@@ -6717,13 +6724,8 @@ func _process(_delta: float) -> void:
 				var trace := current_trace()
 				var card := indicator_card()
 				var asked := str(event.get("name", event.get("explanation", {}).get("name", "")))
-				if trace != null and card.name_shown in [asked, _figure_of(asked)]:
-					var apart := _same_figure(event.get("explanation", {}))
-					if apart != "":
-						game.request_explanation(apart)
-						continue
+				if trace != null and card.name_shown == asked:
 					if event.has("explanation"):
-						event["explanation"]["name"] = card.name_shown
 						trace.show_explanation(event["explanation"])
 					else:
 						trace.show_error(event["name"], event["error"])

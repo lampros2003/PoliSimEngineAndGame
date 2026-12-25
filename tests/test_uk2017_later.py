@@ -18,7 +18,7 @@ from tests.support import CONSERVATIVE, ENDINGS_2017, MODS_2017, SIDES_2017, ope
 from tests.test_uk2017_long_run import ENDINGS
 from brexit import QUESTIONS
 from cabinet import POSTS_2017
-from later import FROM
+from later import FROM, PAY_AWARDS
 from engine import load_scenario, run_side_by_side
 
 SEEDS = (1, 2, 3, 4, 5)
@@ -145,7 +145,9 @@ class Conditions(unittest.TestCase):
         self.assertGreater(self.asked("conservative", {"fuel_duty": 70.0})["events_fuel_protest"], 0)
 
     def test_universities_ask_only_while_fees_stand_still(self):
-        self.assertEqual(self.asked("labour", {"tuition_fee_cap": 11000})["events_universities"], 0)
+        for cap in (0, 11000):
+            with self.subTest(cap=cap):
+                self.assertEqual(self.asked("labour", {"tuition_fee_cap": cap})["events_universities"], 0)
 
 
 def put(sim, name: str, answer: int) -> tuple[dict, bool]:
@@ -221,7 +223,7 @@ class Costs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # The months each answer is run for: the longest its costs are added up over.
-        wanted = {("pay_claim", 3): 12}
+        wanted = {("pay_claim", 3): 12, ("universities", 1): 12}
         for name, k, _, months, _ in COSTS:
             wanted[name, k] = max(months, wanted.get((name, k), 0))
 
@@ -258,6 +260,45 @@ class Costs(unittest.TestCase):
             self.assertTrue(120_000 <= fewer <= 165_000, fewer)
             self.assertGreater(struck[8]["waiting_list"], calm[8]["waiting_list"] + 30_000)
 
+    def test_an_award_raises_public_workers_real_pay(self):
+        """By as much as it raises the pay bill; and those paid more strike less, by the model's own rule."""
+        for rows in self.rows:
+            for answer, award in PAY_AWARDS.items():
+                k = list(PAY_AWARDS).index(answer) + 1
+                with self.subTest(answer=answer):
+                    given, rest = rows["pay_claim", k][11], rows[None][11]
+                    for row in ("public_pay", "public_real_pay"):
+                        self.assertAlmostEqual(given[row] / rest[row], award, delta=0.003, msg=row)
+                    if award > 1.0:
+                        self.assertLess(given["strike_days"], rest["strike_days"])
+
+    def test_a_rise_in_fees_moves_the_fee_cap(self):
+        """The cap the player sees goes up by £285, and its own rules give the universities' money and the state's third."""
+        for rows in self.rows:
+            for given, rest in zip(rows["universities", 1][:12], rows[None][:12]):
+                self.assertEqual(given["tuition_fee_cap"] - rest["tuition_fee_cap"], 285_00)
+                self.assertEqual(given["university_funding"] - rest["university_funding"], 285_00)
+            state = sum(row["tuition_cost_change"] for row in rows["universities", 1][:12]) / BILLION
+            self.assertTrue(0.05 <= state <= 0.15, state)
+
+    def test_the_defence_question_gives_the_share_of_the_day(self):
+        """NATO counted 2.08% of GDP in 2017. The share follows the player's defence line and the summit's own answer."""
+        def play(model, seed):
+            sim = start(model, "conservative", "middle", seed)
+            first = sim.step()["events_defence_share"]
+            for _ in played(sim, 59):
+                pass
+            more = sim.fork()
+            more.commands[more.steps_done] = {"spending_defence": round(sim.rt["spending_defence"] * 1.2) / 100}
+            asked = sim.fork()
+            put(asked, "defence_summit", 1)
+            return first, sim.run(2)[-1], more.run(2)[-1], asked.step()
+
+        for first, plain, more, asked in run_side_by_side(CONSERVATIVE, [3, 4], play, mods=MODS_2017["conservative"]):
+            self.assertAlmostEqual(first, 0.0208, delta=0.0005)
+            share = plain["events_defence_share"]
+            self.assertAlmostEqual(more["events_defence_share"] / share, 1.2, delta=0.02)
+            self.assertAlmostEqual((asked["events_defence_share"] - share) * plain["gdp"] * 12 / BILLION, 4.1, delta=0.8)
 
     def test_a_claim_refused_shows_in_the_days_lost_to_strikes(self):
         """The public sector lost 1.0 million days in the eight months of July 2023 to February 2024 (ONS, F8XZ)."""
@@ -265,6 +306,32 @@ class Costs(unittest.TestCase):
             more = [a["strike_days"] - b["strike_days"] for a, b in zip(rows["pay_claim", 3][:12], rows[None][:12])]
             self.assertTrue(1_000_000 <= max(more) <= 1_500_000, more)
             self.assertLess(more[11], 0.6 * max(more))  # and they fall once the strikes are over
+
+
+class HealthUnderStrain(unittest.TestCase):
+    """With health spending left as it is an older population puts the service under strain in the second term."""
+
+    def test_more_money_ends_it(self):
+        """5% more ends the strain within a year, and 1% more every six months in under four years, on either side."""
+        def play(model, item):
+            side, ending, rise, every = item
+            sim, strained = start(model, side, ending, 3), []
+            for month, (row, _) in enumerate(played(sim, END)):
+                strained.append(row["health_strain"])
+                if strained[-1] and month % every == 0:
+                    sim.commands.setdefault(sim.steps_done, {})["spending_health"] = round(row["spending_health"] * rise) / 100
+            return strained
+
+        for side, mods in MODS_2017.items():
+            items = [(side, ending, rise, every) for ending in ("middle", "no_deal") for rise, every in ((1.0, END), (1.05, 12), (1.01, 6))]
+            for item, strained in zip(items, run_side_by_side(SIDES_2017[side], items, play, mods=mods)):
+                with self.subTest(game=item):
+                    began = strained.index(True)
+                    self.assertGreater(began, SECOND_TERM)
+                    if item[2] == 1.0:
+                        self.assertTrue(all(strained[began:]))
+                    else:
+                        self.assertIn(False, strained[began:began + (24 if item[2] == 1.05 else 46)])
 
 
 class AfterTheFirstTerm(unittest.TestCase):

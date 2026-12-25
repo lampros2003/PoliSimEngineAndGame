@@ -96,6 +96,60 @@ expect = "ran"
 series = { cost = [1.0, 1.0, 1.0, 1.0], d_open = [false, true, true, true] }
 
 [[case]]
+name = "an answer raises a lever for good, after a bill of the same step"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = { fee = 0.5 }\n[[dilemma.d.option]]\nname = "b"'
+answers = [[2, "d", 1], [2, "fee", 8.0]]
+steps = 5
+expect = "ran"
+series = { fee = [900, 900, 850, 850, 850], d = [0, 0, 0, 0, 0] }
+
+[[case]]
+name = "a lever raised stops at its range"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = { fee = 5 }\n[[dilemma.d.option]]\nname = "b"'
+answers = [[2, "d", 1]]
+steps = 5
+expect = "ran"
+series = { fee = [900, 900, 1000, 1000, 1000] }
+
+[[case]]
+name = "the other answer raises nothing"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = { fee = 0.5 }\n[[dilemma.d.option]]\nname = "b"'
+answers = [[2, "d", 2]]
+steps = 5
+expect = "ran"
+series = { fee = [900, 900, 900, 900, 900] }
+
+[[case]]
+name = "a raise of nothing the model has"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = { price = 1.0 }\n[[dilemma.d.option]]\nname = "b"'
+steps = 1
+expect = "refused"
+
+[[case]]
+name = "a raise of a lever with no number"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = { on = 1 }\n[[dilemma.d.option]]\nname = "b"'
+steps = 1
+expect = "refused"
+
+[[case]]
+name = "a raise of a dilemma's answer"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = { d = 1 }\n[[dilemma.d.option]]\nname = "b"'
+steps = 1
+expect = "refused"
+
+[[case]]
+name = "a raise that is not a number"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = { fee = "x" }\n[[dilemma.d.option]]\nname = "b"'
+steps = 1
+expect = "refused"
+
+[[case]]
+name = "a raise that is not a table"
+add = '[lever.fee]\ntype = "money"\nunit = "GBP"\ndefault = 9.0\nrange = [0, 10]\n[lever.on]\ntype = "bool"\nunit = "1"\ndefault = false\n[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\nraise = 1.0\n[[dilemma.d.option]]\nname = "b"'
+steps = 1
+expect = "refused"
+
+[[case]]
 name = "without again_after it never opens again"
 add = '[dilemma.d]\nstart = "count >= 2"\n[[dilemma.d.option]]\nname = "a"\n[[dilemma.d.option]]\nname = "b"'
 answers = [[2, "d", 1]]

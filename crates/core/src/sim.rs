@@ -1015,6 +1015,24 @@ impl Simulation {
         Ok(())
     }
 
+    /// Moves the levers this step's answers raise, once the step's bills are in, no further than each
+    /// lever's range.
+    fn raise_levers(&mut self) -> Result<()> {
+        let model = Arc::clone(&self.model);
+        for dilemma in &model.dilemmas {
+            let Val::I(answer @ 1..) = self.scal[model.sym_index[&dilemma.name]] else { continue };
+            for &(id, by) in &dilemma.options[answer as usize - 1].raise {
+                let (lo, hi) = model.symbols[id].range.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
+                let raised = match (self.scal[id], by) {
+                    (Val::I(now), Val::I(by)) => Val::I(((now + by) as f64).clamp(lo, hi) as i64),
+                    (now, by) => Val::F((as_real(&now) + as_real(&by)).clamp(lo, hi)),
+                };
+                self.store(id, Computed::One(raised))?;
+            }
+        }
+        Ok(())
+    }
+
     fn set_lever(&mut self, name: &str, raw: &Value) -> Result<()> {
         let id = match self.model.sym_index.get(name) {
             Some(id) if self.model.symbols[*id].kind == Kind::Lever => *id,
@@ -1657,6 +1675,7 @@ impl Simulation {
                 }
             }
         }
+        self.raise_levers()?;
         if let Some(id) = spent {
             self.store(id, Computed::One(Val::F(self.spent)))?;
         }
