@@ -207,8 +207,8 @@ approval figure and the centre's rim move from their old values to the new ones 
 (`COUNT_TIME`). Nothing waits for it, and a month that comes mid-move starts from what is on
 screen. A run without a display skips it. At rest the board redraws nothing.
 
-**The paper.** A faint grain lies over the ground (`Palette.paper_grain`: a 512 px tile made
-once at the start from the engine's own noise, in ink at no more than 4%). Cards stay white.
+**The paper.** A faint grain lies over the ground (`Palette.PAPER_GRAIN`: a 512 px tile,
+`client/grain.png`, made by `tests/make_art.gd` from the engine's own noise, in ink at no more than 4%). Cards stay white.
 
 **Rings.** Concentric ellipses, wider than tall, fitted to the window, and a circle for the
 groups.
@@ -1049,7 +1049,7 @@ this section says what each is for.
 | A group's middling approval on the gauge | `MIXED` #8597bb (slate blue) |
 | A group with no approval figure | `NO_FIGURE` #d3d9d5 |
 
-- The ground is one pale green-grey with a faint grain (`Palette.paper_grain`). A card is white with a hairline edge (`RULE`) and a soft
+- The ground is one pale green-grey with a faint grain (`Palette.PAPER_GRAIN`). A card is white with a hairline edge (`RULE`) and a soft
   shadow (`SHADOW`). Nothing casts a hard offset shadow.
 - Every plate is the main green ([Plates](#plates-stage-s183)).
 - The main green and the green of the better are held apart by hue (166 against 137 degrees in

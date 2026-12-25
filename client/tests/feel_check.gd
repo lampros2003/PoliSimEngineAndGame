@@ -303,7 +303,7 @@ func _initialize() -> void:
 	if counted != ["33.5%", "9,200,209", "£1.02bn", "0.0%", "2.0%"]:
 		return _fail("figures counted half-way: %s" % [counted])
 	var grain = main.find_child("grain", true, false)
-	var tile: Image = Palette.paper_grain_image()
+	var tile: Image = Palette.PAPER_GRAIN.get_image()
 	var darkest := 0.0
 	for y in range(0, tile.get_height(), 4):
 		for x in range(0, tile.get_width(), 4):
@@ -328,6 +328,11 @@ func _initialize() -> void:
 	var sounds := _sound_files()
 	if sounds.begins_with("!"):
 		return _fail(sounds.substr(1))
+	var music := Sound.music_player()
+	var whole := music.playback_type != AudioServer.PLAYBACK_TYPE_STREAM
+	music.free()
+	if whole:
+		return _fail("the music is decoded whole before it plays")
 	# The centre's election line. Many months left: "Election in N months", not waiting.
 	var far := str(board.centre.get("election", ""))
 	if not RegEx.create_from_string("^Election in [0-9]+ months$").search(far) or board.centre.get("election_soon", true):
