@@ -49,8 +49,10 @@ Do not set one thing against another for effect.
 - 2017 model: edit `tools/uk/*.py` and `tools/uk/years/2017.toml`, then
   `python3 tools/uk/calibrate.py --base-year 2017`.
 - New client checks build on `client/tests/check.gd`; new Python tests use `tests/support.py`.
-  Copy no helper.
-- New engine tests use `crates/core/tests/common/mod.rs`; client scripts make boxes, grids, labels,
+  Copy no helper. A month of the 2017 game costs about 0.05 s of a core: play a game once and `fork` it where games
+  part, and load models and scenarios with `load` and `load_scenario`.
+- New engine tests use `crates/core/tests/common/mod.rs`. All of `crates/core/tests` is one program, which links once:
+  a new file there needs its `mod` line in `all.rs`, and `cargo test --release --test all NAME::` runs one file. Client scripts make boxes, grids, labels,
   buttons and gaps with the makers in `client/scripts/palette.gd`.
 - Words that search finds a policy, setting, statistic or group by are data: `also = [...]` in the
   scenario's `[play.web]`, not in a script (`docs/spec/05-game-client.md`).
@@ -68,6 +70,8 @@ Do not set one thing against another for effect.
   change to the 2017 model.
 - A 2017 question's words give shares ("1% higher"), not pounds: its sheet works the pounds out. A sum that is a name
   ("£1bn for Northern Ireland") goes in the table of `tests/test_uk2017_words.py`, which holds it to the cost.
+- CI runs the behaviour tests in two parts and the client checks in three, on machines of their own. A new client
+  check needs a word in one of the lists of `.github/workflows/ci.yml`; `tests/test_ci.py` says so when it has none.
 - CI runs on a pull request and on main, not on a bare branch push.
 - CI is the full gate. Run the fast checks (format, lints, Rust tests, Python tests, goldens) and
   only the client checks your change touches (`check_client.py --only NAME`).

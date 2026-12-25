@@ -3,8 +3,7 @@
 //! the toy model's baseline, the first two years of the UK model, the cohort test model and
 //! the households.
 
-mod common;
-use common::{follow, golden, simulation};
+use crate::common::{follow, golden, simulation};
 
 /// `scenario` of the model in `folder` gives its recorded hashes, `months` of them.
 fn matches(folder: &str, scenario: &str, months: usize) {
@@ -45,6 +44,6 @@ fn an_early_election_matches_the_recorded_hashes() {
 /// patched formulas.
 #[test]
 fn a_modded_uk_matches_the_recorded_hashes() {
-    assert_eq!(common::scenario("models/uk/scenarios/wealth_tax.toml").0.mods.len(), 1);
+    assert_eq!(crate::common::scenario("models/uk/scenarios/wealth_tax.toml").0.mods.len(), 1);
     matches("models/uk", "wealth_tax", 3);
 }

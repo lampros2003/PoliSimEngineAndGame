@@ -13,8 +13,7 @@ from __future__ import annotations
 import csv
 import unittest
 
-from tests.support import CONSERVATIVE, MODS_2017, UK2017, opened, played
-from engine import Model, load_scenario
+from tests.support import CONSERVATIVE, MODS_2017, UK2017, load, load_scenario, opened, played
 import issues
 import voters
 
@@ -61,7 +60,7 @@ class Issues(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.scenario = load_scenario(CONSERVATIVE)
-        cls.model = Model(CONSERVATIVE, mods=MODS)
+        cls.model = load(CONSERVATIVE, MODS)
         cls.base, cls.base_sim = run(cls.model, cls.scenario)
 
     def test_each_issue_made_worse_costs_votes(self):
@@ -151,7 +150,7 @@ class Pledges(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.scenario = load_scenario(CONSERVATIVE)
-        cls.model = Model(CONSERVATIVE, mods=MODS)
+        cls.model = load(CONSERVATIVE, MODS)
 
     def test_a_pledge_raises_its_issues_weight_for_every_voter(self):
         rows, sim = run(self.model, self.scenario, pledges=["waiting_list", "budget_balance"], months=3)

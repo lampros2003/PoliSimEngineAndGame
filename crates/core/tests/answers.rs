@@ -2,8 +2,7 @@
 //! question open now would do must be exactly what the game does when that answer is given and
 //! the months are run, and it must stop where the game would stop: at the next question.
 
-mod common;
-use common::root;
+use crate::common::root;
 
 use std::path::PathBuf;
 

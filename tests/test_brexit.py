@@ -41,8 +41,8 @@ import statistics
 import tomllib
 import unittest
 
-from tests.support import MODS_2017 as MODS, SIDES_2017, UK2017, opened, played
-from engine import Model, Simulation, load_scenario, run_side_by_side
+from tests.support import MODS_2017 as MODS, SIDES_2017, UK2017, load_scenario, opened, played
+from engine import Model, Simulation, run_side_by_side
 from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, PARTS, PART_STATE, QUESTIONS, WHIPS
 import voters
 

@@ -4,8 +4,7 @@
 //! dilemma's effects is the var the loader made for it (`<element>_before_<dilemma>`); the
 //! value with them is the next such var, or the element itself.
 
-mod common;
-use common::root;
+use crate::common::root;
 
 use std::sync::Arc;
 

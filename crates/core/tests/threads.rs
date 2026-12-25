@@ -3,8 +3,7 @@
 //! of threads: here one, two and eight, on the UK (households, voters, dilemmas) and the
 //! cohort model (dimensions).
 
-mod common;
-use common::{model_of, simulation};
+use crate::common::{model_of, simulation};
 
 use std::sync::Arc;
 

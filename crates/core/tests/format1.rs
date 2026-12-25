@@ -3,8 +3,7 @@
 
 use std::sync::Arc;
 
-mod common;
-use common::{model_of, root, scenario};
+use crate::common::{model_of, root, scenario};
 
 use polisim_core::{RunConfig, Simulation};
 

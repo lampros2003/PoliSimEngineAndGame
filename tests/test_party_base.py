@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import ROOT, UK_SCENARIO as SCENARIO, opened
-from engine import Model, load_scenario
+from tests.support import ROOT, UK_SCENARIO as SCENARIO, load_scenario, opened
+from engine import Model
 from party_base import BASES, PARAMS, PLACES, PLAYER
 
 MODS = [ROOT / "models" / "uk" / "cabinet", ROOT / "models" / "uk" / "party"]

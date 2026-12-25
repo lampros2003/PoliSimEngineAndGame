@@ -9,8 +9,8 @@ import re
 import tomllib
 import unittest
 
-from tests.support import UK, UK_SCENARIO as SCENARIO, opened
-from engine import Simulation, load_scenario
+from tests.support import UK, UK_SCENARIO as SCENARIO, load_scenario, opened
+from engine import Simulation
 
 SEED = 2025
 

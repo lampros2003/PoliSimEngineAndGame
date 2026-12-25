@@ -108,14 +108,14 @@ cargo test --release --workspace
 The behaviour tests, on the engine (Python 3.11 or later and nothing else; they drive the
 release runner, `target/release/polisim`, so build it first with
 `cargo build --release --workspace`). `tools/run_tests.py` runs them in parallel
-(`-j N` sets how many at once; module names, such as `test_uk`, run only those):
+(`-j N` sets how many at once; `--part K/N` runs one of N parts; module names, such as `test_uk`, run only those):
 
 ```bash
 python tools/run_tests.py
 ```
 
-`python -m unittest discover -s tests` runs the same tests in one process. There are 622 tests in
-50 files.
+`python -m unittest discover -s tests` runs the same tests in one process. There are 648 tests in
+53 files.
 
 The recorded state hashes and the UK hindcast, checked against the committed files (also on
 the release runner):

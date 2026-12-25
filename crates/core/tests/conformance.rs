@@ -2,8 +2,7 @@
 //! was recorded (by the Python reference implementation, until stage S14.2):
 //! the same value bit for bit, or the same kind of refusal.
 
-mod common;
-use common::root;
+use crate::common::root;
 
 use std::sync::Arc;
 

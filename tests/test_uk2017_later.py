@@ -10,16 +10,18 @@ first month of the second term, each answer's cost is held to the pounds its sou
 from __future__ import annotations
 
 import collections
+import functools
 import random
 import statistics
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
-from tests.support import CONSERVATIVE, ENDINGS_2017, MODS_2017, SIDES_2017, opened, played
+from tests.support import CONSERVATIVE, ENDINGS_2017, MODS_2017, SIDES_2017, load, load_scenario, opened, played
 from tests.test_uk2017_long_run import ENDINGS
 from brexit import QUESTIONS
 from cabinet import POSTS_2017
 from later import FROM, PAY_AWARDS
-from engine import load_scenario, run_side_by_side
+from engine import run_side_by_side
 
 SEEDS = (1, 2, 3, 4, 5)
 SECOND_TERM = 61  # June 2022, the month after the election
@@ -52,6 +54,24 @@ COSTS = [
 def start(model, side, ending, seed):
     """A game of `side` with Brexit's ending forced and the player's party held in office."""
     return opened(load_scenario(SIDES_2017[side]), model, seed, ENDINGS_2017[ending] | {"side_swing": SWING[side]})
+
+
+@functools.lru_cache(maxsize=None)
+def at_sixty(side: str, seeds: tuple) -> list:
+    """A game for each seed with a deal, sixty months in, every question given its first answer. Each stands in a process
+    of its own; a test plays on in a copy (`fork`)."""
+    def play(model, seed):
+        sim = start(model, side, "middle", seed)
+        for _ in played(sim, 60):
+            pass
+        return sim
+    return run_side_by_side(SIDES_2017[side], seeds, play, workers=len(seeds), mods=MODS_2017[side])
+
+
+def on_from(sims: list, work) -> list:
+    """`work` of a copy of each game, side by side."""
+    with ThreadPoolExecutor(len(sims)) as pool:
+        return list(pool.map(lambda sim: work(sim.fork()), sims))
 
 
 def game(model, item):
@@ -133,21 +153,33 @@ class SecondTerm(unittest.TestCase):
 class Conditions(unittest.TestCase):
     """Three questions follow what the player has done."""
 
-    def asked(self, side: str, levers: dict) -> collections.Counter:
+    def asked(self, side: str, *settings: dict) -> list[collections.Counter]:
+        """How often each question came in the games of SEEDS, for each of the settings made in the 41st month."""
         def play(model, seed):
-            sim = start(model, side, "middle", seed)
-            sim.commands.setdefault(40, {}).update(levers)
-            return collections.Counter(name for _, put in played(sim, END) for name in put)
+            sim, before = start(model, side, "middle", seed), collections.Counter()
+            for _, put in played(sim, 40):
+                before.update(put)
+            out = []
+            for levers in settings:
+                copy, count = sim.fork(), before.copy()
+                copy.commands[40] = levers | copy.commands.get(40, {})
+                for _, put in played(copy, END - 40):
+                    count.update(put)
+                out.append(count)
+            return out
 
-        return sum(run_side_by_side(SIDES_2017[side], SEEDS, play, mods=MODS_2017[side]), collections.Counter())
+        games = run_side_by_side(SIDES_2017[side], SEEDS, play, mods=MODS_2017[side])
+        return [sum(counts, collections.Counter()) for counts in zip(*games)]
 
     def test_the_fuel_protest_follows_a_rise_in_fuel_duty(self):
-        self.assertGreater(self.asked("conservative", {"fuel_duty": 70.0})["events_fuel_protest"], 0)
+        (asked,) = self.asked("conservative", {"fuel_duty": 70.0})
+        self.assertGreater(asked["events_fuel_protest"], 0)
 
     def test_universities_ask_only_while_fees_stand_still(self):
-        for cap in (0, 11000):
+        caps = (0, 11000)
+        for cap, asked in zip(caps, self.asked("labour", *({"tuition_fee_cap": cap} for cap in caps))):
             with self.subTest(cap=cap):
-                self.assertEqual(self.asked("labour", {"tuition_fee_cap": cap})["events_universities"], 0)
+                self.assertEqual(asked["events_universities"], 0)
 
 
 def put(sim, name: str, answer: int) -> tuple[dict, bool]:
@@ -165,56 +197,52 @@ class PutAgain(unittest.TestCase):
 
     def test_a_pay_award_outlasts_the_next_claim(self):
         """It ended when the next claim was answered: to refuse cut public pay by 4%, and to pay again cost nothing."""
-        def play(model, item):
-            seed, second = item
-            sim = start(model, "conservative", "middle", seed)
-            for _ in played(sim, 60):
-                pass
-            plain = sim.fork().run(39)
+        def play(sim):
+            plain = sim.fork().run(39)[-1]["public_pay"]
             _, first_put = put(sim, "pay_claim", 1)
             sim.run(36)
-            _, second_put = put(sim, "pay_claim", second)
-            return first_put and second_put, sim.step()["public_pay"] / plain[-1]["public_pay"]
+            out = []
+            for second in (1, 2, 3):
+                again = sim.fork()
+                _, second_put = put(again, "pay_claim", second)
+                out.append((second, first_put and second_put, again.step()["public_pay"] / plain))
+            return out
 
-        items = [(seed, second) for seed in (3, 4) for second in (1, 2, 3)]
-        for (seed, second), (asked, rise) in zip(items, run_side_by_side(CONSERVATIVE, items, play, mods=MODS_2017["conservative"])):
-            with self.subTest(seed=seed, second=second):
-                self.assertTrue(asked)
-                self.assertAlmostEqual(rise, 1.04 * (1.04, 1.02, 1.0)[second - 1], delta=0.005)
+        for seed, rises in zip((3, 4), on_from(at_sixty("conservative", (3, 4)), play)):
+            for second, asked, rise in rises:
+                with self.subTest(seed=seed, second=second):
+                    self.assertTrue(asked)
+                    self.assertAlmostEqual(rise, 1.04 * (1.04, 1.02, 1.0)[second - 1], delta=0.005)
 
     def test_an_answer_runs_to_its_end(self):
         """None is put again while the last answer still runs: the new one ended the old one's spending early."""
         lasts = {("nhs_winter", 2): 36, ("nhs_winter", 3): 24, ("defence_summit", 1): 48, ("defence_summit", 3): 36,
                  ("small_boats", 1): 36, ("small_boats", 3): 48}
 
-        def play(model, item):
-            sim = start(model, "conservative", "middle", 3)
-            for _ in played(sim, 60):
-                pass
+        def play(sim, item):
             put(sim, *item)
             sim.run(lasts[item] - 2)
             sim.set_param("events_force", NUMBER[item[0]])
             return [bool(row[f"events_{item[0]}_open"]) for row in sim.run(3)]
 
-        for item, asked in zip(lasts, run_side_by_side(CONSERVATIVE, list(lasts), play, mods=MODS_2017["conservative"])):
+        standing = at_sixty("conservative", (3, 4))[0]
+        for item in lasts:
+            asked = play(standing.fork(), item)
             with self.subTest(question=item):
                 self.assertFalse(asked[0])
                 self.assertTrue(any(asked[1:]))
 
     def test_the_rounds_of_brexit_wait_for_no_answer(self):
         """A vote lost may be put again the next month, however long the last answer's effects run."""
-        def play(model, item):
-            sim = start(model, "conservative", "middle", 3)
-            for _ in played(sim, 12):
-                pass
+        standing = start(load(CONSERVATIVE, MODS_2017["conservative"]), "conservative", "middle", 3)
+        for _ in played(standing, 12):
+            pass
+        for item in [("deal_vote", 2), ("crossroads", 2), ("deadline", 2)]:
+            sim = standing.fork()
             put(sim, *item)
             sim.set_param("events_force", NUMBER[item[0]])
-            return any(row[f"events_{item[0]}_open"] for row in sim.run(3))
-
-        items = [("deal_vote", 2), ("crossroads", 2), ("deadline", 2)]
-        for item, asked in zip(items, run_side_by_side(CONSERVATIVE, items, play, mods=MODS_2017["conservative"])):
             with self.subTest(question=item):
-                self.assertTrue(asked)
+                self.assertTrue(any(row[f"events_{item[0]}_open"] for row in sim.run(3)))
 
 
 class Costs(unittest.TestCase):
@@ -227,10 +255,7 @@ class Costs(unittest.TestCase):
         for name, k, _, months, _ in COSTS:
             wanted[name, k] = max(months, wanted.get((name, k), 0))
 
-        def play(model, seed):
-            sim = start(model, "conservative", "middle", seed)
-            for _ in played(sim, 60):
-                pass
+        def play(sim):
             rest = sim.fork()
             rest.step()
             out = {None: rest.run(max(wanted.values()))}  # the same game without the question
@@ -240,7 +265,7 @@ class Costs(unittest.TestCase):
                 out[name, k] = copy.run(months)
             return out
 
-        cls.rows = run_side_by_side(CONSERVATIVE, [3, 4], play, mods=MODS_2017["conservative"])
+        cls.rows = on_from(at_sixty("conservative", (3, 4)), play)
 
     def test_the_pounds_of_the_sources(self):
         for name, k, line, months, stated in COSTS:
@@ -251,16 +276,13 @@ class Costs(unittest.TestCase):
 
     def test_faster_decisions_on_asylum_cost_and_then_save_what_the_treasury_has(self):
         """£200m over three years, and then at least £1bn a year less (HM Treasury, Spending Review 2025)."""
-        def play(model, seed):
-            sim = start(model, "labour", "middle", seed)
-            for _ in played(sim, 60):
-                pass
+        def play(sim):
             rest = sim.fork()
             rest.step()
             put(sim, "asylum_hotels", 2)
             return [(a["procurement"] - b["procurement"]) / BILLION for a, b in zip(sim.run(48), rest.run(48))]
 
-        for more in run_side_by_side(SIDES_2017["labour"], [3, 4], play, mods=MODS_2017["labour"]):
+        for more in on_from(at_sixty("labour", (3, 4)), play):
             self.assertAlmostEqual(sum(more[:36]), 0.2, delta=0.06)
             self.assertAlmostEqual(sum(more[36:]), -1.1, delta=0.15)
 
@@ -324,25 +346,44 @@ class HealthUnderStrain(unittest.TestCase):
 
     def test_more_money_ends_it(self):
         """5% more ends the strain within a year, and 1% more every six months in under four years, on either side."""
+        plans = [(1.0, END), (1.05, 12), (1.01, 6)]  # the rise, and the months from one to the next
+
+        def raised(sim, row: dict, month: int, rise: float, every: int) -> None:
+            if row["health_strain"] and month % every == 0:
+                sim.commands.setdefault(sim.steps_done, {})["spending_health"] = round(row["spending_health"] * rise) / 100
+
         def play(model, item):
-            side, ending, rise, every = item
-            sim, strained = start(model, side, ending, 3), []
-            for month, (row, _) in enumerate(played(sim, END)):
-                strained.append(row["health_strain"])
-                if strained[-1] and month % every == 0:
-                    sim.commands.setdefault(sim.steps_done, {})["spending_health"] = round(row["spending_health"] * rise) / 100
-            return strained
+            """Whether the service is under strain each month, by plan. One game stands for all until the strain begins."""
+            side, ending = item
+            sim, calm = start(model, side, ending, 3), 0
+            for row, put in played(sim, END):
+                if row["health_strain"]:
+                    break
+                calm += 1
+            else:
+                return dict.fromkeys(plans, [False] * END)
+            out = {}
+            for plan in plans:
+                copy = sim.fork()
+                raised(copy, row, calm, *plan)
+                copy.commands.setdefault(copy.steps_done, {}).update(dict.fromkeys(put, 1))
+                out[plan] = [False] * calm + [True]
+                for month, (after, _) in enumerate(played(copy, END - calm - 1), calm + 1):
+                    out[plan].append(after["health_strain"])
+                    raised(copy, after, month, *plan)
+            return out
 
         for side, mods in MODS_2017.items():
-            items = [(side, ending, rise, every) for ending in ("middle", "no_deal") for rise, every in ((1.0, END), (1.05, 12), (1.01, 6))]
-            for item, strained in zip(items, run_side_by_side(SIDES_2017[side], items, play, mods=mods)):
-                with self.subTest(game=item):
-                    began = strained.index(True)
-                    self.assertGreater(began, SECOND_TERM)
-                    if item[2] == 1.0:
-                        self.assertTrue(all(strained[began:]))
-                    else:
-                        self.assertIn(False, strained[began:began + (24 if item[2] == 1.05 else 46)])
+            items = [(side, ending) for ending in ("middle", "no_deal")]
+            for game, by_plan in zip(items, run_side_by_side(SIDES_2017[side], items, play, mods=mods)):
+                for (rise, every), strained in by_plan.items():
+                    with self.subTest(game=game, rise=rise, every=every):
+                        began = strained.index(True)
+                        self.assertGreater(began, SECOND_TERM)
+                        if rise == 1.0:
+                            self.assertTrue(all(strained[began:]))
+                        else:
+                            self.assertIn(False, strained[began:began + (24 if rise == 1.05 else 46)])
 
 
 class AfterTheFirstTerm(unittest.TestCase):

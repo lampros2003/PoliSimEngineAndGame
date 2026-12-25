@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import unittest
 
-from tests.support import BLOCS, ROOT, SIDES_2017, opened, played
-from engine import from_scenario, load_scenario
+from tests.support import BLOCS, ROOT, SIDES_2017, load_scenario, opened, played
+from engine import from_scenario, run_side_by_side
 
 SCENARIOS = ROOT / "models" / "uk" / "scenarios"
 ECONOMY = ["gdp", "unemployment_rate", "consumer_inflation_annual", "budget_balance", "debt_to_gdp", "median_income"]
@@ -36,12 +36,11 @@ class Chance(unittest.TestCase):
     def test_a_term_sees_a_few_scandals_in_government_and_in_opposition(self):
         """Over ten five-year games (questions left unanswered), the government's scandals
         average one to three and the opposition's two to three and a half."""
-        scenario = load_scenario(SCENARIOS / "2025.toml")
+        path = SCENARIOS / "2025.toml"
+        scenario = load_scenario(path)
         government = opposition = 0
         games = 10
-        for seed in range(games):
-            sim = opened(scenario, seed=seed)
-            rows = sim.run(60)
+        for rows in run_side_by_side(path, range(games), lambda model, seed: opened(scenario, model, seed).run(60)):
             government += sum(r["scandal_government_now"] for r in rows)
             opposition += sum(r["scandal_opposition_now"] for r in rows)
             self.assertFalse(any(r["scandal_government_now"] or r["scandal_opposition_now"] for r in rows[:5]),
@@ -53,13 +52,17 @@ class Chance(unittest.TestCase):
         """What the 2017 game shows of the next election is the game run on to it with
         `look_ahead` set. Over a term, on both sides and many seeds, no scandal strikes in it,
         while the games themselves have them."""
-        for side in SIDES_2017:
-            scenario = load_scenario(SIDES_2017[side])
+        def strikes(model, item) -> int:
+            seed, ahead = item
+            rows = opened(scenario, model, seed, {"look_ahead": ahead}).run(60)
+            return sum(r["scandal_opposition_now"] + r["scandal_government_now"] for r in rows)
+
+        for side, path in SIDES_2017.items():
+            scenario = load_scenario(path)
+            items = [(seed, ahead) for seed in range(8) for ahead in (False, True)]
             struck = {False: 0, True: 0}
-            for seed in range(8):
-                for ahead in struck:
-                    sim = opened(scenario, seed=seed, params={"look_ahead": ahead})
-                    struck[ahead] += sum(r["scandal_opposition_now"] + r["scandal_government_now"] for r in sim.run(60))
+            for (_, ahead), times in zip(items, run_side_by_side(path, items, strikes)):
+                struck[ahead] += times
             self.assertEqual(struck[True], 0, side)
             self.assertGreater(struck[False], 8, side)
 
@@ -90,9 +93,10 @@ class Chance(unittest.TestCase):
 
 
 class Opposition(unittest.TestCase):
-    def setUp(self):
-        self.rows, self.intention = run(months=12)
-        self.control, self.control_intention = run(NONE, months=12)
+    @classmethod
+    def setUpClass(cls):
+        cls.rows, cls.intention = run(months=12)
+        cls.control, cls.control_intention = run(NONE, months=12)
 
     def test_it_moves_only_that_partys_support_and_is_news(self):
         rows, control = self.rows, self.control

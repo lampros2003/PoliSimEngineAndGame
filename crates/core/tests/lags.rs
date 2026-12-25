@@ -1,8 +1,7 @@
 //! Stage S10.5: lags. The shared cases in conformance/lag_cases.toml, with their recorded
 //! outcomes, a save in the middle of a lag, and the catalogue.
 
-mod common;
-use common::{base, check_series, model_of};
+use crate::common::{base, check_series, model_of};
 
 use std::sync::Arc;
 

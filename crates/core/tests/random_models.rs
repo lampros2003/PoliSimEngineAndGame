@@ -5,8 +5,7 @@
 //! dimensions, states, prev, lags, situations, a flow between accounts, random draws and
 //! lever commands, together.
 
-mod common;
-use common::{cases, commands, model_of};
+use crate::common::{cases, commands, model_of};
 
 use std::sync::Arc;
 

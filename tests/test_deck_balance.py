@@ -24,8 +24,8 @@ import random
 import statistics
 import unittest
 
-from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO
-from engine import Model, Simulation, load_scenario, run_side_by_side
+from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO, load_scenario
+from engine import Simulation, run_side_by_side
 from tests.test_pledges import PLANS, SCALED
 
 PLEDGES = ["waiting_list", "homes_built", "crime_incidents"]

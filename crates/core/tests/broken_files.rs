@@ -2,8 +2,7 @@
 //! asked for, or a game that starts wrong without a word. Each test here holds one of the
 //! fixes the broken-file harness (tools/break_files.py) led to.
 
-mod common;
-use common::{Folder, edit, game, root, scenario};
+use crate::common::{Folder, edit, game, root, scenario};
 
 use std::path::PathBuf;
 use std::sync::Arc;

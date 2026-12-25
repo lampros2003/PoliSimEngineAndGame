@@ -2,8 +2,7 @@
 //! `evaluate`: the marginal schedule on its own, and the exact random draw a formula makes
 //! (moved here from the Python reference implementation's tests in stage S14.2).
 
-mod common;
-use common::model_of;
+use crate::common::model_of;
 
 use std::sync::Arc;
 

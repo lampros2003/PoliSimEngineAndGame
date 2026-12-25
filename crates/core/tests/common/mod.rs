@@ -1,6 +1,5 @@
 //! What the engine's tests share: the repository's files, a folder of a test's own, a run
 //! from a scenario, the recorded hashes, and the shared cases of conformance/.
-#![allow(dead_code)] // each test file is built with its own copy and uses a part of it
 
 use std::ops::Deref;
 use std::path::{Path, PathBuf};

@@ -1,8 +1,7 @@
 //! Stage S31: a look ahead nobody wants any more stops within the month it is on, and one
 //! that is not stopped gives what playing gives.
 
-mod common;
-use common::root;
+use crate::common::root;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 

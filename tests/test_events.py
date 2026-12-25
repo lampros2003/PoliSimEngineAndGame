@@ -25,8 +25,8 @@ import random
 import statistics
 import unittest
 
-from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO, opened, played
-from engine import Model, Simulation, load_scenario, run_side_by_side
+from tests.support import UK_MODS as MODS, UK_SCENARIO as SCENARIO, load_scenario, opened, played
+from engine import Model, Simulation, run_side_by_side
 from events import AGAIN_IN_TERM, PLEDGES, QUESTIONS, subject_of
 
 SEEDS = range(1000, 1024)

@@ -28,13 +28,16 @@ Each file says at its top what it holds. By subject:
 | `test_brexit`, `test_brexit_economy`, `test_world` | Brexit's questions and endings, and the shocks after 2019 |
 | `test_words`, `test_plain`, `test_uk2017_figures`, `test_uk2017_terms`, `test_sounds` | What the player reads and hears: words, units, figures and sound files |
 | `test_generated` | Every generated file under `models/uk` is what its generator writes. Change the source under `tools/uk`, never the file. Linux only: the last digits of exp and log differ between platforms |
+| `test_ci` | The parts CI shares the checks out in run every behaviour test file and every client check, each once |
 | `test_break_files` | Broken saves, models, scenarios and mods are refused in words, with no panic and no hang. `python3 tools/break_files.py` runs every case; `--keep DIR` keeps the files of any that end badly |
 
 `tests/support.py` has what the files share. `opened` starts a scenario's game, `played` runs its
 months and answers its questions, and `ENDINGS_2017` forces how Brexit ends. A test that plays long
 games plays each once, for all its tests: in `setUpClass`, or behind `functools.lru_cache`, with
-`run_side_by_side` for games that do not depend on each other. `tools/run_tests.py` starts the
-slowest files first (`SLOWEST`). `python3 tools/uk/strategies.py` plays the strategies of
+`run_side_by_side` for games that do not depend on each other. Games that part only in a late month are
+one game up to there and a `fork` for each. Take a model or a scenario from `load` and `load_scenario`
+of `tests/support.py`, which read each once. `tools/run_tests.py` starts the slowest files first
+(`SLOWEST`) and shares the cores out among them; `--part 1/2` runs one of two halves, as CI does. `python3 tools/uk/strategies.py` plays the strategies of
 `docs/S13-BALANCE.md`, and `python3 tools/uk/audit.py` writes `models/uk/STATISTICS.md`.
 
 ## Where the reference implementation's tests went

@@ -1,7 +1,6 @@
 //! Stage S7.4: text kept apart from the model (models/valmora/text/fr.toml).
 
-mod common;
-use common::{Folder, root};
+use crate::common::{Folder, root};
 
 use polisim_core::{Catalogue, Session, languages, load_model, load_model_with_mods, load_text};
 

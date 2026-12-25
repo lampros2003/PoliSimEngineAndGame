@@ -2,8 +2,7 @@
 //! cut short or with bytes changed, and model files with text changed, are loaded many
 //! times; every attempt must return (an error, or a model or game that works), not panic.
 
-mod common;
-use common::{Folder, base, copy_tree, root, scenario};
+use crate::common::{Folder, base, copy_tree, root, scenario};
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
