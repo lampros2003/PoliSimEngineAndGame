@@ -7693,19 +7693,19 @@ again_after = 1
 [[dilemma.events_repair_talks.option]]
 name = "deal"
 label = "Pay and seek a basic deal"
-doc = "Barriers fall by a quarter. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down"
+doc = "Barriers fall. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down"
 effect = { subsidies = "round({base} * select(events_repair_talks_age < 24, 1.04, 1.0))", business_confidence_target = "{base} + select(events_repair_talks_age < 12, 4.0, 0.0)", government_standing = "{base} + select(events_repair_talks_age < 12, -0.02 * group_member[group: leave], 0.0)" }
 
 [[dilemma.events_repair_talks.option]]
 name = "small"
 label = "Small deals on flights and haulage"
-doc = "Barriers fall by a tenth. Business confidence rises a little for a year"
+doc = "Barriers fall a little. Business confidence rises a little for a year"
 effect = { business_confidence_target = "{base} + select(events_repair_talks_age < 12, 1.0, 0.0)" }
 
 [[dilemma.events_repair_talks.option]]
 name = "world"
 label = "Trade on world rules"
-doc = "Nothing changes. Exports are 1% lower for a year. Business confidence falls for a year. Leave voters approve"
+doc = "Barriers stay as they are. Exports are 1% lower for a year. Business confidence falls for a year. Leave voters approve"
 effect = { exports = "round({base} * select(events_repair_talks_age < 12, 0.99, 1.0))", business_confidence_target = "{base} - select(events_repair_talks_age < 12, 3.0, 0.0)", government_standing = "{base} + select(events_repair_talks_age < 12, 0.01 * group_member[group: leave], 0.0)" }
 
 [dilemma.events_transition_ends]

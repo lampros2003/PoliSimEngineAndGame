@@ -65,6 +65,15 @@ class Sums(unittest.TestCase):
         written = {(*key, found) for key, text in self.words.items() for found in SUM.findall(text)}
         self.assertEqual(written, set(COSTS) | OTHERS)
 
+    def test_the_words_leave_to_the_columns_what_they_state(self):
+        """Capital and the barriers with the EU have columns of their own, and an answer of which the words say that
+        nothing changes has no effect."""
+        for key, text in self.words.items():
+            with self.subTest(key):
+                self.assertNotRegex(text, r"\d political capital|Barriers fall by")
+        idle = [o for q in QUESTIONS for o in q["options"] if "Nothing changes" in o["doc"]]
+        self.assertEqual([o["name"] for o in idle if o["effect"]], [])
+
     def test_a_sum_written_is_what_the_answer_costs(self):
         """To its last figure, and within 15%, when it is first asked and when it is last asked."""
         def play(model, item):
