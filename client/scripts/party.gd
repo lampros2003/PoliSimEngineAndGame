@@ -112,7 +112,7 @@ class Block extends HFlowContainer:
 		var months := int(data.get("months_left", 0))
 		if months <= 0:
 			return ""
-		return "Leadership challenge " + ("next month" if months <= 1 else "in %d months" % months)
+		return "Leadership challenge " + Format.months_ahead(months)
 
 	func _init() -> void:
 		name = "party"

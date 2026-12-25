@@ -169,6 +169,11 @@ static func keeps_pence(entry: Dictionary) -> bool:
 	return per != "" and not per.ends_with("year")
 
 
+## When something comes, so many months from now: "this month", "next month", "in 3 months".
+static func months_ahead(months: int) -> String:
+	return "this month" if months < 1 else ("next month" if months == 1 else "in %d months" % months)
+
+
 ## One form for a number of things, whole ("643 seats", "202,000 people", "1.25bn").
 static func count_text(n: float) -> String:
 	return compact(roundf(n))

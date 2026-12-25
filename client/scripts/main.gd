@@ -2234,7 +2234,7 @@ func _show_centre() -> void:
 		# The run ahead may be to a later election than the next (May 2017's, to 2022).
 		if to_next != int(_outlook.get("election", -1)) - (game.steps_done() - 1):
 			heading = -1
-		centre["election"] = "Election in %d months" % to_next if to_next > 1 else ("Election next month" if to_next == 1 else "Election this month")
+		centre["election"] = "Election " + Format.months_ahead(to_next)
 		centre["months"] = maxi(to_next, 0)  # for the centre's rim, the term gone
 		centre["election_soon"] = to_next <= 1  # the next month holds it; the board marks it
 		# The goal: the seats the governing parties would win if the election were held
@@ -2470,7 +2470,7 @@ func _situation_date(card: IndicatorCard) -> void:
 		return
 	var left := int(game.latest(str(spec[1])))
 	card.headline = fmt.month_name(int(game.latest(str(spec[0]))))
-	card.since = "this month" if left < 1 else ("next month" if left == 1 else "in %d months" % left)
+	card.since = Format.months_ahead(left)
 
 
 ## A situation that is a threshold on one value shows how near the value is to
@@ -7074,13 +7074,9 @@ func _cabinet_flags() -> Array:
 			continue
 		var post: Dictionary = _cabinet["posts"][int(m["post"])]
 		var months := int(m["months_left"])
-		out.append({"key": "cabinet_" + str(m["key"]), "text": "%s may resign %s" % [str(post["label"]), _months_words(months)],
+		out.append({"key": "cabinet_" + str(m["key"]), "text": "%s may resign %s" % [str(post["label"]), Format.months_ahead(maxi(months, 1))],
 			"since": " · %s, loyalty %d" % [str(m["name"]), floori(float(m["loyalty"]))], "tone": "bad", "cabinet": true})
 	return out
-
-
-static func _months_words(months: int) -> String:
-	return "next month" if months <= 1 else "in %d months" % months
 
 
 ## The cabinet's news in the month's report, against where it stood before (`was`):
@@ -7130,7 +7126,7 @@ func _cabinet_turns(was: Dictionary, first_change := 0) -> Array:
 		if not bool(m["restless"]) or int(m["post"]) < 0:
 			continue
 		var post: Dictionary = _cabinet["posts"][int(m["post"])]
-		var line := _report_line("%s, %s" % [str(m["name"]), str(post["label"])], "may resign " + _months_words(int(m["months_left"])), "bad", "cabinet", ": ")
+		var line := _report_line("%s, %s" % [str(m["name"]), str(post["label"])], "may resign " + Format.months_ahead(maxi(int(m["months_left"]), 1)), "bad", "cabinet", ": ")
 		line["news"] = not bool(before.get(int(m["number"]), {}).get("restless", false))
 		out.append(line)
 	return out
