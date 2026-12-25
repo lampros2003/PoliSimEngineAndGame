@@ -1298,7 +1298,8 @@ a windfall), openings that cost political capital, and the country (each tied to
 The check is `client/tests/events_check.gd`: it puts every question, takes every answer, and
 compares the figures promised with the report's and the odds with the model's; it finds no
 answer as good as another in every column and better in one; and it plays on to the sheet's month
-and compares the answer's own part in the report with the sheet's cell.
+and compares the answer's own part in the report with the sheet's cell, and for every eighth
+answer what a run past that month tells.
 The client takes `--params=name=value,...` on the command line and sets those parameters when a
 game opens (a model without one leaves it). The checks that play months for something else pass
 `--params=events_pace_first=0,events_pace_step=0`, the deck at rest (`tools/check_client.py`, `REST`).
