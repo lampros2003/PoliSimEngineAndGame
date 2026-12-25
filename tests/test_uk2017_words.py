@@ -1,0 +1,133 @@
+"""The figures written in the words of the 2017 game's questions.
+
+A sum in pounds drifts: budgets grow, and the player moves them. The question's sheet works out what each answer does to
+the Budget balance at its date, so the words give shares ("Public purchases are 1% higher") and no sums. The few sums
+left are names of real offers, and each is held here to what the answer costs at the first and the last date it is asked.
+"""
+
+from __future__ import annotations
+
+import re
+import unittest
+
+from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, played
+from tests.test_uk2017_later import BILLION, put, start
+from brexit import MONEY_BILL, OFF, QUESTIONS
+from later import PAY_AWARDS
+from world import PAYMENT
+from engine import load_model, run_side_by_side
+
+SUM = re.compile(r"£\d[\d,.]*\d?(?:bn|m)?")
+SEEDS = (1, 2, 3)
+
+# Sums an answer costs: {(question, answer, sum): (line, months, £bn, the first and the last month it is asked)}, months
+# from May 2017 (0). The vote on the deal came from December 2018 to November 2019 in 80 games of both sides.
+SUPPLY, VOTE = (1,), (19, 30)
+COSTS = {
+    ("events_supply_dup", 1, "£1bn"): ("subsidies", 24, 1.0, SUPPLY),
+    ("events_supply_dup", 2, "£0.5bn"): ("subsidies", 24, 0.5, SUPPLY),
+    ("events_supply_partners", 1, "£1bn"): ("subsidies", 24, 1.0, SUPPLY),
+    ("events_deal_vote", 2, "£1bn"): ("subsidies", 24, 1.0, VOTE),
+}
+# Sums that are no cost of an answer to the state. The question itself is answer 0.
+OTHERS = {
+    ("events_money_border", 0, "£35bn"), ("events_money_border", 0, "£39bn"),  # what the EU asks for
+    ("events_furlough", 1, "£2,500"),  # the scheme's limit for one worker
+    ("events_energy_bills", 2, "£400"),  # what one household gets
+    ("events_universities", 1, "£285"),  # what one student pays more
+}
+
+LINES = {"Public purchases": "procurement", "Subsidies": "subsidies", "Public investment": "public_investment",
+         "Benefits": "benefits", "Public pay": "public_pay", "Exports": "exports"}
+SHARE = re.compile(rf"({'|'.join(LINES)}) (?:are|is) ([\d.]+)% (higher|lower)", re.IGNORECASE)
+FACTOR = re.compile(r"\b(?:1\.0\d+|0\.9\d+)\b")
+
+
+def words(models) -> dict:
+    """{(question, answer): its label and words}, the question's own at answer 0, for every question the games can put."""
+    out = {}
+    for model in models:
+        for d in model.dilemmas:
+            if d["name"] in OFF:
+                continue
+            for k, part in enumerate([d, *d["options"]]):
+                out[d["name"], k] = f"{part['label']}. {part.get('doc') or ''}"
+    return out
+
+
+class Sums(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.words = words(load_model(SIDES_2017[side], mods) for side, mods in MODS_2017.items())
+
+    def test_every_sum_written_is_held_to_a_cost(self):
+        self.assertGreater(len({name for name, _ in self.words}), 30)
+        written = {(*key, found) for key, text in self.words.items() for found in SUM.findall(text)}
+        self.assertEqual(written, set(COSTS) | OTHERS)
+
+    def test_a_sum_written_is_what_the_answer_costs(self):
+        """To its last figure, and within 15%, when it is first asked and when it is last asked."""
+        def play(model, item):
+            (name, k, _), at, seed = item
+            line, months, _, _ = COSTS[item[0]]
+            sim = start(model, "conservative", "middle", seed)
+            for _ in played(sim, at):
+                pass
+            rest = sim.fork()
+            _, asked = put(sim, name.removeprefix("events_"), k)
+            rest.step()
+            return asked, sum(a[line] - b[line] for a, b in zip(sim.run(months), rest.run(months))) / BILLION
+
+        items = [(key, at, seed) for key, (_, _, _, dates) in COSTS.items() for at in dates for seed in SEEDS]
+        for item, (asked, cost) in zip(items, run_side_by_side(CONSERVATIVE, items, play, mods=MODS_2017["conservative"])):
+            key, stated = item[0], COSTS[item[0]][2]
+            with self.subTest(item):
+                self.assertEqual(key[2], f"£{stated:g}bn")
+                self.assertTrue(asked)
+                self.assertLessEqual(abs(cost - stated), min(0.15 * stated, half_a_unit(f"{stated:g}")), cost)
+
+    def test_the_sums_that_are_no_cost_are_the_models_own(self):
+        self.assertTrue({35.0, 39.0} <= set(MONEY_BILL))
+        fees = next(q for q in QUESTIONS if q["name"] == "universities")["options"][0]
+        self.assertEqual(fees["raises"], {"tuition_fee_cap": 285})
+        self.assertEqual(PAYMENT, 400)
+
+
+def half_a_unit(figure: str) -> float:
+    return 0.5 * 10.0 ** -len(figure.partition(".")[2])
+
+
+class Shares(unittest.TestCase):
+    def test_a_share_written_is_the_share_of_the_effect(self):
+        """"Public purchases are 1% higher" is a factor of 1.01 on that line, to the last figure written."""
+        found = 0
+        for q in QUESTIONS:
+            for o in q["options"]:
+                for line, share, way in SHARE.findall(o["doc"]):
+                    line = LINES[line[0].upper() + line[1:]]
+                    effect = str(PAY_AWARDS[o["name"]]) if q["name"] == "pay_claim" else o["effect"][line]
+                    with self.subTest(question=q["name"], answer=o["name"]):
+                        changed = 100 * (float(FACTOR.search(effect)[0]) - 1)
+                        self.assertEqual(way, "higher" if changed > 0 else "lower")
+                        self.assertLessEqual(abs(abs(changed) - float(share)), half_a_unit(share) + 1e-9)
+                    found += 1
+        self.assertGreater(found, 25)
+
+    def test_the_settlement_for_the_nhs_gives_its_cost_at_the_purchases_of_the_day(self):
+        """Its money comes two years on, past the year the sheet looks to, so a column of its own gives it."""
+        def play(model, bought):
+            sim = start(model, "conservative", "middle", 1)
+            for row, _ in played(sim, 10):
+                pass
+            if bought != 1.0:
+                sim.commands.setdefault(sim.steps_done, {})["spending_health"] = round(row["spending_health"] * bought) / 100
+            row, _ = put(sim, "nhs_birthday", 1)
+            return row
+
+        for row in run_side_by_side(CONSERVATIVE, (1.0, 1.2), play, mods=MODS_2017["conservative"]):
+            for k, share in ((1, 0.02), (2, 0.01)):
+                self.assertAlmostEqual(row[f"events_nhs_birthday_budget_{k}"], -share * 12 * row["procurement"] / BILLION, delta=0.001)
+
+
+if __name__ == "__main__":
+    unittest.main()

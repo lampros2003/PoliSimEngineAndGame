@@ -2821,7 +2821,7 @@ again_after = 12
 [[dilemma.party_challenge.option]]
 name = "base"
 label = "Raise public sector pay"
-doc = "Public sector pay rises 3% for good, about £5.5bn a year. The party rallies"
+doc = "Public sector pay rises 3% for good. The party rallies"
 effect = { public_pay = "round({base} * (1.0 + party_pay_rise))", party_relief = "{base} + select(party_challenge_age == 0, party_pay_relief, 0.0)" }
 
 [[dilemma.party_challenge.option]]

@@ -2461,7 +2461,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "-4.2"
+expr = "-0.02 * 12.0 * (procurement / events_billion)"
 
 [var.events_nhs_birthday_budget_2]
 label = "Budget in the end"
@@ -2471,7 +2471,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "-2.1"
+expr = "-0.01 * 12.0 * (procurement / events_billion)"
 
 [var.events_nhs_birthday_budget_3]
 label = "Budget in the end"
@@ -7288,13 +7288,13 @@ again_after = 1
 [[dilemma.events_supply_dup.option]]
 name = "billion"
 label = "£1bn for Northern Ireland"
-doc = "Subsidies are 2.6% higher for two years, about £0.5bn a year. The DUP back you firmly. Voters in Scotland and Wales think less of the government for a year"
+doc = "Subsidies are 2.6% higher for two years. The DUP back you firmly. Voters in Scotland and Wales think less of the government for a year"
 effect = { subsidies = "round({base} * select(events_supply_dup_age < 24, 1.026, 1.0))", government_standing = "{base} + select(events_supply_dup_age < 12, select(type_region == 9 or type_region == 10, -0.01, 0.0), 0.0)" }
 
 [[dilemma.events_supply_dup.option]]
 name = "half"
 label = "£0.5bn, and a review in a year"
-doc = "Subsidies are 1.3% higher for two years, about £0.25bn a year. The DUP back you, with less warmth"
+doc = "Subsidies are 1.3% higher for two years. The DUP back you, with less warmth"
 effect = { subsidies = "round({base} * select(events_supply_dup_age < 24, 1.013, 1.0))" }
 
 [[dilemma.events_supply_dup.option]]
@@ -7311,7 +7311,7 @@ again_after = 1
 [[dilemma.events_supply_partners.option]]
 name = "scotland"
 label = "£1bn for Scotland"
-doc = "Subsidies are 2.6% higher for two years, about £0.5bn a year. Voters in Scotland approve for a year. Voters in England's north think less of the government"
+doc = "Subsidies are 2.6% higher for two years. Voters in Scotland approve for a year. Voters in England's north think less of the government"
 effect = { subsidies = "round({base} * select(events_supply_partners_age < 24, 1.026, 1.0))", government_standing = "{base} + select(events_supply_partners_age < 12, select(type_region == 10, 0.02, select(type_region <= 2, -0.005, 0.0)), 0.0)" }
 
 [[dilemma.events_supply_partners.option]]
@@ -7352,7 +7352,7 @@ again_after = 1
 [[dilemma.events_cladding.option]]
 name = "pay"
 label = "Pay for social housing blocks"
-doc = "Public investment is 0.3% higher for two years, about £0.3bn a year. Renters think better of the government for a year"
+doc = "Public investment is 0.3% higher for two years. Renters think better of the government for a year"
 effect = { public_investment = "round({base} * select(events_cladding_age < 24, 1.003, 1.0))", government_standing = "{base} + select(events_cladding_age < 12, 0.01 * group_member[group: renters], 0.0)" }
 
 [[dilemma.events_cladding.option]]
@@ -7376,13 +7376,13 @@ again_after = 1
 [[dilemma.events_credit_wait.option]]
 name = "pause"
 label = "Pause the rollout"
-doc = "Benefits are 0.3% higher for a year, about £0.6bn. Voters on low incomes think better of the government for a year"
+doc = "Benefits are 0.3% higher for a year. Voters on low incomes think better of the government for a year"
 effect = { benefits = "round({base} * select(events_credit_wait_age < 12, 1.003, 1.0))", government_standing = "{base} + select(events_credit_wait_age < 12, select(type_quintile == 0, 0.015, 0.0), 0.0)" }
 
 [[dilemma.events_credit_wait.option]]
 name = "shorten"
 label = "Cut the wait by a week"
-doc = "Benefits are 0.2% higher for a year, about £0.4bn. Voters on low incomes think a little better of the government"
+doc = "Benefits are 0.2% higher for a year. Voters on low incomes think a little better of the government"
 effect = { benefits = "round({base} * select(events_credit_wait_age < 12, 1.002, 1.0))", government_standing = "{base} + select(events_credit_wait_age < 12, select(type_quintile == 0, 0.008, 0.0), 0.0)" }
 
 [[dilemma.events_credit_wait.option]]
@@ -7424,13 +7424,13 @@ again_after = 1
 [[dilemma.events_contractor.option]]
 name = "keep"
 label = "Pay to keep its contracts running"
-doc = "Public purchases are 0.3% higher for six months, about £0.6bn a year. Services carry on"
+doc = "Public purchases are 0.3% higher for six months. Services carry on"
 effect = { procurement = "round({base} * select(events_contractor_age < 6, 1.003, 1.0))" }
 
 [[dilemma.events_contractor.option]]
 name = "in_house"
 label = "Bring its services in house"
-doc = "Public pay is 0.2% higher for good, about £0.4bn a year. Business confidence falls for six months. A fight with the Treasury"
+doc = "Public pay is 0.2% higher for good. Business confidence falls for six months. A fight with the Treasury"
 effect = { public_pay = "round({base} * 1.002)", business_confidence_target = "{base} - select(events_contractor_age < 6, 2.0, 0.0)" }
 
 [[dilemma.events_contractor.option]]
@@ -7472,13 +7472,13 @@ again_after = 1
 [[dilemma.events_nhs_birthday.option]]
 name = "full"
 label = "3.4% a year for five years"
-doc = "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 1.6% more patients. Voters of 65 and over think better of the government for a year"
+doc = "From next April public purchases rise over two years to 2% more for good. Hospitals come to treat 1.6% more patients. Voters of 65 and over think better of the government for a year"
 effect = { procurement = "round({base} * (1.0 + 0.02 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0)))", treatments = "{base} * (1.0 + 0.016 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0))", government_standing = "{base} + select(events_nhs_birthday_age < 12, select(type_age == 4, 0.01, 0.0), 0.0)" }
 
 [[dilemma.events_nhs_birthday.option]]
 name = "smaller"
 label = "2% a year"
-doc = "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 0.8% more patients"
+doc = "From next April public purchases rise over two years to 1% more for good. Hospitals come to treat 0.8% more patients"
 effect = { procurement = "round({base} * (1.0 + 0.01 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0)))", treatments = "{base} * (1.0 + 0.008 * clamp((events_nhs_birthday_age - 10) / 24.0, 0.0, 1.0))" }
 
 [[dilemma.events_nhs_birthday.option]]
@@ -7496,7 +7496,7 @@ again_after = 1
 [[dilemma.events_building_safety.option]]
 name = "ban_fund"
 label = "Ban it, and pay for private blocks"
-doc = "Public investment is 0.4% higher for two years, about £0.4bn a year. Renters think better of the government for a year"
+doc = "Public investment is 0.4% higher for two years. Renters think better of the government for a year"
 effect = { public_investment = "round({base} * select(events_building_safety_age < 24, 1.004, 1.0))", government_standing = "{base} + select(events_building_safety_age < 12, 0.01 * group_member[group: renters], 0.0)" }
 
 [[dilemma.events_building_safety.option]]
@@ -7520,13 +7520,13 @@ again_after = 1
 [[dilemma.events_budget_2018.option]]
 name = "services"
 label = "Spend more on services"
-doc = "Public purchases are 1% higher for two years, about £2.2bn a year"
+doc = "Public purchases are 1% higher for two years"
 effect = { procurement = "round({base} * select(events_budget_2018_age < 24, 1.01, 1.0))" }
 
 [[dilemma.events_budget_2018.option]]
 name = "tax"
 label = "Cut taxes for middle earners"
-doc = "Receipts are 1% lower for two years, about £1bn a year. Voters on middle incomes think better of the government"
+doc = "Tax receipts are 0.13% lower for two years. Voters on middle incomes think better of the government"
 effect = { other_receipts = "round({base} * select(events_budget_2018_age < 24, 0.99, 1.0))", government_standing = "{base} + select(events_budget_2018_age < 12, select(type_quintile >= 1 and type_quintile <= 3, 0.01, 0.0), 0.0)" }
 
 [[dilemma.events_budget_2018.option]]
@@ -7686,7 +7686,7 @@ again_after = 1
 [[dilemma.events_repair_talks.option]]
 name = "deal"
 label = "Pay and seek a basic deal"
-doc = "Barriers fall by a quarter. Subsidies are 4% higher for two years, about £0.8bn a year. Business confidence rises for a year. Leave voters feel let down"
+doc = "Barriers fall by a quarter. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down"
 effect = { subsidies = "round({base} * select(events_repair_talks_age < 24, 1.04, 1.0))", business_confidence_target = "{base} + select(events_repair_talks_age < 12, 4.0, 0.0)", government_standing = "{base} + select(events_repair_talks_age < 12, -0.02 * group_member[group: leave], 0.0)" }
 
 [[dilemma.events_repair_talks.option]]
@@ -7746,7 +7746,7 @@ again_after = 24
 [[dilemma.events_winter.option]]
 name = "fund"
 label = "Emergency money for the winter"
-doc = "Public purchases are 1% higher for six months, about £2.1bn a year. Hospitals treat 4% more patients while it lasts"
+doc = "Public purchases are 1% higher for six months. Hospitals treat 4% more patients while it lasts"
 effect = { procurement = "round({base} * select(events_winter_age < 6, 1.01, 1.0))", treatments = "{base} * select(events_winter_age < 6, 1.04, 1.0)" }
 
 [[dilemma.events_winter.option]]
@@ -7758,7 +7758,7 @@ effect = { treatments = "{base} * select(events_winter_age < 2, 0.94, 1.0)", gov
 [[dilemma.events_winter.option]]
 name = "private"
 label = "Buy operations from private hospitals"
-doc = "Public purchases are 0.5% higher for a year, about £1bn. Hospitals treat 2% more patients while it lasts"
+doc = "Public purchases are 0.5% higher for a year. Hospitals treat 2% more patients while it lasts"
 effect = { procurement = "round({base} * select(events_winter_age < 12, 1.005, 1.0))", treatments = "{base} * select(events_winter_age < 12, 1.02, 1.0)" }
 
 [dilemma.events_rail_strikes]
@@ -7776,7 +7776,7 @@ effect = { government_standing = "{base} + select(events_rail_strikes_age < 6, s
 [[dilemma.events_rail_strikes.option]]
 name = "guards"
 label = "Keep a guard on every train"
-doc = "Subsidies are 2% higher for two years, about £0.4bn a year. The strikes end: days lost to strikes are a fifth lower for a year. Trade unionists think better of the government"
+doc = "Subsidies are 2% higher for two years. The strikes end: days lost to strikes are a fifth lower for a year. Trade unionists think better of the government"
 effect = { subsidies = "round({base} * select(events_rail_strikes_age < 24, 1.02, 1.0))", strike_days_target = "{base} * select(events_rail_strikes_age < 12, 0.8, 1.0)", government_standing = "{base} + select(events_rail_strikes_age < 12, 0.01 * group_member[group: trade_unionists], 0.0)" }
 
 [[dilemma.events_rail_strikes.option]]
@@ -7883,7 +7883,7 @@ again_after = 1
 [[dilemma.events_ukraine.option]]
 name = "arms"
 label = "Hard sanctions, and arms for Ukraine"
-doc = "Public purchases are 1.2% higher for two years, about £3bn a year. Voters back the government for six months"
+doc = "Public purchases are 1.2% higher for two years. Voters back the government for six months"
 effect = { procurement = "round({base} * select(events_ukraine_age < 24, 1.012, 1.0))", government_standing = "{base} + select(events_ukraine_age < 6, 0.01, 0.0)" }
 
 [[dilemma.events_ukraine.option]]
@@ -7894,7 +7894,7 @@ doc = "Nothing more is spent. Your MPs want more"
 [[dilemma.events_ukraine.option]]
 name = "defence"
 label = "Arms, and defence to 2.5% of GDP"
-doc = "Public purchases are 4.5% higher for good, about £11bn a year. Voters back the government for six months"
+doc = "Public purchases are 4.5% higher for good. Voters back the government for six months"
 effect = { procurement = "round({base} * 1.045)", government_standing = "{base} + select(events_ukraine_age < 6, 0.01, 0.0)" }
 
 [dilemma.events_energy_bills]
@@ -7911,7 +7911,7 @@ doc = "A typical bill is held at about twice its level before the gas jump. The 
 [[dilemma.events_energy_bills.option]]
 name = "payment"
 label = "£400 to every household"
-doc = "About £11bn over the winter. Bills rise in full, and prices with them"
+doc = "Bills rise in full, and prices with them"
 
 [[dilemma.events_energy_bills.option]]
 name = "none"
@@ -7927,12 +7927,12 @@ again_after = 36
 [[dilemma.events_pay_claim.option]]
 name = "meet"
 label = "Pay the claim"
-doc = "Public pay is 4% higher for good, about £9bn a year. No strikes"
+doc = "Public pay is 4% higher for good. No strikes"
 
 [[dilemma.events_pay_claim.option]]
 name = "split"
 label = "Offer half"
-doc = "Public pay is 2% higher for good, about £4.5bn a year. Doctors strike for four months and hospitals treat 1.2% fewer patients"
+doc = "Public pay is 2% higher for good. Doctors strike for four months and hospitals treat 1.2% fewer patients"
 effect = { strike_days_target = "{base} + select(events_pay_claim_age < 4, 750000.0, 0.0)", treatments = "{base} * select(events_pay_claim_age < 4, 0.988, 1.0)" }
 
 [[dilemma.events_pay_claim.option]]
@@ -7950,13 +7950,13 @@ again_after = 24
 [[dilemma.events_nhs_winter.option]]
 name = "beds"
 label = "Pay for care home beds"
-doc = "About £0.7bn over five months. Patients leave sooner and hospitals treat 0.5% more while it lasts"
+doc = "Public purchases are 0.6% higher for five months. Patients leave sooner and hospitals treat 0.5% more while it lasts"
 effect = { procurement = "round({base} * select(events_nhs_winter_age < 5, 1.0064, 1.0))", treatments = "{base} * select(events_nhs_winter_age < 5, 1.005, 1.0)" }
 
 [[dilemma.events_nhs_winter.option]]
 name = "planned"
 label = "A three-year plan for operations"
-doc = "Public purchases are 1% higher for three years, about £2.7bn a year. Hospitals treat 0.9% more patients while it lasts"
+doc = "Public purchases are 1% higher for three years. Hospitals treat 0.9% more patients while it lasts"
 effect = { procurement = "round({base} * select(events_nhs_winter_age < 36, 1.0102, 1.0))", treatments = "{base} * select(events_nhs_winter_age < 36, 1.009, 1.0)", government_standing = "{base} + select(events_nhs_winter_age < 6, select(type_age == 4, 0.01, 0.0), 0.0)" }
 
 [[dilemma.events_nhs_winter.option]]
@@ -7974,19 +7974,19 @@ again_after = 1
 [[dilemma.events_steelworks.option]]
 name = "grant"
 label = "Help pay for electric furnaces"
-doc = "A grant of £0.5bn over three years. The works stays open with 3,000 fewer jobs. Voters in Wales and Yorkshire are uneasy for a year"
+doc = "Subsidies are 0.7% higher for three years. The works stays open with 3,000 fewer jobs. Voters in Wales and Yorkshire are uneasy for a year"
 effect = { subsidies = "round({base} * select(events_steelworks_age < 36, 1.0071, 1.0))", government_standing = "{base} + select(events_steelworks_age < 12, select((type_region == 2 or type_region == 9), -0.01, 0.0), 0.0)" }
 
 [[dilemma.events_steelworks.option]]
 name = "run"
 label = "Run it until a buyer comes"
-doc = "The state pays its losses, about £0.6bn over fifteen months. Voters in Wales and Yorkshire approve"
+doc = "The state pays its losses: subsidies are 2.2% higher for fifteen months. Voters in Wales and Yorkshire approve"
 effect = { subsidies = "round({base} * select(events_steelworks_age < 15, 1.022, 1.0))", government_standing = "{base} + select(events_steelworks_age < 24, select((type_region == 2 or type_region == 9), 0.02, 0.0), 0.0)" }
 
 [[dilemma.events_steelworks.option]]
 name = "close"
 label = "Let it close"
-doc = "Exports are about £1.4bn a year lower for good. Voters in Wales and Yorkshire think less of the government for two years"
+doc = "Exports are 0.17% lower for good. Voters in Wales and Yorkshire think less of the government for two years"
 effect = { exports = "round({base} * 0.9983)", government_standing = "{base} + select(events_steelworks_age < 24, select((type_region == 2 or type_region == 9), -0.04, 0.0), 0.0)" }
 
 [dilemma.events_water_company]
@@ -7998,7 +7998,7 @@ again_after = 84
 [[dilemma.events_water_company.option]]
 name = "administer"
 label = "Run it from Whitehall for a year"
-doc = "The state lends it about £1.1bn. Its customers pay it back over the three years after. Lenders lose part of their money. Business confidence falls for six months"
+doc = "The state lends it money: public purchases are 0.4% higher for the year. Its customers pay it back over the three years after. Lenders lose part of their money. Business confidence falls for six months"
 effect = { procurement = "round({base} * select(events_water_company_age < 12, 1.0042, select(events_water_company_age < 48, 0.9987, 1.0)))", business_confidence_target = "{base} - select(events_water_company_age < 6, 2.0, 0.0)" }
 
 [[dilemma.events_water_company.option]]
@@ -8009,20 +8009,20 @@ effect = { inflation = "{base} + select(events_water_company_age < 12, 0.0000833
 
 [dilemma.events_defence_summit]
 label = "Allies ask for more on defence"
-doc = "At this summer's NATO summit Britain's allies ask every member for more. The chiefs of staff want £16.5bn over four years"
+doc = "At this summer's NATO summit Britain's allies ask every member for more. The chiefs of staff want more for the next four years"
 start = "events_defence_summit_starts"
 again_after = 36
 
 [[dilemma.events_defence_summit.option]]
 name = "full"
 label = "Give the full sum"
-doc = "Public purchases are 1.6% higher for four years, about £4.1bn a year. Voters of 50 and over approve for a year"
+doc = "Public purchases are 1.6% higher for four years. Voters of 50 and over approve for a year"
 effect = { procurement = "round({base} * select(events_defence_summit_age < 48, 1.0157, 1.0))", government_standing = "{base} + select(events_defence_summit_age < 12, select(type_age >= 3, 0.015, 0.0), 0.0)" }
 
 [[dilemma.events_defence_summit.option]]
 name = "half"
 label = "Give half"
-doc = "Public purchases are 0.8% higher for four years, about £2.1bn a year"
+doc = "Public purchases are 0.8% higher for four years"
 effect = { procurement = "round({base} * select(events_defence_summit_age < 48, 1.0079, 1.0))" }
 
 [[dilemma.events_defence_summit.option]]
@@ -8046,13 +8046,13 @@ effect = { prison_population = "{base} * select(events_prisons_full_age == 0, 0.
 [[dilemma.events_prisons_full.option]]
 name = "build"
 label = "Order 1,000 more places"
-doc = "About £0.5bn over two years, and then they open"
+doc = "They open in two years. Public investment is 0.2% higher until then"
 effect = { public_investment = "round({base} * select(events_prisons_full_age < 24, 1.0019, 1.0))", prison_places_open = "{base} + events_new_cells * select(events_prisons_full_age == 24, 1.0, 0.0)" }
 
 [[dilemma.events_prisons_full.option]]
 name = "cells"
 label = "Hold prisoners in police stations"
-doc = "Some 400 at £688 a night, about £0.1bn over a year. Officers guard them. Police, courts and prisons work 1% worse for a year"
+doc = "Some 400 sleep in police cells and officers guard them. Police, courts and prisons work 1% worse for a year"
 effect = { procurement = "round({base} * select(events_prisons_full_age < 12, 1.0004, 1.0))", service_target = "select(coord(function) == 3 and events_prisons_full_age < 12, {base} * 0.99, {base})" }
 
 [dilemma.events_universities]
@@ -8064,20 +8064,20 @@ again_after = 1
 [[dilemma.events_universities.option]]
 name = "fees"
 label = "Let fees rise by £285 a year"
-doc = "Universities get about £0.3bn a year more, two thirds of it from students. Voters under 25 think less of the government for two years"
+doc = "Universities get about 3% more for each student, two thirds of it paid by students. Voters under 25 think less of the government for two years"
 effect = { government_standing = "{base} + select(events_universities_age < 24, select(type_age == 0, -0.03, 0.0), 0.0)" }
 raise = { tuition_fee_cap = 285 }
 
 [[dilemma.events_universities.option]]
 name = "grant"
 label = "Pay it from taxes"
-doc = "Public purchases are 0.12% higher for good, about £0.3bn a year. Fees stay as they are"
+doc = "Public purchases are 0.12% higher for good. Fees stay as they are"
 effect = { procurement = "round({base} * 1.00124)", university_funding = "round({base} * 1.0287)" }
 
 [[dilemma.events_universities.option]]
 name = "close"
 label = "Let some merge or close"
-doc = "Fewer students come from abroad. Exports are about £0.5bn a year lower for good. Voters under 25 are unhappy for a year"
+doc = "Fewer students come from abroad. Exports are 0.07% lower for good. Voters under 25 are unhappy for a year"
 effect = { exports = "round({base} * 0.9993)", government_standing = "{base} + select(events_universities_age < 12, select(type_age == 0, -0.02, 0.0), 0.0)" }
 
 [dilemma.events_small_boats]
@@ -8089,19 +8089,19 @@ again_after = 30
 [[dilemma.events_small_boats.option]]
 name = "patrols"
 label = "Pay for more French patrols"
-doc = "About £0.2bn a year for three years. Voters of 50 and over approve for a year"
+doc = "Public purchases are 0.06% higher for three years. Voters of 50 and over approve for a year"
 effect = { procurement = "round({base} * select(events_small_boats_age < 36, 1.0006, 1.0))", government_standing = "{base} + select(events_small_boats_age < 12, select(type_age >= 3, 0.01, 0.0), 0.0)" }
 
 [[dilemma.events_small_boats.option]]
 name = "offshore"
 label = "Send claimants abroad"
-doc = "A treaty and a law to send them to another country, about £0.3bn over two years. The courts may stop the flights. Leave voters approve and Remain voters object"
+doc = "A treaty and a law to send them to another country. Public purchases are 0.06% higher for two years. The courts may stop the flights. Leave voters approve and Remain voters object"
 effect = { procurement = "round({base} * select(events_small_boats_age < 24, 1.0006, 1.0))", government_standing = "{base} + select(events_small_boats_age < 24, 0.02 * group_member[group: leave] + -0.02 * group_member[group: remain], 0.0)" }
 
 [[dilemma.events_small_boats.option]]
 name = "routes"
 label = "Open safe routes"
-doc = "5,000 refugees a year for four years. The cost rises as they come, about £0.7bn over the four years. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve"
+doc = "5,000 refugees a year for four years. The cost is small at first and rises each year as they come. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve"
 effect = { refugees_supported = "{base} + times_step(events_safe_routes / year) * select(events_small_boats_age < 48, 1.0, 0.0)", policy_migration_factor = "{base} + select(events_small_boats_age < 48, 5.0 * visa_migration_scale / (year * per_step(sum(net_migration, region))), 0.0)", government_standing = "{base} + select(events_small_boats_age < 12, -0.02 * group_member[group: leave] + 0.015 * group_member[group: remain], 0.0)" }
 
 [dilemma.events_fuel_protest]
@@ -8113,13 +8113,13 @@ again_after = 24
 [[dilemma.events_fuel_protest.option]]
 name = "cut"
 label = "Cut fuel duty by 5p for a year"
-doc = "Receipts are about £2.4bn lower over the year, and pump prices fall. Motorists approve while it lasts"
+doc = "Pump prices fall. Motorists approve while it lasts"
 effect = { fuel_duty_change = "{base} - round(fuel_litres * 5.0 * fuel_duty_penny * fuel_volume * select(events_fuel_protest_age < 12, 1.0, 0.0))", government_standing = "{base} + select(events_fuel_protest_age < 12, 0.02 * group_member[group: motorists], 0.0)" }
 
 [[dilemma.events_fuel_protest.option]]
 name = "levy"
 label = "Suspend the levy on lorries"
-doc = "About £0.2bn over a year. The hauliers go home. Motorists stay angry for six months"
+doc = "Subsidies are 0.9% higher for a year. The hauliers go home. Motorists stay angry for six months"
 effect = { subsidies = "round({base} * select(events_fuel_protest_age < 12, 1.0085, 1.0))", government_standing = "{base} + select(events_fuel_protest_age < 6, -0.01 * group_member[group: motorists], 0.0)" }
 
 [[dilemma.events_fuel_protest.option]]

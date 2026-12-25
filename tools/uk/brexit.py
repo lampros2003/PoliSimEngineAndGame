@@ -91,6 +91,7 @@ JAN_2019, MAR_2019, MAY_2019 = 20, 22, 24
 # patients (treatment_response, tools/uk/nhs.py). It began at once and treated 4% more, so the list fell by 0.3 million in a year when it
 # rose by 0.2 million.
 SETTLED = "clamp(({age} - 10) / 24.0, 0.0, 1.0)"
+BOUGHT_A_YEAR = "12.0 * (procurement / events_billion)"  # public purchases, £bn a year, as they stand
 SEP_2020 = 40
 JUN_2020 = 37
 DEC_2020 = 43
@@ -465,10 +466,10 @@ QUESTIONS = [
      "doc": "You are short of a majority. The DUP's ten MPs will keep you in office in votes of confidence and on the Budget, at a price. They want money for Northern Ireland",
      "plate": {"icon": "handshake", "tone": "blue", "beside": ["parliament", "parliament"]},
      "options": [
-         O("billion", "£1bn for Northern Ireland", "Subsidies are 2.6% higher for two years, about £0.5bn a year. The DUP back you firmly. Voters in Scotland and Wales think less of the government for a year",
+         O("billion", "£1bn for Northern Ireland", "Subsidies are 2.6% higher for two years. The DUP back you firmly. Voters in Scotland and Wales think less of the government for a year",
            {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
             "government_standing": standing(12, other="select(type_region == 9 or type_region == 10, -0.01, 0.0)")}, partner=20.0),
-         O("half", "£0.5bn, and a review in a year", "Subsidies are 1.3% higher for two years, about £0.25bn a year. The DUP back you, with less warmth",
+         O("half", "£0.5bn, and a review in a year", "Subsidies are 1.3% higher for two years. The DUP back you, with less warmth",
            {"subsidies": "round({base} * select({age} < 24, 1.013, 1.0))"}, capital=3.0),
          O("none", "Vote by vote, no deal", "Nothing is spent. The whips must win the DUP over on every vote",
            capital=6.0, partner=-25.0)]},
@@ -477,7 +478,7 @@ QUESTIONS = [
      "doc": "You are short of a majority. The Liberal Democrats and the SNP will keep you in office in votes of confidence and on the Budget, at a price. The Liberal Democrats want a public vote on the final Brexit deal; the SNP want money for Scotland",
      "plate": {"icon": "handshake", "tone": "blue", "beside": ["parliament", "parliament"]},
      "options": [
-         O("scotland", "£1bn for Scotland", "Subsidies are 2.6% higher for two years, about £0.5bn a year. Voters in Scotland approve for a year. Voters in England's north think less of the government",
+         O("scotland", "£1bn for Scotland", "Subsidies are 2.6% higher for two years. Voters in Scotland approve for a year. Voters in England's north think less of the government",
            {"subsidies": "round({base} * select({age} < 24, 1.026, 1.0))",
             "government_standing": standing(12, other="select(type_region == 10, 0.02, select(type_region <= 2, -0.005, 0.0))")}, partner=15.0),
          O("vote", "Promise a public vote on the final deal", "Remain voters approve for a year; Leave voters are angry",
@@ -500,7 +501,7 @@ QUESTIONS = [
      "doc": "Since the tower block fire in west London in June, tests have found cladding that fails safety checks on many tall blocks of flats. Councils, housing associations and owners ask who will pay to take it down",
      "plate": {"icon": "homes", "tone": "brick", "beside": ["housing", "housing"]},
      "options": [
-         O("pay", "Pay for social housing blocks", "Public investment is 0.3% higher for two years, about £0.3bn a year. Renters think better of the government for a year",
+         O("pay", "Pay for social housing blocks", "Public investment is 0.3% higher for two years. Renters think better of the government for a year",
            {"public_investment": "round({base} * select({age} < 24, 1.003, 1.0))",
             "government_standing": standing(12, other="0.01 * group_member[group: renters]")}, capital=4.0),
          O("owners", "Make the owners pay", "Nothing is spent. Owners pass costs to leaseholders. Renters and voters in the cities think less of the government for a year",
@@ -513,10 +514,10 @@ QUESTIONS = [
      "doc": "New claimants of Universal Credit wait about six weeks for their first payment. Charities, and some of your own MPs, report rent arrears where it has rolled out",
      "plate": {"icon": "universal-credit", "tone": "brick", "beside": ["poverty", "poverty"]},
      "options": [
-         O("pause", "Pause the rollout", "Benefits are 0.3% higher for a year, about £0.6bn. Voters on low incomes think better of the government for a year",
+         O("pause", "Pause the rollout", "Benefits are 0.3% higher for a year. Voters on low incomes think better of the government for a year",
            {"benefits": "round({base} * select({age} < 12, 1.003, 1.0))",
             "government_standing": standing(12, other="select(type_quintile == 0, 0.015, 0.0)")}, capital=8.0, party=side(-6.0, 6.0)),
-         O("shorten", "Cut the wait by a week", "Benefits are 0.2% higher for a year, about £0.4bn. Voters on low incomes think a little better of the government",
+         O("shorten", "Cut the wait by a week", "Benefits are 0.2% higher for a year. Voters on low incomes think a little better of the government",
            {"benefits": "round({base} * select({age} < 12, 1.002, 1.0))",
             "government_standing": standing(12, other="select(type_quintile == 0, 0.008, 0.0)")}, capital=3.0),
          O("hold", "Hold course", "Nothing is spent. Voters on low incomes think less of the government for a year",
@@ -539,9 +540,9 @@ QUESTIONS = [
      "doc": "One of the largest firms that builds and runs public services has gone into liquidation. Its staff work in schools, prisons, hospitals and on the railways. Its debts are larger than anyone said",
      "plate": {"icon": "foundry", "tone": "brick", "beside": ["jobs", "jobs"]},
      "options": [
-         O("keep", "Pay to keep its contracts running", "Public purchases are 0.3% higher for six months, about £0.6bn a year. Services carry on",
+         O("keep", "Pay to keep its contracts running", "Public purchases are 0.3% higher for six months. Services carry on",
            {"procurement": "round({base} * select({age} < 6, 1.003, 1.0))"}, capital=4.0),
-         O("in_house", "Bring its services in house", "Public pay is 0.2% higher for good, about £0.4bn a year. Business confidence falls for six months. A fight with the Treasury",
+         O("in_house", "Bring its services in house", "Public pay is 0.2% higher for good. Business confidence falls for six months. A fight with the Treasury",
            {"public_pay": "round({base} * 1.002)", "business_confidence_target": "{base} - select({age} < 6, 2.0, 0.0)"},
            capital=6.0, party=side(-6.0, 8.0)),
          O("let_go", "Let other firms bid for the work", "Nothing is spent. Public services are 1% worse for six months. People in work think less of the government",
@@ -565,13 +566,13 @@ QUESTIONS = [
      "doc": "The NHS turns 70 in July. Its leaders ask for a funding settlement for the next five years. Health economists say it needs about 3.3% a year more to stand still, and 4% to improve. Growth alone will not pay for it",
      "plate": {"icon": "hospital", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
-         O("full", "3.4% a year for five years", "From next April public purchases rise over two years to 2% more for good, about £4.2bn a year. Hospitals come to treat 1.6% more patients. Voters of 65 and over think better of the government for a year",
+         O("full", "3.4% a year for five years", "From next April public purchases rise over two years to 2% more for good. Hospitals come to treat 1.6% more patients. Voters of 65 and over think better of the government for a year",
            {"procurement": f"round({{base}} * (1.0 + 0.02 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.016 * {SETTLED})",
             # The money starts next April, so the sheet showed the Conservatives a cost and no gain.
             # Half of what no settlement costs (a judgement).
-            "government_standing": standing(12, other="select(type_age == 4, 0.01, 0.0)")}, party=side(-3.0, 5.0), stated={"budget": "-4.2"}),
-         O("smaller", "2% a year", "From next April public purchases rise over two years to 1% more for good, about £2.1bn a year. Hospitals come to treat 0.8% more patients",
-           {"procurement": f"round({{base}} * (1.0 + 0.01 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.008 * {SETTLED})"}, stated={"budget": "-2.1"}),
+            "government_standing": standing(12, other="select(type_age == 4, 0.01, 0.0)")}, party=side(-3.0, 5.0), stated={"budget": f"-0.02 * {BOUGHT_A_YEAR}"}),
+         O("smaller", "2% a year", "From next April public purchases rise over two years to 1% more for good. Hospitals come to treat 0.8% more patients",
+           {"procurement": f"round({{base}} * (1.0 + 0.01 * {SETTLED}))", "treatments": f"{{base}} * (1.0 + 0.008 * {SETTLED})"}, stated={"budget": f"-0.01 * {BOUGHT_A_YEAR}"}),
          O("none", "No new settlement", "Nothing is spent. Voters of 65 and over think less of the government for a year",
            {"government_standing": standing(12, other="select(type_age == 4, -0.02, 0.0)")}, party=side(2.0, -8.0))]},
     # The building safety review reports a year after the fire; what was said about
@@ -581,7 +582,7 @@ QUESTIONS = [
      "doc": "The review of building rules after the tower block fire has reported. It finds the system broken. Campaigners and leaseholders want flammable cladding banned and taken off every tall block",
      "plate": {"icon": "homes", "tone": "blue", "beside": ["law", "law"]},
      "options": [
-         O("ban_fund", "Ban it, and pay for private blocks", "Public investment is 0.4% higher for two years, about £0.4bn a year. Renters think better of the government for a year",
+         O("ban_fund", "Ban it, and pay for private blocks", "Public investment is 0.4% higher for two years. Renters think better of the government for a year",
            {"public_investment": "round({base} * select({age} < 24, 1.004, 1.0))",
             "government_standing": standing(12, other="0.01 * group_member[group: renters]")}, capital=4.0),
          O("ban", "Ban it on new buildings", "Nothing is spent. Leaseholders in older blocks still pay. Renters think a little less of the government",
@@ -594,9 +595,9 @@ QUESTIONS = [
      "doc": "The Chancellor's Budget is this month. Borrowing has come in lower than forecast. The party wants to tell voters the years of cuts are over",
      "plate": {"icon": "balance", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
-         O("services", "Spend more on services", "Public purchases are 1% higher for two years, about £2.2bn a year",
+         O("services", "Spend more on services", "Public purchases are 1% higher for two years",
            {"procurement": "round({base} * select({age} < 24, 1.01, 1.0))"}, party=side(4.0, 8.0)),
-         O("tax", "Cut taxes for middle earners", "Receipts are 1% lower for two years, about £1bn a year. Voters on middle incomes think better of the government",
+         O("tax", "Cut taxes for middle earners", "Tax receipts are 0.13% lower for two years. Voters on middle incomes think better of the government",
            {"other_receipts": "round({base} * select({age} < 24, 0.99, 1.0))",
             "government_standing": standing(12, other="select(type_quintile >= 1 and type_quintile <= 3, 0.01, 0.0)")}, party=side(6.0, -4.0)),
          O("bank", "Keep it to cut borrowing", "Borrowing is lower. The party is let down", party=-6.0)]},
@@ -694,7 +695,7 @@ QUESTIONS = [
      "doc": "The country has left with no deal. Lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open",
      "plate": {"icon": "trade-barriers", "tone": "brick", "beside": ["exports", "exports"]},
      "options": [
-         O("deal", "Pay and seek a basic deal", "Barriers fall by a quarter. Subsidies are 4% higher for two years, about £0.8bn a year. Business confidence rises for a year. Leave voters feel let down",
+         O("deal", "Pay and seek a basic deal", "Barriers fall by a quarter. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down",
            {"subsidies": "round({base} * select({age} < 24, 1.04, 1.0))",
             "business_confidence_target": "{base} + select({age} < 12, 4.0, 0.0)",
             "government_standing": standing(12, leave=-0.02)}, move=-1.0, capital=8.0),
@@ -740,12 +741,12 @@ QUESTIONS = [
      "doc": "Flu and cold weather fill the hospitals. Ambulances queue outside A&E and patients wait on trolleys in corridors. NHS England asks what it should do with planned operations",
      "plate": {"icon": "hospital", "tone": "brick", "beside": ["snowflake", "snowflake"]},
      "options": [
-         O("fund", "Emergency money for the winter", "Public purchases are 1% higher for six months, about £2.1bn a year. Hospitals treat 4% more patients while it lasts",
+         O("fund", "Emergency money for the winter", "Public purchases are 1% higher for six months. Hospitals treat 4% more patients while it lasts",
            {"procurement": "round({base} * select({age} < 6, 1.01, 1.0))", "treatments": "{base} * select({age} < 6, 1.04, 1.0)"}, capital=3.0),
          O("postpone", "Put off planned operations", "Nothing is spent. Hospitals treat 6% fewer patients for two months and the list grows. Voters of 65 and over think less of the government for six months",
            {"treatments": "{base} * select({age} < 2, 0.94, 1.0)",
             "government_standing": standing(6, other="select(type_age == 4, -0.02, 0.0)")}, party=side(3.0, -3.0)),
-         O("private", "Buy operations from private hospitals", "Public purchases are 0.5% higher for a year, about £1bn. Hospitals treat 2% more patients while it lasts",
+         O("private", "Buy operations from private hospitals", "Public purchases are 0.5% higher for a year. Hospitals treat 2% more patients while it lasts",
            {"procurement": "round({base} * select({age} < 12, 1.005, 1.0))", "treatments": "{base} * select({age} < 12, 1.02, 1.0)"},
            party=side(2.0, -6.0))]},
     {"name": "rail_strikes", "state": True,
@@ -758,7 +759,7 @@ QUESTIONS = [
      "options": [
          O("operators", "Back the train companies", "Nothing is spent. Strikes go on for six months. Commuters in London and the South East think less of the government",
            {"government_standing": standing(6, other="select(type_region == 6 or type_region == 7, -0.015, 0.0)")}, party=side(3.0, -8.0)),
-         O("guards", "Keep a guard on every train", "Subsidies are 2% higher for two years, about £0.4bn a year. The strikes end: days lost to strikes are a fifth lower for a year. Trade unionists think better of the government",
+         O("guards", "Keep a guard on every train", "Subsidies are 2% higher for two years. The strikes end: days lost to strikes are a fifth lower for a year. Trade unionists think better of the government",
            {"subsidies": "round({base} * select({age} < 24, 1.02, 1.0))", "strike_days_target": "{base} * select({age} < 12, 0.8, 1.0)",
             "government_standing": standing(12, other="0.01 * group_member[group: trade_unionists]")}, capital=4.0, party=side(-4.0, 4.0)),
          O("service", "A law for a minimum service in strikes", "A third of trains must run in a strike. Days lost to strikes are a fifth lower for good. Trade unionists are angry for a year",
@@ -819,12 +820,12 @@ QUESTIONS = [
      "doc": "Russian forces have crossed into Ukraine. Allies are agreeing sanctions. Gas prices jump again: energy bills will rise sharply next winter",
      "plate": {"icon": "defence", "tone": "brick", "beside": ["energy-bills", "energy-bills"]},
      "options": [
-         O("arms", "Hard sanctions, and arms for Ukraine", "Public purchases are 1.2% higher for two years, about £3bn a year. Voters back the government for six months",
+         O("arms", "Hard sanctions, and arms for Ukraine", "Public purchases are 1.2% higher for two years. Voters back the government for six months",
            {"procurement": "round({base} * select({age} < 24, 1.012, 1.0))",
             "government_standing": standing(6, other="0.01")}, capital=4.0, party=4.0),
          O("allies", "Sanctions with allies, no arms", "Nothing more is spent. Your MPs want more",
            party=-6.0),
-         O("defence", "Arms, and defence to 2.5% of GDP", "Public purchases are 4.5% higher for good, about £11bn a year. Voters back the government for six months",
+         O("defence", "Arms, and defence to 2.5% of GDP", "Public purchases are 4.5% higher for good. Voters back the government for six months",
            {"procurement": "round({base} * 1.045)",
             "government_standing": standing(6, other="0.01")}, capital=8.0, party=side(8.0, -2.0))]},
     {"name": "energy_bills", "world": "invasion", "after": 5,
@@ -834,7 +835,7 @@ QUESTIONS = [
      "options": [
          O("cap", "Cap bills, and pay the rest", "A typical bill is held at about twice its level before the gas jump. The state pays suppliers the rest, more if gas prices rise. Inflation is lower",
            capital=4.0, party=side(-2.0, 4.0)),
-         O("payment", "£400 to every household", "About £11bn over the winter. Bills rise in full, and prices with them",
+         O("payment", "£400 to every household", "Bills rise in full, and prices with them",
            capital=2.0),
          O("none", "Let bills rise", "Nothing is spent. Inflation is higher. Every voter feels it",
            party=side(2.0, -10.0))]},
