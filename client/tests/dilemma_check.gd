@@ -116,12 +116,12 @@ func _uk_figures() -> String:
 	if figures.measuring or not figures.visible:
 		return "the pay claim's figures never came"
 	var event: Dictionary = main._answers_kept
-	var months: int = figures.months
+	var months: int = event["months"]
 	var labels: Array = figures.shown.keys()
 	var heading: String = figures.heading_text  # kept: the sheet is gone once the question is put again
-	if months < 1 or labels.size() < 3 or labels[0] != "Approval" or labels[1] != "Budget balance":
+	if months != 12 or labels.size() < 3 or labels[0] != "Approval" or labels[1] != "Budget balance":
 		return "the pay claim's figures: %d months, columns %s" % [months, labels]
-	if figures.heading_text != ("In a year" if months == 12 else "By " + main.fmt.month_name(main.game.steps_done() + months - 1)):
+	if heading != "In a year":
 		return "the figures' heading says '%s' for %d months" % [figures.heading_text, months]
 	# Every column
 	# but Approval has an answer that changes it from the path with no answer, the first row.
@@ -158,14 +158,27 @@ func _uk_figures() -> String:
 	if int(main.game.pending().get("pay_claim", 0)) != k + 1 or main.dilemma_title() != "":
 		return "the answer pressed before the figures came was not taken: %s" % [main.game.pending()]
 	await _settle()
-	main.advance(months)
-	await _settle()
-	for row in event["rows"]:
-		var value: Variant = event["rows"][row][k]
-		if main.game.latest(row) == null:
-			continue  # a row the game keeps no latest of (the engine's own count of bills defeated)
-		if main.game.latest(row) != value:
-			return "after %d months the game's %s is %s, the look ahead said %s" % [months, row, main.game.latest(row), value]
+	# Month by month up to the next question, each row in the month the sheet reads it. (Past it the look leaves that
+	# question open, which the client does not play; crates/core/tests/answers.rs does.)
+	var reached := {}
+	var compared := 0
+	for m in range(1, months + 1):
+		if not main.unanswered_dilemmas().is_empty():
+			break
+		main.advance(1)
+		await _settle()
+		compared = m
+		for row in event["rows"]:
+			if int(event["at"][row]) != m:
+				continue
+			var value: Variant = event["rows"][row][k]
+			if main.game.latest(row) == null:
+				continue  # a row the game keeps no latest of (the engine's own count of bills defeated)
+			if main.game.latest(row) != value:
+				return "after %d months the game's %s is %s, the look ahead said %s" % [m, row, main.game.latest(row), value]
+		for row in shown_rows:
+			if int(event["at"][str(row[0]).trim_prefix("-")]) == m:
+				reached[str(row[0])] = float(main.latest_value(str(row[0])))
 	var measure: Control = load("res://scripts/answer_figures.gd").new()  # its own way of saying a column
 	measure.fmt = main.fmt
 	# Each answer's figure is its part, the game less the path with no answer.
@@ -177,6 +190,8 @@ func _uk_figures() -> String:
 					part_lines[str(line.get("name", ""))] = str(line.get("figure", ""))
 	for row in shown_rows:
 		var key := str(row[0])
+		if not reached.has(key):
+			continue
 		var texts: PackedStringArray = row[3]
 		var row_key := key.trim_prefix("-")
 		var path := float(event["none"][row_key]) * (-1.0 if key.begins_with("-") else 1.0)
@@ -185,7 +200,7 @@ func _uk_figures() -> String:
 		for i in texts.size():
 			var v: Variant = event["rows"][row_key][i]
 			d.append((-float(v) if key.begins_with("-") else float(v)) - path)
-		d[k] = float(main.latest_value(key)) - path
+		d[k] = float(reached[key]) - path
 		var said: PackedStringArray = measure._texts(row[2], d, before[key])
 		if said[k] != texts[k]:
 			measure.free()
@@ -200,8 +215,8 @@ func _uk_figures() -> String:
 	var spent: Variant = main.game.latest(str(main.catalogue.get("capital_spent", "")))
 	if spent != null and float(spent) != 0.0:
 		return "the answer spent %s political capital" % spent
-	print("dilemma: the pay claim's three answers in figures %s (%s), the button worked before they came, and Offer half played %d months reached them: %s (capital %.1f before)" % [
-		heading, ", ".join(PackedStringArray(labels)), months,
+	print("dilemma: the pay claim's three answers in figures %s (%s), the button worked before they came, and Offer half played %d months reached those read by then: %s (capital %.1f before)" % [
+		heading, ", ".join(PackedStringArray(labels)), compared,
 		", ".join(PackedStringArray(shown_rows.map(func(r): return "%s %s" % [r[1], r[3][k]]))), capital_before])
 	return ""
 
@@ -214,10 +229,11 @@ func _uk_figures() -> String:
 ## others on; the sacking given, Parliament's row for the player's party wears the scandal's mark.
 func _scandal_capital() -> String:
 	# A look kept from this game is dropped by a new one (its figures were this game's).
+	if _is_up(main.dilemma_dialog):
+		main.dilemma_dialog.close()  # the question the last game stopped at
 	main._answers_kept = {"tag": main._answers_tag("pay_claim"), "rows": {}}
-	main._answers_first = {"tag": main.FIRST_MONTH + main._answers_tag("pay_claim"), "rows": {}}
 	main.start(main.find_file("models/uk/scenarios/scandals.toml"), PackedStringArray(), "")
-	if not main._answers_kept.is_empty() or not main._answers_first.is_empty():
+	if not main._answers_kept.is_empty():
 		return "a new game kept the last game's look at a question's answers"
 	await _settle()
 	for i in 4:
@@ -237,10 +253,10 @@ func _scandal_capital() -> String:
 	if figures == null:
 		return "the scandal's figures never came"
 	var texts: Variant = figures.shown.get("Political capital")
-	var first: Variant = main._answers_first.get("rows", {}).get("capital_earned")
+	var first: Variant = main._answers_kept.get("rows", {}).get("capital_earned")
 	# Each answer's own part, against the
 	# first month with no answer; a part that rounds to nought shows nothing.
-	var now: Variant = main._answers_first.get("none", {}).get("capital_earned")
+	var now: Variant = main._answers_kept.get("none", {}).get("capital_earned")
 	if texts == null or not first is Array or now == null:
 		return "no capital column for the scandal: %s" % [figures.shown]
 	for i in texts.size():
@@ -275,7 +291,7 @@ func _scandal_capital() -> String:
 	figures = await _figures_came()
 	if figures == null:
 		return "the scandal's figures never came with bills waiting"
-	var cost := -roundf(float(main._answers_first["rows"]["capital_earned"][0]) - float(main._answers_first["none"]["capital_earned"]))
+	var cost := -roundf(float(main._answers_kept["rows"]["capital_earned"][0]) - float(main._answers_kept["none"]["capital_earned"]))
 	var heading := "Political capital\n%.1f left" % have
 	if not figures.shown.has(heading):
 		return "the capital column's heading does not say what is left: %s" % [figures.shown.keys()]

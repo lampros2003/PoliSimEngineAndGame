@@ -223,23 +223,62 @@ pub struct Forecast {
     pub changed: Outlook,
 }
 
-/// Stage S28: what each answer to a question open now would do, played as the game would play
-/// it: each answer given (with the changes waiting, as any look ahead applies them) and the
-/// months run, every answer on a copy of the game of its own, month by month together, until
-/// the months asked for have run or, after a month, a question is open that nobody has answered
-/// in any of them: there the game would stop and ask it, so the figures stop there too, the
-/// same month for every answer (a later question's answer is never assumed). `months` is how
-/// many ran: 0 when another question waits now, unanswered, besides this one.
+/// Stage S28: what each answer to a question open now would do: each answer given (with the
+/// changes waiting, as any look ahead applies them) and the months run, every answer on a copy
+/// of the game of its own, month by month together. Stage S91: all the months asked for run (a
+/// look that stopped at the next question told nothing of an answer whose work came later).
+/// Another question, open now or on the way, is left unanswered in every copy: nothing done
+/// about it, the same for every answer. (With a first answer given to each, an answer that moved
+/// the party a little tipped the vote on the Brexit deal months later, and a sheet on a party
+/// conference showed growth.)
 #[derive(Clone, Debug, PartialEq)]
 pub struct Answers {
     pub months: u64,
-    /// The question that would stop the game after `months` ("" when every month asked for ran).
-    pub next: String,
-    /// One outlook per answer, in the order of the answers (none when `months` is 0).
+    /// One outlook per answer after the last month, in the order of the answers.
     pub outlooks: Vec<Outlook>,
     /// Stage S38: the same months with the question left unanswered: what comes whatever the
-    /// answer, against which each answer's own part is read (`None` when `months` is 0).
-    pub none: Option<Outlook>,
+    /// answer, against which each answer's own part is read.
+    pub none: Outlook,
+    /// Stage S91: the rows after each month, in the order of [`Outlook::rows`]: of each answer,
+    /// then of the copy with no answer.
+    pub runs: Vec<Vec<Vec<Val>>>,
+}
+
+impl Answers {
+    /// Stage S91: the month (from 1) row `i` is to be read at, no later than `most`: when the
+    /// answers have done their work on it. An answer's part in a month is its value less the one
+    /// with no answer, against the largest it comes to; the month is the last in which the
+    /// answers' parts together are within a tenth of their most. So what lasts or grows is read
+    /// at the end, and what one answer does for six months is still read beside what another
+    /// does for good. An answer that never does a tenth of what another does has no say. Only the months in which the answers stand at least half as far apart as
+    /// they come to count, so where they part at all they are read apart. A row has one month for
+    /// all the answers.
+    pub fn month_of(&self, i: usize, most: u64) -> u64 {
+        let (none, given) = self.runs.split_last().expect("the copy with no answer");
+        let most = most.clamp(1, self.months) as usize;
+        let largest = |parts: &[f64]| parts.iter().copied().fold(0.0, f64::max);
+        let (mut work, mut low, mut high) = (vec![0.0; most], vec![f64::INFINITY; most], vec![f64::NEG_INFINITY; most]);
+        let part = |run: &Vec<Vec<Val>>, m: usize| (as_f64(&run[m][i]) - as_f64(&none[m][i])).abs();
+        let tops: Vec<f64> =
+            given.iter().map(|run| largest(&(0..most).map(|m| part(run, m)).collect::<Vec<_>>())).collect();
+        let counts = 0.1 * largest(&tops);
+        for (run, top) in given.iter().zip(&tops) {
+            for m in 0..most {
+                work[m] += if *top > counts { part(run, m) / top } else { 0.0 };
+                let value = as_f64(&run[m][i]);
+                (low[m], high[m]) = (low[m].min(value), high[m].max(value));
+            }
+        }
+        let apart: Vec<f64> = low.iter().zip(&high).map(|(low, high)| high - low).collect();
+        let widest = largest(&apart);
+        for (work, apart) in work.iter_mut().zip(&apart) {
+            if *apart < 0.5 * widest {
+                *work = -1.0;
+            }
+        }
+        let done = 0.9 * largest(&work);
+        work.iter().rposition(|x| *x >= done).map_or(most, |m| m + 1) as u64
+    }
 }
 
 /// Stage S13.1: one line of the effects table: a lever, the signed step it was moved by
@@ -370,15 +409,6 @@ impl Fork {
         let mut given = self.waiting.clone();
         given.retain(|(l, _)| l != dilemma);
         given.push((dilemma.to_string(), Val::I(1)));
-        // Stage S43.10: other questions waiting now, unanswered, are left open in every branch, as
-        // the branch with no answer leaves this one: the answers are measured against each other,
-        // whatever the others get. (The look gave no figures at all while another question waited,
-        // so the first of two questions put in one month was put with none.)
-        let mut open_now: Vec<(String, Val)> = Vec::new();
-        while let Some(other) = Fork::question_waiting(&self.sim, &[given.as_slice(), open_now.as_slice()].concat()) {
-            open_now.push((other, Val::I(0)));
-        }
-        let dilemma_answered = (dilemma.to_string(), Val::I(1));
         let mut branches = Vec::with_capacity(count as usize + 1);
         for k in 1..=count {
             let mut sim = self.sim.fork();
@@ -390,59 +420,24 @@ impl Fork {
         let mut none = self.sim.fork();
         none.put_levers(&given[..given.len() - 1])?;
         branches.push(none);
-        let (mut ran, mut next) = (0, String::new());
-        while ran < months {
-            if ran > 0
-                && let Some(question) = branches.iter().enumerate().find_map(|(i, sim)| {
-                    // The branch with no answer leaves this question open; it does not stop the game.
-                    // Nor do the questions left open from the start (stage S43.10).
-                    let mut skip = open_now.clone();
-                    if i == count as usize {
-                        skip.push(dilemma_answered.clone());
-                    }
-                    Fork::question_waiting(sim, &skip)
-                })
-            {
-                next = question;
-                break;
-            }
+        let mut runs: Vec<Vec<Vec<Val>>> = vec![Vec::with_capacity(months as usize); branches.len()];
+        for _ in 0..months {
             if stop() {
                 return Ok(None);
             }
             // Stage S31: a month stopped part-way in any branch stops the look ahead.
-            let ran_all = branches
+            let ran = branches
                 .par_iter_mut()
-                .map(|sim| {
-                    if !sim.advance_until(stop)? {
-                        return Ok(false);
-                    }
-                    sim.row_values()?;
-                    Ok(true)
-                })
-                .collect::<Result<Vec<bool>>>()?;
-            if ran_all.contains(&false) {
-                return Ok(None);
+                .map(|sim| if sim.advance_until(stop)? { sim.row_values().map(Some) } else { Ok(None) })
+                .collect::<Result<Vec<_>>>()?;
+            for (run, rows) in runs.iter_mut().zip(ran) {
+                let Some(rows) = rows else { return Ok(None) };
+                run.push(rows);
             }
-            ran += 1;
         }
         let mut outlooks = branches.iter().map(Fork::outlook).collect::<Result<Vec<_>>>()?;
-        let none = outlooks.pop();
-        Ok(Some(Answers { months: ran, next, outlooks, none }))
-    }
-
-    /// Stage S28: the first question (in the model's order) open in `sim` with no answer for its
-    /// next step, among `given` (levers set at once) or its commands: one the game would stop for.
-    fn question_waiting(sim: &Simulation, given: &[(String, Val)]) -> Option<String> {
-        let next = sim.steps_done();
-        let commands = sim.commands();
-        sim.model()
-            .dilemmas
-            .iter()
-            .filter(|d| sim.scalar(&format!("{}_open", d.name)) == Some(Val::B(true)))
-            .find(|d| {
-                !given.iter().any(|(l, _)| *l == d.name) && !commands.iter().any(|(s, l, _)| *s == next && *l == d.name)
-            })
-            .map(|d| d.name.clone())
+        let none = outlooks.pop().expect("the copy with no answer");
+        Ok(Some(Answers { months, outlooks, none, runs }))
     }
 
     fn go(
@@ -1047,7 +1042,7 @@ impl Session {
     }
 
     /// Stage S28: what each answer to the question `dilemma`, open now, would do (see
-    /// [`Answers`]): at most `months` ahead, fewer where a question would stop the game.
+    /// [`Answers`]), `months` ahead.
     pub fn answers(&self, dilemma: &str, months: u64) -> Result<Answers> {
         self.fork()?.answers(dilemma, months, &|| false).map(|a| a.expect("never stopped"))
     }

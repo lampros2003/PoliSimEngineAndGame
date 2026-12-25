@@ -5146,28 +5146,27 @@ func ask_dilemma() -> void:
 	_update_input()
 
 
-## Asks the engine for the looks at a question's answers that are not here yet.
+## Asks the engine for a look at a question's answers, once a tag. It runs a year, whatever other questions
+## come in it (they wait unanswered, the same for every answer), and reads each figure in the month the
+## answers have done their work on it (the engine's `Answers::month_of`): a year on for what lasts, the month
+## it ends in for what does not. What voters think is read no later than the election, for past it the approval is the
+## new parliament's (it starts again from the vote), and what an answer costs in capital after its first month.
 func _ask_answers(name: String, tag: String) -> void:
-	if str(catalogue.get("capital", "")) != "" and _answers_first.get("tag", "") != FIRST_MONTH + tag:
-		# The first month alone first, for what each answer costs in capital at once;
-		# the year's look follows it (the bridge keeps only the newest look at answers).
-		_year_asked = ""  # the newest request is the one that counts
-		_look_asked = FIRST_MONTH + tag
-		game.request_answers(name, 1, _look_asked)
-	elif _year_asked != tag:
-		_year_asked = tag
-		_look_asked = tag
-		game.request_answers(name, _answer_months(), tag)
+	if _look_asked == tag:
+		return
+	_look_asked = tag
+	var until := {_capital_earned(): 1}
+	var left: Variant = _months_left()
+	if left != null and int(left) >= 1 and int(left) < AnswerFigures.MONTHS:
+		until[_approval_key().trim_prefix("-")] = int(left)
+		for key in board.keys_of("group"):
+			until[str(board.nodes[key]["row"]).trim_prefix("-")] = int(left)
+	game.request_answers(name, AnswerFigures.MONTHS, until, tag)
 
 
-## How far a question's look ahead runs: a year, or to the election if it comes first.
-## Past the election the approval is the new parliament's (it starts again from the vote), so a
-## look across it showed every answer of a bad month as a large gain.
-func _answer_months() -> int:
-	var months: Variant = _months_left()
-	if months != null and int(months) >= 1 and int(months) < 12:
-		return int(months)
-	return 12
+## The row of the political capital a month earns, less what its answers cost.
+func _capital_earned() -> String:
+	return str(play.get("politics", {}).get("capital_earned", "capital_earned"))
 
 
 ## A question's sheet is wider than the other dialogs (its answers' words stand beside
@@ -5250,14 +5249,7 @@ func _question_plate(name: String, tone: String) -> Control:
 var answer_figures: Control
 var answer_buttons: Array = []
 var _answers_kept := {}
-## The look at the answers' first month (what each costs in political capital), kept as
-## `_answers_kept` is; its tag is the question's own after FIRST_MONTH.
-var _answers_first := {}
-const FIRST_MONTH := "first:"
-## The tag of the year's look when it is the last look asked for ("" when a first
-## month's look was asked since): it is asked once a tag, and a second reply is let go.
-var _year_asked := ""
-## The tag of the newest look asked for, of either kind.
+## The tag of the newest look asked for: it is asked once a tag, and a second reply is let go.
 var _look_asked := ""
 
 
@@ -5266,8 +5258,6 @@ var _look_asked := ""
 ## match the new game's, and each game has its own seed, so the figures would be another game's.
 func _forget_answer_looks() -> void:
 	_answers_kept = {}
-	_answers_first = {}
-	_year_asked = ""
 	_look_asked = ""
 	_answer_parts = []
 	_answer_parts_before = []
@@ -5328,37 +5318,27 @@ func _answer_rows() -> Array:
 
 ## The figures of an "answers" event on the question's sheet, when they are its own.
 func _show_answer_figures(event: Dictionary) -> void:
-	if not is_instance_valid(answer_figures):
-		return
+	var came := str(event.get("tag", ""))
+	var newest := came == _look_asked
+	if newest:
+		_look_asked = ""  # it is here: the same look may be asked for again
 	var tag := _answers_tag(_dilemma_asked)
+	if came == tag:
+		_answers_kept = event  # for the sheet put again too, when it was shut as this came
+	if not is_instance_valid(answer_figures) or not answer_figures.measuring:
+		return
 	# The newest look came, but a parameter or a change waiting moved on while it ran and
 	# the sheet still waits: it measured another game, so it is asked for again. (The sheet waited for good.)
-	var came := str(event.get("tag", ""))
-	if came != tag and came != FIRST_MONTH + tag:
-		if came == _look_asked and answer_figures.measuring and unanswered_dilemmas().any(func(d: Dictionary) -> bool: return str(d["name"]) == _dilemma_asked):
+	if came != tag:
+		if newest and unanswered_dilemmas().any(func(d: Dictionary) -> bool: return str(d["name"]) == _dilemma_asked):
 			_ask_answers(_dilemma_asked, tag)
 		return
-	# The first month's look came: kept, and the year's asked for.
-	# Once only. A sheet put again before its first reply asked twice, and the second
-	# reply asked for the year again after the sheet was filled: it was measured twice, and its
-	# columns could change after it settled (the effects table had come in between).
-	if str(event.get("tag", "")) == FIRST_MONTH + tag:
-		if _year_asked == tag or not answer_figures.measuring:
-			return
-		_answers_first = event
-		_ask_answers(_dilemma_asked, tag)
-		return
-	if str(event.get("tag", "")) != tag or not answer_figures.measuring:
-		return
-	_answers_kept = event
 	if str(event.get("error", "")) != "" or int(event.get("months", 0)) <= 0:
-		answer_figures.visible = false  # nothing to show: another question waits first, or it failed
+		answer_figures.visible = false  # nothing to show: it failed
 	else:
 		var parts := _answer_rows()
-		var ran := int(event["months"])
 		_answer_capital()
-		answer_figures.fill(event.get("rows", {}), event.get("none", {}), parts[0] + parts[2], int(parts[1]), latest_value, ran, int(event.get("asked", 12)),
-			fmt.month_name(game.steps_done() + ran - 1))
+		answer_figures.fill(event["rows"], event["none"], event["at"], parts[0] + parts[2], int(parts[1]), latest_value)
 		for i in answer_buttons.size():
 			var button: Button = answer_buttons[i]
 			if is_instance_valid(button):
@@ -5372,13 +5352,11 @@ func _show_answer_figures(event: Dictionary) -> void:
 
 
 ## Each answer's change in the political capital the first month earns (the model's
-## `capital_earned`, or the row [play.politics] `capital_earned` names), from the first month's
-## look, handed to the figures with the capital there is to spend (the bills waiting paid). The
+## `capital_earned`, or the row [play.politics] `capital_earned` names), handed to the figures with the capital there is to spend (the bills waiting paid). The
 ## capital itself is not used: it stops at its most, which would hide a cost.
 func _answer_capital() -> void:
-	var row := str(play.get("politics", {}).get("capital_earned", "capital_earned"))
+	var row := _capital_earned()
 	var capital := str(catalogue.get("capital", ""))
-	var now: Variant = game.latest(row)
 	var have: Variant = game.latest(_capital_row()) if capital != "" else null
 	# A leadership challenge's answers cost what the model states, the price of
 	# buying off the rebels alone: the month's own move in what is earned, the same whatever the
@@ -5386,17 +5364,13 @@ func _answer_capital() -> void:
 	if _dilemma_asked == Party.QUESTION and not _party.is_empty() and have != null:
 		answer_figures.set_capital([0.0, 0.0, -float(_party["buy_capital"])], float(have) - _spending())
 		return
-	var values: Variant = _answers_first.get("rows", {}).get(row)
-	if now == null or have == null or not values is Array or _answers_first.get("tag", "") != FIRST_MONTH + _answers_tag(_dilemma_asked) \
-			or int(_answers_first.get("months", 0)) < 1:
+	var values: Variant = _answers_kept.get("rows", {}).get(row)
+	if have == null or not values is Array:
 		answer_figures.set_capital([], 0.0)
 		return
 	# Each answer's own part, against the first month with no answer.
-	var path: Variant = _answers_first.get("none", {}).get(row)
-	var d := []
-	for v in values:
-		d.append(float(v) - float(path if path != null else now))
-	answer_figures.set_capital(d, float(have) - _spending())
+	var path := float(_answers_kept["none"][row])
+	answer_figures.set_capital(values.map(func(v): return float(v) - path), float(have) - _spending())
 
 
 ## The title of the question on screen, or "" when none is.
@@ -5781,9 +5755,9 @@ func _report_answered(name: String, answer: int) -> void:
 			_show_bills_doing(_without_bills)
 
 
-## The answers given and what each one's sheet said of its own part, to be shown by the report
-## of the month the sheet's figures reached: {name, answer, at (steps done then), rows}. Two may wait
-## for one month: the second took the place of the first, and the first's figures reached no report.
+## The answers given and what each one's sheet said of its own part, each figure to be shown by the report
+## of the month the sheet read it in: {name, answer, at (steps done at the last of them), rows (each with its
+## own `at`)}. Several may wait for one month.
 ## And the political capital each answer cost by its sheet, by [question, step], where the model has no row of it.
 var _answer_costs := {}
 var _answer_parts := []
@@ -5798,11 +5772,11 @@ func _keep_answer_part(name: String, answer: int) -> void:
 		return
 	if not name.begins_with(EVENTS) and name != Party.QUESTION:
 		_answer_costs[[name, game.steps_done()]] = answer_figures.capital_of(answer)
-	_answer_parts.append({"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
+	_answer_parts.append({"name": name, "answer": answer, "at": game.steps_done() + answer_figures.reach(),
 		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done(), "changes": game.changes().size()})
 
 
-## The answers' lines with, under each answer whose sheet's month this is, its own
+## The answers' lines with, under each answer whose sheet read a figure in this month, its own
 ## part (the answer's line is added when it was given in an earlier report).
 func _with_answer_parts(decisions: Array, since: int) -> Array:
 	for part in _answer_parts:
@@ -5834,35 +5808,39 @@ func _with_answer_part(decisions: Array, given: Dictionary, since: int) -> Array
 	return out
 
 
-## The report's lines for an answer's own part, once the month its sheet's figures
-## reached has run: the sheet's own figures, in its unit ("Budget balance  −£2.24bn"); none for a
+## The report's lines for an answer's own part, each figure once the month its sheet read it in
+## has run: the sheet's own figures, in its unit ("Budget balance  −£2.24bn"); none for a
 ## part too small to show. The game's figures less where they would be with no answer are the same
 ## when nothing else was done; with a bill or another answer since, those would be counted in.
 ## A look ahead never lets a chance go wrong, so the sheet showed the answer when it works.
 ## When it went wrong in play, under a line of its own ("It backfired  33% chance") stands what going
-## wrong did, the rest of the move, unless something else was done since. A run of several months tells it too
-## when the sheet's month is among them (`since`: the months run before it), without that rest, which only
+## wrong did, the rest of the move, unless something else was done since; the line is told with the first of the
+## figures, and again only with that rest. A run of several months tells them too
+## when their months are among it (`since`: the months run before it), without that rest, which only
 ## the month itself shows.
 func answer_part_lines(given: Dictionary, since: int) -> Array:
 	var out := []
-	var at := int(given["at"])
-	if at <= since or at > game.steps_done():
+	var done := game.steps_done()
+	var step := int(given["step"])
+	var rows: Dictionary = given["rows"]
+	var due := rows.keys().filter(func(row): return step + int(rows[row]["at"]) > since and step + int(rows[row]["at"]) <= done)
+	if due.is_empty():
 		return out
 	var name := str(given["name"])
 	var answer := int(given["answer"])
 	var key := "answer:%s:%d" % [name, answer]
-	var went := _went_wrong(name, int(given.get("step", -1)))
-	var rows: Dictionary = given["rows"]
-	var mixed := at != game.steps_done() or _others_since(name, int(given["changes"]))
+	var went := _went_wrong(name, step)
+	var others := _others_since(name, int(given["changes"]))
+	var first: bool = due.any(func(row): return rows.values().all(func(r): return int(r["at"]) >= int(rows[row]["at"])))
 	var wrong := []
-	for row in rows:
+	for row in due:
 		var r: Dictionary = rows[row]
 		var v: Variant = latest_value(str(row))
 		if v == null:
 			continue
 		var d: Array = r["d"]
 		var x := float(d[answer - 1])
-		if not went.is_empty() and not mixed:
+		if not went.is_empty() and not others and step + int(r["at"]) == done:
 			var rest := float(v) - float(r["path"]) - x
 			var lost_said: String = AnswerFigures.say(fmt, r["entry"], [rest], r["base"], float(r["top"]))[0]
 			if lost_said != "":
@@ -5873,7 +5851,7 @@ func answer_part_lines(given: Dictionary, since: int) -> Array:
 			continue
 		var tone := Bar.verdict(str(r["better"]), x)
 		out.append(_under_line(str(r["label"]), said, tone if tone in ["good", "bad"] else "plain", key, "  "))
-	if not went.is_empty():
+	if not went.is_empty() and (first or not wrong.is_empty()):
 		out.append(_under_line(str(went["words"]), str(went["chance"]), "bad", key, ": "))
 		out.append_array(wrong)
 	return out

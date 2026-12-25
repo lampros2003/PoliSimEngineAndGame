@@ -85,10 +85,12 @@ The fifth batch (read, and named in tools/uk/new_policies.py, unless marked):
 from __future__ import annotations
 
 import functools
+import re
 import tomllib
 import unittest
 
-from tests.support import CONSERVATIVE as SCENARIO, PENCE_PER_MILLION, ROOT, UK2017, Months, load
+from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, PENCE_PER_MILLION, ROOT, SIDES_2017, UK2017, Months, load, table
+from tests.test_uk2017_choices import BROUGHT, brought_each, game_of
 from engine import Simulation, run_side_by_side
 
 SEED = 2017
@@ -1082,6 +1084,78 @@ class BudgetLines(unittest.TestCase):
                 # Households with less to spend also pay a little less of the VAT they paid.
                 self.assertAlmostEqual(a_year(levers, "vat") / change, 1.0, delta=0.2)
                 self.assertLess(abs(a_year(levers, "production_taxes") / change), 0.05)
+
+
+class MoneyForServices(unittest.TestCase):
+    """Money spent on a public service moves it. Every answer and every policy of the 2017 game is read from the model."""
+    # What an answer that buys more for a service moves: where the services head, treatments, or another output.
+    OUTPUTS = {"service_target", "treatments", "university_funding", "prison_places_open"}
+    # Answers that change what the state buys and no service, and why.
+    NO_SERVICE = {
+        ("events_contractor", "keep"): "it pays for the contracts to run on, and they do",
+        ("events_ukraine", "arms"): "the arms go to Ukraine",
+        ("events_water_company", "administer"): "a loan to run a company, paid back by its customers",
+        ("events_small_boats", "patrols"): "France runs the patrols",
+        ("events_small_boats", "offshore"): "paid to another country",
+        ("events_asylum_hotels", "patrols"): "France runs the patrols",
+        ("events_asylum_hotels", "faster"): "hotels for claimants, which no service of the game stands for",
+    }
+    # The sums the budget reads. Past them every spending moves the whole economy, so the scan stops there.
+    SUMS = {"policy_purchases", "policy_investment", "policy_subsidies", "policy_benefits", "policy_receipts"}
+
+    def test_an_answer_that_buys_more_moves_what_it_buys(self):
+        without = set()
+        for path in sorted(UK2017.glob("dilemmas.toml")) + sorted((UK2017 / "brexit").glob("*.toml")):
+            for name, dilemma in tomllib.loads(path.read_text(encoding="utf-8")).get("dilemma", {}).items():
+                if name.startswith("events_") or name in BROUGHT:
+                    without |= {(name, option["name"]) for option in dilemma["option"]
+                                if "procurement" in option.get("effect", {}) and not self.OUTPUTS & set(option["effect"])}
+        self.assertEqual(without, set(self.NO_SERVICE))
+
+    def test_a_policy_that_buys_more_moves_a_figure_of_its_own(self):
+        """From each setting on through what reads it: where it reaches the state's purchases, it reaches a figure
+        that is no sum of money and has a name on the screen too, without the purchases themselves."""
+        model = load(SIDES_2017["conservative"], MODS_2017["conservative"])
+        readers: dict[str, set[str]] = {}
+        for name, symbol in model.symbols.items():
+            for key in ("expr", "next"):
+                for word in set(re.findall(r"[a-z_][a-z_0-9]*", str(symbol.spec.get(key, "")))):
+                    readers.setdefault(word, set()).add(name)
+        buying, idle = 0, []
+        for lever in (s for s in model.symbols.values() if s.kind == "lever" and "dilemma" not in s.spec):
+            reached, wait = set(), [lever.name]
+            while wait:
+                for name in readers.get(wait.pop(), set()) - reached:
+                    reached.add(name)
+                    if name not in self.SUMS:
+                        wait.append(name)
+            if "policy_purchases" not in reached:
+                continue
+            buying += 1
+            if not any(model.symbols[name].type != "money" and model.symbols[name].spec.get("label") for name in reached - self.SUMS):
+                idle.append(lever.name)
+        self.assertGreater(buying, 15)
+        self.assertEqual(idle, [])
+
+    def test_the_services_gain_what_the_budget_of_2018_buys(self):
+        """1% more of all purchases for two years: the services rise by the share of them that is bought, as the emergency
+        budget's cut lowers them, and fall back after."""
+        def play(model, seed):
+            *_, sim, now = next(brought_each(model, "conservative", game_of("events_budget_2018", "first", seed)[0], [("events_budget_2018", "first", seed)]))
+            out = []
+            for k in (1, 3):
+                copy = sim.fork()
+                copy.set_param("look_ahead", True)
+                copy.commands[copy.steps_done] = {"events_budget_2018": k}
+                out.append([now, *copy.run(48)])
+            return out
+        split = {r["function"]: (float(r["pay"]), float(r["spending"])) for r in table(UK2017 / "functions" / "split.csv")}
+        bought = sum(spending - pay for pay, spending in split.values()) / sum(spending for _, spending in split.values())
+        for more, bank in run_side_by_side(SIDES_2017["conservative"], [1, 2], play, mods=MODS_2017["conservative"]):
+            gain = [a["service_level_overall"] - b["service_level_overall"] for a, b in zip(more, bank)]
+            self.assertAlmostEqual(gain[23], 0.01 * bought, delta=0.001)
+            self.assertAlmostEqual(gain[48], 0.0, delta=0.001)
+            self.assertGreater(more[24]["treatments"], 1.001 * bank[24]["treatments"])
 
 
 if __name__ == "__main__":

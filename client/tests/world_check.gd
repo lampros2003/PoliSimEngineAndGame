@@ -260,6 +260,9 @@ func _sheet(name: String, d: Dictionary) -> String:
 	var faults := await _fits(main.dilemma_dialog.card, name)
 	if not faults.is_empty():
 		return "\n".join(faults)
+	# Another question comes the month after some of these: the sheet looks past it, and its answers read apart.
+	if not _parted("Approval") or not _parted("Budget balance"):
+		return "%s: the sheet reads the same for its answers: %s" % [name, main.answer_figures.shown]
 	var answer := int(ANSWERS[name])
 	if (main.answer_buttons[answer - 1] as Button).disabled:
 		answer = 1

@@ -146,6 +146,12 @@ func _load(at: int) -> bool:
 
 # ---------------------------------------------------------------------------- reading the screen
 
+## Whether the column `label` of the question's sheet reads differently for its answers.
+func _parted(label: String) -> bool:
+	var said: Array = Array(main.answer_figures.shown.get(label, []))
+	return said.any(func(text): return text != said[0])
+
+
 ## The areas' names on the rim, or their counts, of which a letter stands under a box over the board (the
 ## pledges') or under a policy's disc.
 static func _covered_areas(board) -> Array:

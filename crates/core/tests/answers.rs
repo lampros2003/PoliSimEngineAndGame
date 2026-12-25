@@ -1,12 +1,13 @@
 //! Stage S28: a question's answers in figures. What the look ahead says each answer to a
 //! question open now would do must be exactly what the game does when that answer is given and
-//! the months are run, and it must stop where the game would stop: at the next question.
+//! the months are run. Stage S91: the look does not stop at the next question, which waits
+//! unanswered, the same for every answer.
 
 use crate::common::root;
 
 use std::path::PathBuf;
 
-use polisim_core::{Outlook, Session};
+use polisim_core::{Answers, Outlook, Session, Val};
 use toml::Value;
 
 /// The UK from 2025, run until `question` is put (at most two years); the months run.
@@ -37,94 +38,76 @@ fn assert_played(outlook: &Outlook, session: &Session, what: &str) {
     }
 }
 
+/// The games `answers` looks at, played month by month: `new` opens one with the question
+/// waiting, one a game for each answer and one with none given; the other questions wait. Every
+/// row, cell and hash at the end, and every row of every month. Returns how many others came.
+fn played_as_looked(answers: &Answers, question: &str, new: &dyn Fn() -> Session) -> usize {
+    let mut games: Vec<Session> = (0..=answers.outlooks.len()).map(|_| new()).collect();
+    for (k, game) in games.iter_mut().take(answers.outlooks.len()).enumerate() {
+        game.set_lever(question, Value::Integer(k as i64 + 1)).unwrap();
+    }
+    let mut met = 0;
+    for month in 0..answers.months as usize {
+        met = met.max(games[0].unanswered_dilemmas().iter().filter(|d| *d != question).count());
+        for (game, run) in games.iter_mut().zip(&answers.runs) {
+            game.step().unwrap();
+            for ((name, _), value) in answers.none.rows.iter().zip(&run[month]) {
+                assert_eq!(game.latest(name), Some(*value), "{question}, month {}: {name}", month + 1);
+            }
+        }
+    }
+    for (outlook, game) in answers.outlooks.iter().chain([&answers.none]).zip(&games) {
+        assert_played(outlook, game, question);
+    }
+    met
+}
+
 #[test]
 fn each_answer_to_the_uks_first_question_is_the_game_played_with_it() {
     let (session, opened) = until_asked("pay_claim");
-    let answers = session.answers("pay_claim", 12).unwrap();
+    let answers = session.answers("pay_claim", 24).unwrap();
     assert_eq!(answers.outlooks.len(), 3, "the pay claim has three answers");
-    assert!(answers.months >= 1 && answers.months <= 12, "{} months", answers.months);
-    assert_eq!(answers.months == 12, answers.next.is_empty(), "a stop short of a year names its question");
-    // The answers differ: the look ahead gave each its own.
-    assert_ne!(answers.outlooks[0].hash, answers.outlooks[1].hash);
-    assert_ne!(answers.outlooks[1].hash, answers.outlooks[2].hash);
-    let mut stops = Vec::new();
-    for (k, outlook) in answers.outlooks.iter().enumerate() {
-        let (mut game, months) = until_asked("pay_claim");
-        assert_eq!(months, opened);
-        game.set_lever("pay_claim", Value::Integer(k as i64 + 1)).unwrap();
-        for month in 0..answers.months {
-            // The game would run every one of these months: no question stops it before them.
-            assert!(
-                month == 0 || game.unanswered_dilemmas().is_empty(),
-                "answer {}: a question after {month} months",
-                k + 1
-            );
-            game.step().unwrap();
-        }
-        assert_played(outlook, &game, &format!("answer {}", k + 1));
-        stops.push(game.unanswered_dilemmas());
-    }
-    // Where it stopped short of a year, the game stops there too, for at least one answer, at
-    // the question it names.
-    if !answers.next.is_empty() {
-        assert!(stops.iter().any(|s| s.contains(&answers.next)), "{} stops no game: {stops:?}", answers.next);
-    }
+    assert_eq!(answers.months, 24);
+    assert_eq!(answers.runs.len(), 4, "the answers, and none");
+    assert!(answers.runs.iter().all(|run| run.len() == 24));
+    // The answers differ, and each from none: the look ahead gave each its own.
+    let hashes: std::collections::BTreeSet<_> =
+        answers.outlooks.iter().chain([&answers.none]).map(|o| o.hash).collect();
+    assert_eq!(hashes.len(), 4);
+    let met = played_as_looked(&answers, "pay_claim", &|| until_asked("pay_claim").0);
+    assert!(met > 0, "no other question in two years: the test needs one");
     // The game itself is as it was.
     assert_eq!(session.steps_done(), opened);
     assert_eq!(session.unanswered_dilemmas(), vec!["pay_claim".to_string()]);
 }
 
-/// Stage S38: the path with the question left unanswered is the game run those months with no
-/// answer given (the engine runs a month with a question open; only the game waits for it).
+/// Stage S91: a row is read when the answers have done their work on it (`Answers::month_of`).
 #[test]
-fn the_path_whatever_the_answer_is_the_game_with_no_answer() {
-    let (session, _) = until_asked("pay_claim");
-    let answers = session.answers("pay_claim", 12).unwrap();
-    let none = answers.none.expect("a path with no answer");
-    let (mut game, _) = until_asked("pay_claim");
-    for _ in 0..answers.months {
-        game.step().unwrap();
-    }
-    assert_played(&none, &game, "no answer");
-    assert!(answers.outlooks.iter().all(|o| o.hash != none.hash), "an answer that changes nothing");
-}
-
-#[test]
-fn a_look_ahead_stops_at_the_next_question() {
-    // The pay claim answered, the game run to the next question, and that question's answers
-    // looked at up to five years ahead: the look ahead never runs past a question the game would
-    // stop for, and each answer's figures are still the game's at that month.
-    let (mut session, opened) = until_asked("pay_claim");
-    session.set_lever("pay_claim", Value::Integer(1)).unwrap();
-    let mut asked = None;
-    for _ in 0..48 {
-        session.step().unwrap();
-        if let Some(q) = session.unanswered_dilemmas().first().cloned() {
-            asked = Some(q);
-            break;
-        }
-    }
-    let Some(question) = asked else { panic!("no second question in four years after {opened} months") };
-    let answers = session.answers(&question, 60).unwrap();
-    assert!(answers.months < 60, "{question}: ran {} months without a question", answers.months);
-    assert!(!answers.next.is_empty());
-    let after = session.steps_done();
-    // Played with each answer, the game stops at that month, for one answer at least.
-    let mut stopped = false;
-    for k in 0..answers.outlooks.len() {
-        let (mut game, _) = until_asked("pay_claim");
-        game.set_lever("pay_claim", Value::Integer(1)).unwrap();
-        while game.steps_done() < after {
-            game.step().unwrap();
-        }
-        game.set_lever(&question, Value::Integer(k as i64 + 1)).unwrap();
-        for _ in 0..answers.months {
-            game.step().unwrap();
-        }
-        assert_played(&answers.outlooks[k], &game, &format!("{question}, answer {}", k + 1));
-        stopped |= game.unanswered_dilemmas().contains(&answers.next);
-    }
-    assert!(stopped, "{question}: no answer's game stops at {}", answers.next);
+fn a_row_is_read_when_the_answers_have_done_their_work_on_it() {
+    let runs = |of: &[&[f64]]| of.iter().map(|run| run.iter().map(|x| vec![Val::F(*x)]).collect()).collect();
+    let answers = |of: &[&[f64]]| Answers {
+        months: of[0].len() as u64,
+        outlooks: vec![Outlook::default(); of.len() - 1],
+        none: Outlook::default(),
+        runs: runs(of),
+    };
+    // One that lasts, or grows, is read at the end; one that ends, in its last month.
+    assert_eq!(answers(&[&[1.0, 2.0, 3.0, 3.0], &[0.0; 4], &[0.0; 4]]).month_of(0, 4), 4);
+    assert_eq!(answers(&[&[5.0, 5.0, 4.8, 1.0], &[0.0; 4], &[0.0; 4]]).month_of(0, 4), 3);
+    // What one does for two months is read beside what another does for good, though they stand further apart later.
+    assert_eq!(
+        answers(&[&[-5.0, -5.0, 0.0, 0.0], &[-3.0, -3.0, -3.0, -3.0], &[0.0, 0.0, 3.0, 3.0], &[0.0; 4]]).month_of(0, 4),
+        4
+    );
+    assert_eq!(
+        answers(&[&[-5.0, -5.0, 0.4, 0.4], &[-4.0, -4.1, -4.2, -4.3], &[0.0, 0.0, 0.0, 0.1], &[0.0; 4]]).month_of(0, 4),
+        2
+    );
+    // Alike at first and apart later: read where they are apart.
+    assert_eq!(answers(&[&[-5.0, -5.0, -5.0, 0.0], &[-5.0, -5.0, -5.0, -5.0], &[0.0; 4]]).month_of(0, 4), 4);
+    // No later than it is asked to be; at the end where no answer moves it, or all move it alike.
+    assert_eq!(answers(&[&[1.0, 2.0, 3.0, 3.0], &[0.0; 4], &[0.0; 4]]).month_of(0, 2), 2);
+    assert_eq!(answers(&[&[1.0; 4], &[1.0; 4], &[0.0; 4]]).month_of(0, 4), 4);
 }
 
 #[test]
@@ -156,17 +139,17 @@ fn month(session: &mut Session) {
 
 fn number(session: &Session, name: &str) -> f64 {
     match session.latest(name) {
-        Some(polisim_core::Val::F(x)) => x,
-        Some(polisim_core::Val::I(x)) => x as f64,
-        Some(polisim_core::Val::B(b)) => f64::from(u8::from(b)),
+        Some(Val::F(x)) => x,
+        Some(Val::I(x)) => x as f64,
+        Some(Val::B(b)) => f64::from(u8::from(b)),
         other => panic!("{name}: {other:?}"),
     }
 }
 
 fn row(outlook: &Outlook, name: &str) -> f64 {
     match outlook.rows.iter().find(|(n, _)| n == name).map(|(_, v)| *v) {
-        Some(polisim_core::Val::F(x)) => x,
-        Some(polisim_core::Val::B(b)) => f64::from(u8::from(b)),
+        Some(Val::F(x)) => x,
+        Some(Val::B(b)) => f64::from(u8::from(b)),
         other => panic!("{name}: {other:?}"),
     }
 }
@@ -199,7 +182,6 @@ fn a_chance_answer_looks_the_same_whether_or_not_the_roll_then_fails() {
     for seed in 1..=16 {
         let game = up_to_gift(seed);
         let answers = game.answers("events_donor", 6).unwrap();
-        assert!(answers.months >= 1, "seed {seed}: no month looked at");
         let take = &answers.outlooks[0];
         assert_eq!(row(take, "events_donor_went"), 0.0, "seed {seed}: the look ahead let the gift come out");
         // The game played with the answer, the roll as the seed has it, and the same game told it
@@ -209,7 +191,7 @@ fn a_chance_answer_looks_the_same_whether_or_not_the_roll_then_fails() {
         for g in [&mut played, &mut sure] {
             g.set_lever("events_donor", Value::Integer(1)).unwrap();
             for _ in 0..answers.months {
-                g.step().unwrap();
+                g.step().unwrap(); // a question on the way waits, as in the look
             }
         }
         assert_played(take, &sure, &format!("seed {seed}, kept quiet"));
@@ -233,28 +215,30 @@ fn a_chance_answer_looks_the_same_whether_or_not_the_roll_then_fails() {
 
 /// Stage S43.10: two questions put in one month (the 2017 game's terms of supply and the first
 /// round of the Brexit talks, in July 2017) are each measured while the other waits: the other is
-/// left open in every branch. The look gave no figures at all before, so the first sheet of the
-/// game was put with none. What it says of the answers is what the game does when the other is
-/// left open too.
+/// left open in every copy. (The look gave no figures at all, so the first sheet of the game was
+/// put with none.)
 #[test]
 fn a_question_is_measured_while_another_waits() {
     let uk = root().join("models/uk2017");
     let mods: Vec<PathBuf> = ["cabinet_conservative", "party", "brexit"].iter().map(|m| uk.join(m)).collect();
-    let mut game =
-        Session::open_with_params(&uk.join("scenarios/2017_conservative.toml"), &mods, Some(7), &[]).unwrap();
-    for _ in 0..3 {
-        if game.unanswered_dilemmas().len() >= 2 {
-            break;
+    let new = || {
+        let sure = [("look_ahead".to_string(), Value::Boolean(true))];
+        let mut game =
+            Session::open_with_params(&uk.join("scenarios/2017_conservative.toml"), &mods, Some(7), &sure).unwrap();
+        for _ in 0..3 {
+            if game.unanswered_dilemmas().len() >= 2 {
+                break;
+            }
+            month(&mut game);
         }
-        month(&mut game);
-    }
+        game
+    };
+    let game = new();
     let waiting = game.unanswered_dilemmas();
     assert!(waiting.len() >= 2, "two questions in one month: {waiting:?}");
     for question in &waiting {
         let answers = game.answers(question, 6).unwrap();
-        assert!(answers.months >= 1, "{question}: no month looked at while {waiting:?} wait");
-        assert!(!waiting.contains(&answers.next), "{question}: the look stopped at a question already waiting");
         assert!(answers.outlooks.len() >= 2, "{question}: an outlook an answer");
-        assert!(answers.none.is_some(), "{question}: the branch with no answer");
+        assert!(played_as_looked(&answers, question, &new) >= 1, "{question}: the other did not wait");
     }
 }
