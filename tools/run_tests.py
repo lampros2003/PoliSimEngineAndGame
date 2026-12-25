@@ -22,8 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # The slowest first, by the months of the games each plays, which its time follows. In thousands:
-# 16.6, 9.5, 7.1, 5.0, 4.5, 4.5, 4.3, 3.6, 2.9, 2.7 and 2.5; every other module plays 1.5 or fewer.
-SLOWEST = ["test_uk2017_policies", "test_uk2017_later", "test_uk2017_choices", "test_brexit", "test_wings", "test_uk2017_balance",
+# 16.6, 10.5, 9.5, 7.8, 5.0, 4.5, 4.5, 4.3, 3.6, 2.9, 2.7 and 2.5; every other module plays 1.5 or fewer.
+SLOWEST = ["test_uk2017_policies", "test_uk2017_choices", "test_uk2017_later", "test_uk2017_renewed", "test_brexit", "test_wings", "test_uk2017_balance",
            "test_events", "test_deck_balance", "test_uk2017_newcomer", "test_scandals", "test_uk2017_long_run"]
 
 

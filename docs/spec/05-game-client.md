@@ -1099,7 +1099,8 @@ the report and the card all use it; election night uses the model's verdict in t
 After an election won, once election night is put away, the month's report and any card close
 and the sheet opens again for the new term
 ("A new term. Judged at the election, July 2034"). Each target is where the statistic stands then
-plus `pledge_<row>_change`, the change the first term asked for. Made, the game sets the model's
+plus `pledge_<row>_change`, the change a new term asks for, and a pledge whose `pledge_<row>_open` is
+false is not offered (its statistic is near the goal it is for). Made, the game sets the model's
 parameters during the run (the bridge's `set_params`): `pledge_since` (`months_elapsed` in the
 election month), each `pledge_<row>`, and the start and goal of each one made. They hold from the
 next month, and the tracker shows the new pledges without a verdict until then.

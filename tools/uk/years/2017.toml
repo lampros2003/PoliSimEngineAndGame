@@ -3477,3 +3477,74 @@ new = '''inflation_target + productivity_growth + labour_force_growth_now)"'''
 file = "model.toml"
 old = '''labour_force * (1.0 + labour_force_growth + labour_force_shock'''
 new = '''labour_force * (1.0 + labour_force_growth_now + labour_force_shock'''
+
+# The emergency budget cut 4% of what the state buys and no service felt it: the same money taken off the departments'
+# own lines costs treatments and the rest. Each function's service heads for what is left once 4% of its purchases is gone;
+# purchases are the part of its spending that is not pay (functions/split.csv).
+[[edit]]
+file = "dilemmas.toml"
+old = '''effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", government_standing = "{base} - 0.03" }'''
+new = '''effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", service_target = "{base} - 0.04 * (1.0 - function_pay / function_spending)", government_standing = "{base} - 0.03" }'''
+
+# What each answer to the lenders does past the months its sheet looks ahead, as the sheet states it (main.gd, EVENT_KINDS):
+# the cut reaches the services over a year, and new bonds cost more, or less, while the answer runs.
+[[edit]]
+file = "dilemmas.toml"
+old = '''[dilemma.gilt_crisis]
+'''
+new = '''[var.gilt_crisis_services_1]
+label = "Public services in a year"
+doc = "What an emergency budget does to public services a year on"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0 - 0.04 * (1.0 - sum(function_pay, function) / sum(function_spending, function)) * (1.0 - pow(1.0 - 1.0 / service_adjust_months, 12.0))"
+
+[var.gilt_crisis_services_2]
+label = "Public services in a year"
+doc = "What paying the higher rate does to public services a year on"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.gilt_crisis_services_3]
+label = "Public services in a year"
+doc = "What the Bank's purchases does to public services a year on"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.gilt_crisis_rate_1]
+label = "Interest on new debt"
+doc = "What an emergency budget does to the rate on new government bonds while it runs"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.gilt_crisis_rate_2]
+label = "Interest on new debt"
+doc = "What paying the higher rate does to the rate on new government bonds while it runs"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.02"
+
+[var.gilt_crisis_rate_3]
+label = "Interest on new debt"
+doc = "What the Bank's purchases does to the rate on new government bonds while it runs"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0 - gilt_premium"
+
+[dilemma.gilt_crisis]
+'''

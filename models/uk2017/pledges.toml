@@ -314,7 +314,7 @@ doc = "The change a pledge asks for in a term, from where the statistic stands t
 type = "real"
 unit = "home/year"
 phase = "politics"
-expr = "pledge_homes_built_stride"
+expr = "min(pledge_homes_built_stride, pledge_homes_built_most - homes_built)"
 
 [var.pledge_homes_built_taken]
 label = "Build 250,000 homes a year"
@@ -347,6 +347,19 @@ type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_homes_built_progress >= pledge_line"
+
+[var.pledge_homes_built_open]
+doc = "Whether a new term offers this pledge: not once the statistic is near the goal the pledge is for"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "homes_built < 0.9 * pledge_homes_built_most"
+
+[param.pledge_homes_built_most]
+doc = "The most homes a year a new term's pledge asks for"
+type = "real"
+unit = "home/year"
+value = 300000.0
 
 # ---------------------------------------------------------------- Cut crime to 10.9 million incidents a year
 
@@ -434,17 +447,17 @@ unit = "tonne/month"
 value = 39500000.0
 
 [param.pledge_emissions_stride]
-doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
+doc = "The share a new term asks off the statistic, from where it stands then"
 type = "real"
-unit = "tonne/month"
-value = -7699500.0
+unit = "1"
+value = 0.24
 
 [var.pledge_emissions_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
 type = "real"
 unit = "tonne/month"
 phase = "politics"
-expr = "pledge_emissions_stride"
+expr = "0.0 - pledge_emissions_stride * emissions"
 
 [var.pledge_emissions_taken]
 label = "Cut emissions to 474 million tonnes a year"
@@ -477,6 +490,19 @@ type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_emissions_progress >= pledge_line"
+
+[var.pledge_emissions_open]
+doc = "Whether a new term offers this pledge: not once the statistic is near the goal the pledge is for"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "(1.0 - pledge_emissions_stride) * emissions > pledge_emissions_most"
+
+[param.pledge_emissions_most]
+doc = "The least emissions a new term's pledge asks for"
+type = "real"
+unit = "tonne/month"
+value = 21704835.0
 
 # ---------------------------------------------------------------- Bring net migration below 125,000
 
@@ -564,17 +590,17 @@ unit = "GBP/month"
 value = -2916666666.67
 
 [param.pledge_budget_balance_stride]
-doc = "The change the first term's pledge asks for, from start to target: a new term asks for it again"
-type = "money"
-unit = "GBP/month"
-value = 1764358572.38
+doc = "The deficit a new term's pledge asks for, as a share of GDP"
+type = "real"
+unit = "1"
+value = 0.011
 
 [var.pledge_budget_balance_change]
 doc = "The change a pledge asks for in a term, from where the statistic stands to the target"
 type = "money"
 unit = "GBP/month"
 phase = "politics"
-expr = "pledge_budget_balance_stride"
+expr = "round(0.0 - pledge_budget_balance_stride * gdp) - budget_balance"
 
 [var.pledge_budget_balance_taken]
 label = "Cut the deficit below £35bn a year"
@@ -607,6 +633,13 @@ type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_budget_balance_progress >= pledge_line"
+
+[var.pledge_budget_balance_open]
+doc = "Whether a new term offers this pledge: not once the statistic is near the goal the pledge is for"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "budget_balance < 0.0 - 1.1 * pledge_budget_balance_stride * gdp"
 
 # ---------------------------------------------------------------- the stakes
 

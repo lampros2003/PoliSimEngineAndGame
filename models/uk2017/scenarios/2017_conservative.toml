@@ -205,7 +205,7 @@ deal = { asked = "events_deal_asked", text = "events_deal_text", most = "events_
 referendum = { held = "events_referendum_now", remain = "events_remain_share" }
 # The statistic a question's words are about: its sheet gives it a column of its own where an answer moves it.
 # (The net zero target's sheet states its cut in ten years, for that grows over years.)
-about = { events_winter = "waiting_list", events_contractor = "service_level_overall", events_rail_strikes = "strike_days", events_nhs_winter = "waiting_list", events_pay_claim = "strike_days", events_prisons_full = "prison_population", events_small_boats = "net_migration_annual", events_universities = "university_funding", events_water_company = "consumer_inflation_annual" }
+about = { events_winter = "waiting_list", events_contractor = "service_level_overall", events_rail_strikes = "strike_days", events_nhs_winter = "waiting_list", events_pay_claim = "strike_days", events_prisons_full = "prison_population", events_small_boats = "net_migration_annual", events_universities = "university_funding", events_water_company = "consumer_inflation_annual", gilt_crisis = "consumer_inflation_annual" }
 # Statistics that move in steps, which no sheet picks for a column.
 stepped = ["bank_rate"]
 # What begins to move a statistic in one month, for that month's report: `row` turns from nought, `after`

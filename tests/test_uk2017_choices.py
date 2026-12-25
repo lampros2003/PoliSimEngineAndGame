@@ -1,7 +1,7 @@
 """Every question of the 2017 game is a real choice: no answer that another equals or beats on all the player can see.
 
 Each question of the deck (tools/uk/brexit.py, tools/uk/later.py) is put on each side it can come to, in the first month
-it can come. Its sheet is worked out as the client does it (client/scripts/answer_figures.gd and main.gd,
+it can come and in the last (LAST). Its sheet is worked out as the client does it (client/scripts/answer_figures.gd and main.gd,
 `_answer_rows` and `_event_kinds`): approval, the Budget balance, the statistic it is about, political capital, the
 figures the model states, and the statistics and groups the answers differ on most, each to the places shown. An
 answer is dominated where another is as good or better down every column, and as good or better in the approval and the
@@ -27,7 +27,9 @@ from later import FROM
 from engine import run_side_by_side
 
 SEEDS = (1, 2, 3)
+DATE_SEEDS = {"first": 3, "last": 2}  # how many of them a date is played on
 AFTER = (12, 48)
+NONE = 99  # `events_force` at the number of no question: none of the deck is put
 SHEET = 12  # the months a sheet looks ahead
 SEATS = 1.0  # a forecast nearer than this many seats, on the mean of the seeds, is level
 POINTS = 0.02  # and an approval nearer than this many points
@@ -48,11 +50,29 @@ UNDATED = {
 # draws its kind, the leadership challenged; lenders refuse after a deep cut in income tax.
 BROUGHT = {"bank_rescue": (33, "no_deal"), "floods": (26, "middle"), "gilt_crisis": (25, "middle"), "party_challenge": (20, "middle")} | {
     name: (6, "middle") for name in ("scandal_expenses", "scandal_contract", "scandal_messages", "scandal_conduct", "scandal_grows")}
-RARE_SEEDS = {"floods": {1: 1, 2: 6, 3: 2}, "gilt_crisis": {1: 2, 2: 3, 3: 6}}  # games they come in soon
+RARE_SEEDS = {("floods", "first"): {1: 1, 2: 6, 3: 2}, ("gilt_crisis", "first"): {1: 2, 2: 3, 3: 6},
+              ("floods", "last"): {1: 9, 2: 13}, ("gilt_crisis", "last"): {1: 11, 2: 13}, ("party_challenge", "last"): {1: 9, 2: 13}}  # games they come in soon
 SETTINGS = {"events_fuel_protest": {"fuel_duty": 70.0}, "gilt_crisis": {"basic_rate": 0.1}}
 
-# Answers another beats, left as they are: {(side, question, answer): why}.
-LEFT: dict[tuple[str, str, str], str] = {}
+# The same for the last month, where it is another. A question that comes at any time is put as the election of May 2027
+# nears, the end of the second term, in the last month of its season. One of the years waits two months at the most for
+# others (brexit.py), and the world's shocks come up to nine months late (world.py, SHIFT_MOST). The vote on the deal is the
+# second, after a delay, and what follows it a month later: later ones need the EU to give more time more than once.
+LAST = {
+    "deal_vote": (21, None), "crossroads": (22, None), "deadline": (22, None),
+    "winter": (44, "middle"), "conference": (111, "middle"), "rail_strikes": (118, "middle"),
+    "lockdown": (42, "middle"), "furlough": (43, "middle"), "way_out": (53, "middle"), "ukraine": (65, "middle"),
+    "energy_bills": (70, "middle"),
+    "pay_claim": (109, "middle"), "nhs_winter": (117, "middle"), "defence_summit": (109, "middle"),
+    "floods": (90, "middle"), "gilt_crisis": (100, "middle"), "party_challenge": (100, "middle"),
+    "small_boats": (111, "middle"), "asylum_hotels": (111, "middle"),
+}
+QUIET = 18  # with exit day settled, on the way to a last date no question of the deck is put from this month on: one put before could not come again
+LAST_LATER = 118  # any other question of a second term, and the model's own
+LATE_SEEDS = {1: 279, 2: 473}  # games in which the pandemic and the invasion come nine months late
+
+# Answers another beats, left as they are: {(side, question, answer, date): why}.
+LEFT: dict[tuple[str, str, str, str], str] = {}
 
 Column = namedtuple("Column", "row label better figures")
 
@@ -63,6 +83,11 @@ def first_put(q: dict) -> tuple[int, str | None]:
     return q["month"] - 1 if "month" in q else FROM - 1, None if q.get("brexit") else "middle"
 
 
+def last_put(q: dict) -> tuple[int, str | None]:
+    first, ending = first_put(q)
+    return LAST.get(q["name"]) or ((LAST_LATER, "middle") if first >= FROM - 1 else (first if q.get("brexit") else first + 2, ending))
+
+
 def sides(q: dict) -> list[str]:
     return [side for side, bloc in (("conservative", 1), ("labour", 0)) if q.get("side", bloc) == bloc]
 
@@ -70,8 +95,8 @@ def sides(q: dict) -> list[str]:
 # ------------------------------------------------------------------ the sheet, as the client has it
 
 EVENT_KINDS = ("party", "chance", "majority", "accept", "exit", "remain", "barrier", "partner", "deaths", "budget", "defence", "emissions",
-               "gdp", "prices")
-BETTER = {"chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low"}
+               "services", "rate", "gdp", "prices")
+BETTER = {"chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low", "rate": "low"}
 ALWAYS = ("majority", "chance")  # the stated columns that stand though they read the same for every answer
 KINDS_MOST = 5  # the stated columns a window of 1366x768 has room for
 COLUMNS_MOST = 4  # the columns in all, one more with stated ones
@@ -87,7 +112,7 @@ def play_of(side: str) -> dict:
 
 def stated(name: str, row: dict, count: int, deal: bool) -> list[Column]:
     """The columns the model states, `<question>_<kind>_<answer>`."""
-    places = {"chance": 2, "remain": 2, "gdp": 3, "prices": 3, "barrier": 3, "defence": 3, "emissions": 3, "deaths": -3, "budget": 2}
+    places = {"chance": 2, "remain": 2, "gdp": 3, "prices": 3, "barrier": 3, "defence": 3, "emissions": 3, "services": 3, "rate": 3, "deaths": -3, "budget": 2}
     out = {}
     for kind in EVENT_KINDS:
         if row.get(f"{name}_{kind}_1") is None or kind == "majority" and not row["events_whip_counted"]:
@@ -159,10 +184,18 @@ def sheet(model, side: str, name: str, now: dict, first: list[dict], none_first:
 
 # ------------------------------------------------------------------ the games
 
-def on(sim, months: int) -> list[dict]:
-    """Runs on with every question that comes answered first, the player's party held in office."""
+def first_answer(row, name, count) -> int:
+    return 1
+
+
+def delays(row, name, count) -> int:
+    return 4 if name == "events_deal_vote" else 1
+
+
+def on(sim, months: int, answer=first_answer) -> list[dict]:
+    """Runs on with every question that comes answered by `answer`, the player's party held in office."""
     rows = []
-    for row, _ in played(sim, months):
+    for row, _ in played(sim, months, answer):
         rows.append(row)
         if sim.steps_done == HELD_FROM:
             sim.set_param("side_swing", sim.held)
@@ -201,31 +234,48 @@ def outcome(sim, name: str, k: int, others: list[str]) -> list[float]:
     return out
 
 
-def game_of(name: str, seed: int) -> tuple:
-    """The game question `name` is put in on this seed: its own seed, the ending forced and whether the world's shocks are
-    on; then the month the question is put, and the month its game leaves that of the questions before it."""
+def dates(name: str) -> dict[str, tuple[int, str | None]]:
+    """The months question `name` is put in, "first" and "last", and the ending of Brexit it needs. The two are one for
+    most of those on Brexit."""
+    if not name.startswith("events_"):
+        first = BROUGHT[name]
+        return {"first": first} | ({"last": LAST.get(name, (LAST_LATER, first[1]))} if first[1] == "middle" else {})
+    q = QUESTIONS[NUMBER[name.removeprefix("events_")] - 1]
+    out = {"first": first_put(q), "last": last_put(q)}
+    return out if out["first"] != out["last"] else {"first": out["first"]}
+
+
+def game_of(name: str, date: str, seed: int) -> tuple:
+    """The game question `name` is put in at this date on this seed: its own seed, the ending forced, the settings of the
+    world's shocks and whether it is one for the last dates; then the month the question is put, and the month its game leaves that of the questions before it."""
     in_deck = name.startswith("events_")
     q = QUESTIONS[NUMBER[name.removeprefix("events_")] - 1] if in_deck else {}
-    at, ending = first_put(q) if in_deck else BROUGHT[name]
-    return (RARE_SEEDS.get(name, {}).get(seed, seed), ending, bool(q.get("world"))), at, at - 5 if name in SETTINGS else at
+    at, ending = dates(name)[date]
+    world = (("world_events", 1), ("world_shift", int(date == "last"))) if q.get("world") else ()
+    its = LATE_SEEDS[seed] if world and date == "last" else RARE_SEEDS.get((name, date), {}).get(seed, seed)
+    return (its, ending, world, date == "last"), at, at - 5 if name in SETTINGS else at
 
 
-def brought_each(model, side: str, game: tuple, names: list[tuple[str, int]]):
-    """For each question and seed of `names`, all of one `game` (`game_of`): the question, its seed, a game in which it has
-    just been put, and that month's row. The months before are played once for all."""
-    game_seed, ending, world = game
+def brought_each(model, side: str, game: tuple, names: list[tuple[str, str, int]]):
+    """For each question, date and seed of `names`, all of one `game` (`game_of`): these, a game in which it has just been
+    put, and that month's row. The months before are played once for all."""
+    game_seed, ending, world, late = game
     # No chance goes wrong on the way: the government does not fall, and no scandal strikes.
-    params = {"look_ahead": True} | (ENDINGS_2017[ending] if ending else {}) | ({"world_events": 1} if world else {})
+    params = {"look_ahead": True} | (ENDINGS_2017[ending] if ending else {}) | dict(world)
     base = opened(load_scenario(SIDES_2017[side]), model, game_seed, params)
     base.held = SWING[side]
-    for name, seed in sorted(names, key=lambda one: game_of(*one)[2]):
-        _, at, leaves = game_of(name, seed)
-        on(base, leaves - base.steps_done)
+    settled = late and ending is not None
+    if settled:
+        on(base, QUIET)
+        base.set_param("events_force", NONE)
+    for name, date, seed in sorted(names, key=lambda one: game_of(*one)[2]):
+        _, at, leaves = game_of(name, date, seed)
+        on(base, leaves - base.steps_done, delays if late and not settled else first_answer)
         sim = copy_of(base)
         if name in SETTINGS:
             sim.commands[leaves] = SETTINGS[name] | sim.commands.get(leaves, {})
             on(sim, at - leaves)
-        yield name, seed, *brought(sim, side, name, seed)
+        yield name, date, seed, *brought(sim, side, name, seed, NONE if settled and world else 0)
 
 
 def copy_of(sim):
@@ -234,16 +284,19 @@ def copy_of(sim):
     return copy
 
 
-def brought(sim, side: str, name: str, seed: int) -> tuple:
-    """The game on from the month before question `name` is put to where it has just been put, and that month's row."""
+def brought(sim, side: str, name: str, seed: int, then: int) -> tuple:
+    """The game on from the month before question `name` is put to where it has just been put, and that month's row. `then` is
+    what `events_force` is after it: for the world's shocks NONE, or those held back on the way would come the next month
+    and stop the sheet's look there."""
     in_deck, model = name.startswith("events_"), sim.model
     if in_deck and name not in ("events_future_talks", "events_repair_talks"):
         sim.set_param("events_force", NUMBER[name.removeprefix("events_")])
         now = sim.step()
-        sim.set_param("events_force", 0)
+        sim.set_param("events_force", then)
         if not now[f"{name}_open"] or not now["player_governs"]:
             raise AssertionError(f"{name} was not put for {side}, seed {seed}")
         return sim, now
+    sim.set_param("events_force", 0)
     if name == "party_challenge":
         sim.set_param("party_line", 100.0)
     if name == "scandal_grows":
@@ -269,10 +322,10 @@ def brought(sim, side: str, name: str, seed: int) -> tuple:
 
 
 def measured(model, item) -> dict:
-    """For each question and seed of one game, the sheet's columns and each answer's outcome (`worked_out`)."""
+    """For each question, date and seed of one game, the sheet's columns and each answer's outcome (`worked_out`)."""
     side, game, names, all_of = item
-    return {(side, name, seed): worked_out(sim, side, name, now, all_of)
-            for name, seed, sim, now in brought_each(model, side, game, names)}
+    return {(side, name, date, seed): worked_out(sim, side, name, now, all_of)
+            for name, date, seed, sim, now in brought_each(model, side, game, names)}
 
 
 def worked_out(sim, side: str, name: str, now: dict, all_of: bool) -> tuple:
@@ -290,14 +343,14 @@ def worked_out(sim, side: str, name: str, now: dict, all_of: bool) -> tuple:
 
 
 def games(names=(), all_of=False, seeds=SEEDS) -> dict:
-    """{(side, question): [(columns, outcomes), one a seed]}, and {question: its answers' names}."""
+    """{(side, question, date): [(columns, outcomes), one a seed]}, and {question: its answers' names}."""
     out, answers = {}, {}
     for side, mods in MODS_2017.items():
         model = load(SIDES_2017[side], mods)
         put = [d for d in model.dilemmas if d["name"] in BROUGHT or d["name"].startswith("events_")
                and side in sides(QUESTIONS[NUMBER[d["name"].removeprefix("events_")] - 1])]
         answers |= {d["name"]: [o["name"] for o in d["options"]] for d in put}
-        wanted = [(d["name"], seed) for d in put for seed in seeds if not names or d["name"] in names]
+        wanted = [(d["name"], date, seed) for d in put for date in dates(d["name"]) for seed in seeds[:DATE_SEEDS[date]] if not names or d["name"] in names]
         shared: dict[tuple, list] = {}
         for one in wanted:
             shared.setdefault(game_of(*one)[0], []).append(one)
@@ -306,8 +359,8 @@ def games(names=(), all_of=False, seeds=SEEDS) -> dict:
         found = {}
         for some in run_side_by_side(SIDES_2017[side], items, measured, mods=mods) if items else ():
             found |= some
-        for name, seed in wanted:
-            out.setdefault((side, name), []).append(found[side, name, seed])
+        for name, date, seed in wanted:
+            out.setdefault((side, name, date), []).append(found[side, name, date, seed])
     return out, answers
 
 
@@ -342,9 +395,9 @@ def table(all_found: dict, answers: dict) -> str:
     """Each answer's columns on the first seed's sheet, then its approval and seats a year and four years on against the
     last answer's."""
     lines = []
-    for (side, name), found in all_found.items():
+    for (side, name, date), found in all_found.items():
         names, pairs, after = answers[name], beaten(found), means(found)
-        lines.append(f"\n{side} {name}")
+        lines.append(f"\n{side} {name} {date}")
         for b, answer in enumerate(names):
             figures = ", ".join(f"{c.label}{'' if c.better else '?'} {c.figures[b]:g}" for c in found[0][0])
             moved = "/".join(f"{v - last:+.2f}" for v, last in zip(after[b], after[-1]))
@@ -362,25 +415,25 @@ class Choices(unittest.TestCase):
         cls.found, cls.answers = games()
 
     def test_every_question_is_put_on_each_side_it_can_come_to(self):
-        self.assertEqual({side for side, _ in self.found}, set(MODS_2017))
-        self.assertEqual({name for _, name in self.found}, {f"events_{q['name']}" for q in QUESTIONS} | set(BROUGHT))
+        self.assertEqual({side for side, _, _ in self.found}, set(MODS_2017))
+        self.assertEqual({name for _, name, _ in self.found}, {f"events_{q['name']}" for q in QUESTIONS} | set(BROUGHT))
 
     def test_no_answer_is_beaten(self):
         """A choice on which one answer is plainly better than another is not one. LEFT lists what is left, and why; an
         answer on it that nothing beats any more comes off it."""
         beat = {}
-        for (side, name), found in self.found.items():
+        for (side, name, date), found in self.found.items():
             for a, b in beaten(found):
-                beat.setdefault((side, name, self.answers[name][b]), []).append(self.answers[name][a])
+                beat.setdefault((side, name, self.answers[name][b], date), []).append(self.answers[name][a])
         self.assertEqual({key: by for key, by in beat.items() if key not in LEFT}, {})
         self.assertEqual(set(LEFT) - set(beat), set())
 
     def test_no_column_reads_the_same_for_every_answer(self):
-        for (side, name), found in self.found.items():
+        for (side, name, date), found in self.found.items():
             for columns, _ in found:
                 for c in columns:
                     if c.label not in ("approval", "capital", *ALWAYS):
-                        with self.subTest(side=side, question=name, column=c.label):
+                        with self.subTest(side=side, question=name, date=date, column=c.label):
                             self.assertGreater(len(set(c.figures)), 1)
 
 
@@ -390,7 +443,7 @@ class Stated(unittest.TestCase):
     def after(self, name: str, months: int) -> list[list[dict]]:
         """The rows after each answer to `name`, for two games of the Conservatives."""
         def play(model, seed):
-            _, _, sim, now = next(brought_each(model, "conservative", game_of(name, seed)[0], [(name, seed)]))
+            *_, sim, now = next(brought_each(model, "conservative", game_of(name, "first", seed)[0], [(name, "first", seed)]))
             out = []
             for k in range(1, 4):
                 copy = copy_of(sim)
@@ -402,6 +455,15 @@ class Stated(unittest.TestCase):
     def test_net_zero_in_law_cuts_emissions_as_much_in_ten_years(self):
         for law, _, keep in self.after("events_net_zero", 120):
             self.assertAlmostEqual(law[-1]["emissions"] / keep[-1]["emissions"] - 1, law[0]["events_net_zero_emissions_1"], delta=0.01)
+
+    def test_an_emergency_budget_cuts_services_as_much_in_a_year(self):
+        """It cut what the state buys, and no service was the worse for it."""
+        for cut, hold, bank in self.after("gilt_crisis", 24):
+            stated = cut[0]["gilt_crisis_services_1"]
+            self.assertLess(stated, -0.015)
+            self.assertAlmostEqual(cut[12]["service_level_overall"] - hold[12]["service_level_overall"], stated, delta=0.003)
+            self.assertLess(cut[24]["treatments"], 0.99 * hold[24]["treatments"])
+            self.assertAlmostEqual(bank[0]["gilt_crisis_rate_3"], -bank[0]["gilt_premium"], delta=1e-9)
 
     def test_defence_reaches_its_share_of_gdp(self):
         for arms, allies, defence in self.after("events_ukraine", 30):
