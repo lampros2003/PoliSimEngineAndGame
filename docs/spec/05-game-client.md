@@ -685,7 +685,7 @@ holds.
   a question stopped ends with that question, in its colour, which opens it; a bad situation
   ending takes the good colour.
 - **A lost election** is not a dead end: its sheet offers New game (the start screen), and
-  Load only when a save exists; the centre reads "Out of office", and the main button reads "New game", is enabled and goes to the start screen (3 mo and 1 yr stay disabled; Space, the month key and a kept press start nothing). At the end of the term the buttons are unchanged and Carry on runs months. The menu has New game.
+  Load only when a save exists; the centre reads "Out of office", and the main button reads "New game", is enabled and goes to the start screen (3 mo and 1 yr stay disabled; Space, the month key and a kept press start nothing). No setting moves then, no policy is added or repealed and no minister changed: the cards and the Cabinet only show what stands (stage S85). At the end of the term the buttons are unchanged and Carry on runs months. The menu has New game.
   Loading says "Game loaded" and the month.
 - **Popups**: a payment's popup is named as money by one rule (`Format`: "Income tax
   receipts", "Spending on defence"); a description that only lists a policy's levels is left
