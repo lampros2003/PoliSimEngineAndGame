@@ -6170,7 +6170,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "0.0"
+expr = "-2.0"
 
 [var.events_universities_capital_2]
 label = "Political capital"
@@ -6190,7 +6190,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "-2.0"
+expr = "0.0"
 
 [var.events_universities_capital_done]
 label = "Political capital"

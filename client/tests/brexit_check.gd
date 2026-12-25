@@ -173,7 +173,14 @@ func _initialize() -> void:
 			if fault == "":
 				fault = _brexit_faults(name, answer, promised)
 			if fault == "":
+				# No later chance goes wrong, or most games would lose office before the year is out.
+				_params({"look_ahead": true})
 				fault = await _part_faults(name, answer, promised)
+			# What the answer has just moved is read in its first month, so it is given again: the parts ran on for a year.
+			if fault == "" and answer == 1 and (MOVES_LINE.has(name) or MOVES_SETTING.has(name)):
+				fault = await _put(d, numbers[name], WINTER_SAVE_AT if early else SAVE_AT)
+				if fault == "":
+					fault = await _give(d, answer, stated, promised)
 			if fault == "" and answer == 1 and MOVES_LINE.has(name):
 				fault = await _line_faults(d)
 			if fault == "" and answer == 1 and MOVES_SETTING.has(name):

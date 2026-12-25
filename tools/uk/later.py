@@ -172,16 +172,17 @@ def later(O, side, standing, BOUGHT_A_YEAR) -> list[dict]:
         # students and the rest from the state (Regulatory Policy Committee, December 2024). Fees of overseas students
         # £10.9bn in 2023-24 (Office for Students, 2025); that one in twenty goes elsewhere is a judgement. The first answer
         # raises the player's own fee cap, whose rules (policies.toml) give the money, the debt and the state's part.
+        # The cap is raised by regulations both Houses pass, so that answer costs capital; to let a university close takes no act.
         question("universities", when(0.05, "tuition_fee_cap == tuition_fee_2024"), None,
                  "Universities near bankruptcy",
                  "Tuition fees have stood still for years while costs rose. Several universities say they cannot pay their staff next year", [
             O("fees", "Let fees rise by £285 a year", "Universities get about 3% more for each student, two thirds of it paid by students. Voters under 25 think less of the government for two years",
-              {"government_standing": standing(24, other="select(type_age == 0, -0.03, 0.0)")}, party=side(2.0, -6.0),
+              {"government_standing": standing(24, other="select(type_age == 0, -0.03, 0.0)")}, capital=2.0, party=side(2.0, -6.0),
               raises={"tuition_fee_cap": 285}),
             O("grant", "Pay it from taxes", "Public purchases are 0.12% higher for good. Fees stay as they are",
               {"procurement": "round({base} * 1.00124)", "university_funding": "round({base} * 1.0287)"}, capital=3.0, party=side(-3.0, 3.0)),
             O("close", "Let some merge or close", "Fewer students come from abroad. Exports are 0.07% lower for good. Voters under 25 are unhappy for a year",
-              {"exports": "round({base} * 0.9993)", "government_standing": standing(12, other="select(type_age == 0, -0.02, 0.0)")}, capital=2.0)]),
+              {"exports": "round({base} * 0.9993)", "government_standing": standing(12, other="select(type_age == 0, -0.02, 0.0)")})]),
         # Patrols: €541m from 2023 to 2026 (UK-France declaration, March 2023), about £160m a year. Abroad: £240m paid
         # to Rwanda from 2022 to March 2024 and £28m to set it up (NAO, March 2024); no one was sent by then. Safe routes: up to
         # 20,000 Afghans, 5,000 a year here (NAO, March 2026); what each costs is the refugees policy's own figure
