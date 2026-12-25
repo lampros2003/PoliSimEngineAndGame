@@ -102,6 +102,11 @@ func _sheet_faults(name: String, stated: Array) -> String:
 				continue
 			if (float(column["d"][k]) == 0.0) if column.get("chance", false) else Format.is_nought(texts[k]):
 				texts[k] = ""
+		# Prices or GDP in the end give way to the Budget balance, where an answer is better than another in it alone.
+		if label == main.answer_figures.yielded and column.get("yields", false):
+			if shown.has(label) or main.answer_figures.paths.size() < 2:
+				return "%s: the column %s gave way to no figure" % [name, label]
+			continue
 		if not shown.has(label) or PackedStringArray(shown[label]) != texts:
 			return "%s: the column %s reads %s, the model states %s" % [name, label, shown.get(label), texts]
 		# The vote a pledge missed costs is in points of approval, "pts" as everywhere.
@@ -118,7 +123,11 @@ func _sheet_faults(name: String, stated: Array) -> String:
 			return "%s: the column %s reads %s for every answer" % [name, column[1], column[3][0]]
 	if main.game.latest(name + "_chance_1") != null:
 		var label := _chance_label(name)
-		for k in shown[label].size():
+		# Odds of nought for every answer (a vote of confidence with a majority) have no column.
+		var none := range(1, main.answer_figures.answers.size() + 1).all(func(k): return is_zero_approx(float(main.game.latest("%s_chance_%d" % [name, k]))))
+		if shown.has(label) == none:
+			return "%s: a column of the odds %s, though they are %s" % [name, shown.has(label), "all nought" if none else "not nought"]
+		for k in 0 if none else shown[label].size():
 			var chance := float(main.game.latest("%s_chance_%d" % [name, k + 1]))
 			var odds := "%d%%" % roundi(chance * 100.0) if chance != 0.0 else ""
 			if str(shown[label][k]) != odds:
@@ -160,7 +169,7 @@ func _give(d: Dictionary, answer: int, stated: Array, promised: Dictionary) -> S
 	under = _lines_under(lines, at)
 	for column in stated:
 		var label := str(column["label"])
-		var want := str(promised[label])
+		var want := str(promised.get(label, ""))  # a column that gave way promised nothing
 		if label in ["Party", "Partners"] or label.ends_with("oyalty"):
 			var found := ""
 			for line_name in under:

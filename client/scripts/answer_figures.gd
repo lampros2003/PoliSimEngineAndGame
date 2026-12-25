@@ -47,6 +47,8 @@ var shown_rows := []
 ## and by row key the value there with no answer and the column's largest part (its unit).
 var whatever := {}
 var paths := {}
+## For the checks: the stated column that gave way to the Budget balance, "" when none did.
+var yielded := ""
 ## Each column shown, by its heading: {d (one an answer), better}.
 var judged := {}
 var heading_text := ""
@@ -122,7 +124,7 @@ func set_stated(items: Array) -> void:
 			if none and not item.get("level", false):  # a level of nought is a figure ("EU accepts 0")
 				texts[i] = ""
 		_stated.append({"given": ["stated:" + str(item["label"]), str(item["label"]), {}, "stated", 3, str(item.get("better", "high"))],
-			"d": item["d"], "texts": texts, "stated": true, "level": item.get("level", false)})
+			"d": item["d"], "texts": texts, "stated": true, "level": item.get("level", false), "yields": item.get("yields", false)})
 
 
 ## The columns of figures at most: one more where the model states some.
@@ -174,6 +176,7 @@ func fill(rows: Dictionary, none: Dictionary, at: Dictionary, candidates: Array,
 	shown_rows = []
 	whatever = {}
 	paths = {}
+	yielded = ""
 	heading_text = "In a year"
 	var kept := []
 	var rest := []
@@ -222,7 +225,16 @@ func fill(rows: Dictionary, none: Dictionary, at: Dictionary, candidates: Array,
 		return
 	# Beside many stated figures the Budget balance gives way, where the answers' words would have too little room.
 	if columns.size() > _most() and _width - columns.size() * (Palette.em(FIGURE_WIDTH) + GAP) < Palette.em(WORDS_LEAST):
-		columns = columns.filter(func(item): return is_same(item, kept[0]) or not item.has("path"))
+		var fewer := columns.filter(func(item): return is_same(item, kept[0]) or not item.has("path"))
+		# But where an answer is better than another in the budget alone ("Refuse to pay"), the last of the
+		# figures that yield (prices in the end, else GDP) gives way in its place.
+		if _beaten(fewer) > _beaten(columns):
+			var yields := columns.filter(func(item): return item.get("yields", false))
+			if not yields.is_empty():
+				columns.erase(yields[-1])
+				yielded = str(yields[-1]["given"][1])
+		else:
+			columns = fewer
 	for item in columns:
 		var given: Array = item["given"]
 		shown[str(given[1])] = item["texts"]
@@ -233,6 +245,32 @@ func fill(rows: Dictionary, none: Dictionary, at: Dictionary, candidates: Array,
 			paths[str(given[0])] = {"at": item["at"], "path": item["path"], "top": item["top"], "entry": given[2], "base": item["base"], "label": str(given[1]),
 				"better": str(given[5]) if given.size() > 5 else "", "d": item["d"]}  # each answer's part, as shown
 	_lay_out(columns, false)
+
+
+## How many answers another beats: as good down every column, and better in one. A column with no better way
+## tells any two apart.
+func _beaten(columns: Array) -> int:
+	var count := 0
+	for b in answers.size():
+		for a in answers.size():
+			if a != b and _beats(columns, a, b):
+				count += 1
+				break
+	return count
+
+
+func _beats(columns: Array, a: int, b: int) -> bool:
+	var better := false
+	for item in columns:
+		if item["texts"][a] == item["texts"][b]:
+			continue
+		var given: Array = item["given"]
+		var way := str(given[5]) if given.size() > 5 else ""
+		var gain := float(item["d"][a]) - float(item["d"][b])
+		if way != "high" and way != "low" or (gain < 0.0 if way == "high" else gain > 0.0):
+			return false
+		better = better or gain != 0.0
+	return better
 
 
 ## The months to the last of the columns' own.

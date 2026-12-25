@@ -13,7 +13,7 @@ extends "res://tests/check.gd"
 ## bill falls on its rebels, at most a third of the party, said on the card as in the report; the
 ## question gives each answer's figure for the party ("+20 if won"), the chance of losing and the
 ## capital, and the report after each answer shows that figure as its own row; with seed 15 the vote
-## is lost, and the end sheet gives the odds offered ("20% chance · lost"). With --shots=DIR, each
+## is lost, and the end sheet gives the odds offered ("Lost", "20%") and what moved the party. With --shots=DIR, each
 ## state is photographed at 1366x768 ("p2-" files).
 
 const Party := preload("res://scripts/party.gd")
@@ -281,7 +281,7 @@ func _initialize() -> void:
 		var promised := stated[answer - 1].trim_suffix(" if won")
 		if not texts.has("Leadership challenge  " + promised):
 			return _fail("answer %d promised %s; the report's Party lines read %s" % [answer, promised, texts])
-		if answer == 2 and not texts.has("Vote on your leadership: %s chance · won" % odds):
+		if answer == 2 and not texts.has("Vote on your leadership: won · %s chance of losing" % odds):
 			return _fail("the won vote is not in the report as offered: %s" % [texts])
 		if answer == 3:
 			var capital := _report_lines("Political capital").map(func(l): return str(l["text"]))
@@ -318,8 +318,11 @@ func _initialize() -> void:
 	if main._dialog.find_child("new_game", true, false) == null:
 		return _fail("the end of the game has no New game")
 	var verdicts: Array = main._dialog.body.find_children("*", "Label", true, false).map(func(l): return str(l.text))
-	if not verdicts.has("%s chance · lost" % offered) or verdicts.has("100%"):
+	if not (verdicts.has("Lost") and verdicts.has(offered)) or verdicts.has("100%"):
 		return _fail("the end sheet reads %s, the question offered %s" % [verdicts, offered])
+	# What moved the party stands on it, and the month's report waits under it.
+	if main._dialog.find_child("party_causes", true, false) == null or main.report.visible:
+		return _fail("the end sheet has no causes, or the report lies beside it (%s)" % main.report.visible)
 	if main._report_args.is_empty() or str(main._report_args[1][0][0]) != "Leadership lost":
 		return _fail("the report of the lost vote does not lead with it: %s" % [main._report_args])
 	await _shot("p2-answer-vote-lost")

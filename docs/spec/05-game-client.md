@@ -971,7 +971,8 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   the model's words) and a column a figure. Approval always shows. Every other column shows
   only when the answers differ in it as printed: the Budget balance, **Political capital**, and
   the statistics, groups or Budget lines the answers differ on most (four columns at most).
-  On a sheet with many stated columns the Budget balance gives way where the answers' words would have under 300 px.
+  On a sheet with many stated columns the Budget balance gives way where the answers' words would have under 300 px;
+  where an answer is better than another in the budget alone, prices in the end (else GDP in the end) give way in its place.
   Each figure is the change from now to the month its column is read in, with its mark; the heading is
   "IN A YEAR", and a column read sooner has the time under its name ("in 6 months"); "MEASURING…" with dashes until the
   figures come. Stage S38 pass 2: the first row, muted, is **Regardless**: where each
@@ -1242,9 +1243,10 @@ the party's level, resignations), and they add up to the move.
   give the vote's own draw away. The capital column gives what buying off costs, stated too ("0",
   "0", "−15"): the month's own move in what is earned is the same whatever the answer. The report
   after an answer shows its figure as its own row in "Party" ("Leadership challenge +30"). A vote
-  says how it went at the odds offered ("Vote on your leadership: 20% chance · won"); a vote lost
-  (`party_out`) ends the game as a lost election does, on the sheet "Leadership lost" ("Vote on
-  your leadership: 20% chance · lost") with New game and Load, and the month's report leads with
+  says how it went at the odds offered ("Vote on your leadership: won · 20% chance of losing"); a vote lost
+  (`party_out`) ends the game as a lost election does, on the sheet "Leadership lost": the vote
+  ("Lost"), the chance of losing the question gave ("20%"), the party's standing from the start to now and what moved
+  it, with New game and Load. The month's report opens once it is put away and leads with
   it under "Leadership lost".
 - **The card of a group in a core constituency** wears a tag for each party whose core
   constituency it is in: the party's colour and "Centre-left core constituency".

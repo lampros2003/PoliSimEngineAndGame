@@ -97,7 +97,7 @@ def sides(q: dict) -> list[str]:
 EVENT_KINDS = ("party", "chance", "majority", "accept", "exit", "remain", "barrier", "partner", "deaths", "budget", "defence", "emissions",
                "services", "rate", "gdp", "prices")
 BETTER = {"chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low", "rate": "low"}
-ALWAYS = ("majority", "chance")  # the stated columns that stand though they read the same for every answer
+ALWAYS = ("majority", "chance")  # the stated columns that stand though they read the same for every answer (odds of nought for all do not)
 KINDS_MOST = 5  # the stated columns a window of 1366x768 has room for
 COLUMNS_MOST = 4  # the columns in all, one more with stated ones
 
@@ -118,7 +118,7 @@ def stated(name: str, row: dict, count: int, deal: bool) -> list[Column]:
         if row.get(f"{name}_{kind}_1") is None or kind == "majority" and not row["events_whip_counted"]:
             continue
         values = [round(float(row[f"{name}_{kind}_{k}"]), places.get(kind, 0)) for k in range(1, count + 1)]
-        if kind in ALWAYS or len(set(values)) > 1:
+        if kind in ALWAYS and any(values + [kind == "majority"]) or len(set(values)) > 1:
             out[kind] = values
     if deal:
         out.pop("prices", None)

@@ -8462,6 +8462,14 @@ next = "{base} * (1.0 + events_world_wedge)"
 [patch.var.government_standing]
 expr = "{base} + events_brexit_standing + events_world_standing"
 
+[var.events_months_to_vote]
+label = "Months to the next general election"
+doc = "Months until the next general election, one called early counted; 0 in the month of one"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(events_turn == 3 or events_fell, 1, select(election_now, 0, months_to_election))"
+
 [patch.var.election_now]
 expr = "{base} or events_election_month > 0 and events_month == events_election_month"
 

@@ -233,7 +233,7 @@ side_seats = "player_side_seats"
 outlook = true
 turnout = "turnout"
 election = "election_now"
-months_to_election = "months_to_election"
+months_to_election = "events_months_to_vote"  # an election called early counted (brexit.py)
 player = "player_governs"
 # Stage S43.3: the partners back the government from outside it, on confidence and supply: the
 # governing parties together are the "Government side", and election night says "with the support of".

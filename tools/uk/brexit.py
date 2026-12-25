@@ -1596,6 +1596,10 @@ def write(out_dir: Path) -> tuple[str, str]:
     patch("state", "labour_force", "{base} * (1.0 - events_leaving_work)")
     patch("state", "consumer_price_index", "{base} * (1.0 + events_world_wedge)")
     patch("var", "government_standing", "{base} + events_brexit_standing + events_world_standing")
+    # The month after one is called holds the election: the countdown on the board and in Parliament says so. The model's
+    # own count (months_to_election) runs on to the end of the Parliament.
+    var("events_months_to_vote", "int", "select(events_turn == 3 or events_fell, 1, select(election_now, 0, months_to_election))",
+        label="Months to the next general election", doc="Months until the next general election, one called early counted; 0 in the month of one")
     patch("var", "election_now", "{base} or events_election_month > 0 and events_month == events_election_month")
     # An election called early judges the pledges in full, on their course so far.
     patch("var", "pledge_weight", "select(events_election_month > 0 and events_month == events_election_month"
