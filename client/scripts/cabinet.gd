@@ -330,9 +330,14 @@ class Sheet extends VBoxContainer:
 		return null
 
 	func _rebuild() -> void:
-		_shown = [data, waiting.duplicate(), from_month, snappedf(capital_left, 0.01), choosing, next.duplicate()]
+		_shown = [data, waiting.duplicate(), from_month, snappedf(capital_left, 0.01), choosing, next.duplicate(), fixed]
 		var owner_now := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 		var had_focus := owner_now != null and is_ancestor_of(owner_now)
+		# The row and the button the keyboard is on, by name, to find again in the new rows.
+		var at := PackedStringArray()
+		while had_focus and owner_now != self:
+			at.append(str(owner_now.name))
+			owner_now = owner_now.get_parent()
 		Palette.clear(self)
 		if data.is_empty():
 			return
@@ -343,7 +348,11 @@ class Sheet extends VBoxContainer:
 			_posts()
 		else:
 			_bench(choosing)
-		if had_focus:
+		var row := find_child(at[-1], true, false) if had_focus else null
+		var same := row.find_child(at[0], true, false) as Button if row != null else null
+		if same != null and not same.disabled:
+			same.grab_focus.call_deferred()
+		elif had_focus:
 			_take_focus()
 
 	func _post(key: String) -> Dictionary:

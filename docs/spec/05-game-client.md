@@ -1367,6 +1367,12 @@ adds to the client:
 - **What a question is about** (`[play.events] about`, a question's name to a statistic of the board): the
   statistic has a column of its own on the question's sheet, after the budget balance, where an answer moves it.
   `stepped` lists statistics that move in steps (Bank Rate): no sheet picks them for a column.
+- **Every question is a choice** (stage S88): a column that reads the same for every answer is not shown, but for
+  approval, the political capital, the majority a vote would have and a chance. Two stated kinds more: `defence`
+  (defence spending as a share of GDP with the answer, in the end; more is better) and `emissions` (how far an answer has cut
+  emissions in ten years; less is better). A question of the model's own can state a kind too: a scandal's sheet has
+  the chance that more comes out (`scandal_..._chance_2`). `tests/test_uk2017_choices.py` works out each sheet as the
+  client does and fails on an answer that another equals or beats on all it shows and in what follows.
 - **A supply arrangement.** `[play.politics] supply = true`: the governing parties together are
   the "Government side" (in place of "Coalition") and election night heads them "Government,
   with the support of the DUP". The 2025 game has no such key and reads as before.

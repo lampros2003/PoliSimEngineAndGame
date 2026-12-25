@@ -15,8 +15,8 @@ extends VBoxContainer
 ## earns (`set_capital`); a cost larger than the capital the player has is marked (`short`).
 ## A first, muted row, "Regardless", gives where each figure goes by
 ## then with the question left unanswered (the engine's `none`); each answer's row gives only its
-## own part, the difference from that row, and nothing where it makes none. A column no answer
-## changes is not shown, but for approval.
+## own part, the difference from that row, and nothing where it makes none. A column that
+## reads the same for every answer is not shown, but for approval.
 
 ## The first row's words: what comes whatever the answer.
 const WHATEVER := "Whatever you choose"
@@ -197,8 +197,8 @@ func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, no
 		if i == 0:
 			kept.append(item)
 			continue
-		# A column no answer changes tells nothing of the choice.
-		if not Array(texts).any(func(t): return t != ""):
+		# A column that reads the same for every answer tells nothing of the choice.
+		if not Array(texts).any(func(t): return t != texts[0]):
 			continue
 		if i < always:
 			kept.append(item)

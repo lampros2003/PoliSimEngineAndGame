@@ -26,7 +26,7 @@ SECOND_TERM = 61  # June 2022, the month after the election
 END = 121
 SWING = {"conservative": -0.4, "labour": 0.4}  # keeps the player's party in office
 LATER = ("pay_claim", "nhs_winter", "steelworks", "water_company", "defence_summit", "prisons_full", "universities",
-         "small_boats", "fuel_protest")
+         "small_boats", "asylum_hotels", "fuel_protest")
 ON_BREXIT = {f"events_{q['name']}" for q in QUESTIONS if q.get("brexit")}
 NUMBER = {q["name"]: n for n, q in enumerate(QUESTIONS, 1)}
 FEWEST, MOST = 11, 22  # questions a second term, not on Brexit
@@ -248,6 +248,21 @@ class Costs(unittest.TestCase):
                 with self.subTest(question=name, answer=k, line=line):
                     cost = sum(a[line] - b[line] for a, b in zip(rows[name, k][:months], rows[None][:months])) / BILLION
                     self.assertAlmostEqual(cost, stated, delta=max(0.06, 0.15 * abs(stated)))
+
+    def test_faster_decisions_on_asylum_cost_and_then_save_what_the_treasury_has(self):
+        """£200m over three years, and then at least £1bn a year less (HM Treasury, Spending Review 2025)."""
+        def play(model, seed):
+            sim = start(model, "labour", "middle", seed)
+            for _ in played(sim, 60):
+                pass
+            rest = sim.fork()
+            rest.step()
+            put(sim, "asylum_hotels", 2)
+            return [(a["procurement"] - b["procurement"]) / BILLION for a, b in zip(sim.run(48), rest.run(48))]
+
+        for more in run_side_by_side(SIDES_2017["labour"], [3, 4], play, mods=MODS_2017["labour"]):
+            self.assertAlmostEqual(sum(more[:36]), 0.2, delta=0.06)
+            self.assertAlmostEqual(sum(more[36:]), -1.1, delta=0.15)
 
     def test_the_strikes_keep_as_many_from_treatment_as_the_words_say(self):
         for rows in self.rows:

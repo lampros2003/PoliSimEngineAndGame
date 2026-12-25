@@ -24,6 +24,8 @@
 
 [stream.events_small_boats_chance]
 
+[stream.events_asylum_hotels_chance]
+
 [stream.events_fuel_protest_chance]
 
 [stream.events_referendum_luck]
@@ -841,7 +843,7 @@ doc = "How many questions are put this month"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(scandal_expenses_open, 1, 0) + select(scandal_contract_open, 1, 0) + select(scandal_messages_open, 1, 0) + select(scandal_conduct_open, 1, 0) + select(scandal_grows_open, 1, 0) + select(party_challenge_open, 1, 0) + select(pay_claim_open, 1, 0) + select(nhs_winter_open, 1, 0) + select(bank_rescue_open, 1, 0) + select(steelworks_open, 1, 0) + select(investor_open, 1, 0) + select(energy_shock_open, 1, 0) + select(water_company_open, 1, 0) + select(defence_summit_open, 1, 0) + select(prisons_full_open, 1, 0) + select(universities_open, 1, 0) + select(floods_open, 1, 0) + select(net_zero_warning_open, 1, 0) + select(fuel_protest_open, 1, 0) + select(small_boats_open, 1, 0) + select(gilt_crisis_open, 1, 0) + select(events_supply_dup_open, 1, 0) + select(events_supply_partners_open, 1, 0) + select(events_talks_open_open, 1, 0) + select(events_cladding_open, 1, 0) + select(events_credit_wait_open, 1, 0) + select(events_money_border_open, 1, 0) + select(events_contractor_open, 1, 0) + select(events_transition_open, 1, 0) + select(events_nhs_birthday_open, 1, 0) + select(events_building_safety_open, 1, 0) + select(events_budget_2018_open, 1, 0) + select(events_final_text_open, 1, 0) + select(events_deal_vote_open, 1, 0) + select(events_crossroads_open, 1, 0) + select(events_deadline_open, 1, 0) + select(events_future_talks_open, 1, 0) + select(events_repair_talks_open, 1, 0) + select(events_transition_ends_open, 1, 0) + select(events_conference_open, 1, 0) + select(events_winter_open, 1, 0) + select(events_rail_strikes_open, 1, 0) + select(events_net_zero_open, 1, 0) + select(events_lockdown_open, 1, 0) + select(events_furlough_open, 1, 0) + select(events_way_out_open, 1, 0) + select(events_ukraine_open, 1, 0) + select(events_energy_bills_open, 1, 0) + select(events_pay_claim_open, 1, 0) + select(events_nhs_winter_open, 1, 0) + select(events_steelworks_open, 1, 0) + select(events_water_company_open, 1, 0) + select(events_defence_summit_open, 1, 0) + select(events_prisons_full_open, 1, 0) + select(events_universities_open, 1, 0) + select(events_small_boats_open, 1, 0) + select(events_fuel_protest_open, 1, 0)"
+expr = "select(scandal_expenses_open, 1, 0) + select(scandal_contract_open, 1, 0) + select(scandal_messages_open, 1, 0) + select(scandal_conduct_open, 1, 0) + select(scandal_grows_open, 1, 0) + select(party_challenge_open, 1, 0) + select(pay_claim_open, 1, 0) + select(nhs_winter_open, 1, 0) + select(bank_rescue_open, 1, 0) + select(steelworks_open, 1, 0) + select(investor_open, 1, 0) + select(energy_shock_open, 1, 0) + select(water_company_open, 1, 0) + select(defence_summit_open, 1, 0) + select(prisons_full_open, 1, 0) + select(universities_open, 1, 0) + select(floods_open, 1, 0) + select(net_zero_warning_open, 1, 0) + select(fuel_protest_open, 1, 0) + select(small_boats_open, 1, 0) + select(gilt_crisis_open, 1, 0) + select(events_supply_dup_open, 1, 0) + select(events_supply_partners_open, 1, 0) + select(events_talks_open_open, 1, 0) + select(events_cladding_open, 1, 0) + select(events_credit_wait_open, 1, 0) + select(events_money_border_open, 1, 0) + select(events_contractor_open, 1, 0) + select(events_transition_open, 1, 0) + select(events_nhs_birthday_open, 1, 0) + select(events_building_safety_open, 1, 0) + select(events_budget_2018_open, 1, 0) + select(events_final_text_open, 1, 0) + select(events_deal_vote_open, 1, 0) + select(events_crossroads_open, 1, 0) + select(events_deadline_open, 1, 0) + select(events_future_talks_open, 1, 0) + select(events_repair_talks_open, 1, 0) + select(events_transition_ends_open, 1, 0) + select(events_conference_open, 1, 0) + select(events_winter_open, 1, 0) + select(events_rail_strikes_open, 1, 0) + select(events_net_zero_open, 1, 0) + select(events_lockdown_open, 1, 0) + select(events_furlough_open, 1, 0) + select(events_way_out_open, 1, 0) + select(events_ukraine_open, 1, 0) + select(events_energy_bills_open, 1, 0) + select(events_pay_claim_open, 1, 0) + select(events_nhs_winter_open, 1, 0) + select(events_steelworks_open, 1, 0) + select(events_water_company_open, 1, 0) + select(events_defence_summit_open, 1, 0) + select(events_prisons_full_open, 1, 0) + select(events_universities_open, 1, 0) + select(events_small_boats_open, 1, 0) + select(events_asylum_hotels_open, 1, 0) + select(events_fuel_protest_open, 1, 0)"
 
 [state.events_quiet]
 doc = "The months in a row in which no question was put, before this month"
@@ -5019,6 +5021,45 @@ plain = true
 phase = "politics"
 expr = "select(events_net_zero_age == 0, select(events_net_zero_choice == 1, prev(events_net_zero_capital_1), select(events_net_zero_choice == 2, prev(events_net_zero_capital_2), select(events_net_zero_choice == 3, prev(events_net_zero_capital_3), 0.0))), 0.0)"
 
+[var.events_net_zero_emissions_1]
+label = "Emissions in ten years"
+doc = "What the answer Put net zero by 2050 into law does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "pow(0.999, 120.0) - 1.0"
+
+[var.events_net_zero_emissions_2]
+label = "Emissions in ten years"
+doc = "What the answer A goal, not a law does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_net_zero_emissions_3]
+label = "Emissions in ten years"
+doc = "What the answer Keep the present target does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_net_zero_emissions_done]
+label = "Emissions in ten years"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_net_zero_age == 0, select(events_net_zero_choice == 1, prev(events_net_zero_emissions_1), select(events_net_zero_choice == 2, prev(events_net_zero_emissions_2), select(events_net_zero_choice == 3, prev(events_net_zero_emissions_3), 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- The virus: a lockdown?
 
 [var.events_lockdown_starts]
@@ -5444,6 +5485,45 @@ unit = "1"
 plain = true
 phase = "politics"
 expr = "select(events_ukraine_age == 0, select(events_ukraine_choice == 1, prev(events_ukraine_capital_1), select(events_ukraine_choice == 2, prev(events_ukraine_capital_2), select(events_ukraine_choice == 3, prev(events_ukraine_capital_3), 0.0))), 0.0)"
+
+[var.events_ukraine_defence_1]
+label = "Defence, share of GDP"
+doc = "What the answer Hard sanctions, and arms for Ukraine does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "events_defence_share"
+
+[var.events_ukraine_defence_2]
+label = "Defence, share of GDP"
+doc = "What the answer Sanctions with allies, no arms does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "events_defence_share"
+
+[var.events_ukraine_defence_3]
+label = "Defence, share of GDP"
+doc = "What the answer Arms, and defence to 2.5% of GDP does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "events_defence_share + 0.045 * procurement / gdp"
+
+[var.events_ukraine_defence_done]
+label = "Defence, share of GDP"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_ukraine_age == 0, select(events_ukraine_choice == 1, prev(events_ukraine_defence_1), select(events_ukraine_choice == 2, prev(events_ukraine_defence_2), select(events_ukraine_choice == 3, prev(events_ukraine_defence_3), 0.0))), 0.0)"
 
 # ---------------------------------------------------------------- Energy bills this winter
 
@@ -6128,7 +6208,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 35 and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= select(events_small_boats_choice == 1, 36, select(events_small_boats_choice == 2, 30, select(events_small_boats_choice == 3, 48, 30)))), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and mod(calendar_month + 1, 12) >= 5 and mod(calendar_month + 1, 12) <= 8 and rand(events_small_boats_chance) < 0.2 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) < 2 and events_room_left) and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= select(events_small_boats_choice == 1, 36, select(events_small_boats_choice == 2, 30, select(events_small_boats_choice == 3, 48, 30)))))"
+expr = "select(events_force > 0, events_force == 35 and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= select(events_small_boats_choice == 1, 36, select(events_small_boats_choice == 2, 30, select(events_small_boats_choice == 3, 48, 30)))), player_governs and (player_bloc == 1 and ((events_month + 1 >= 62 and events_mine_last == 0 and mod(calendar_month + 1, 12) >= 5 and mod(calendar_month + 1, 12) <= 8 and rand(events_small_boats_chance) < 0.2 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) < 2 and events_room_left)) and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= select(events_small_boats_choice == 1, 36, select(events_small_boats_choice == 2, 30, select(events_small_boats_choice == 3, 48, 30)))))"
 
 [var.events_small_boats_party_1]
 label = "Party"
@@ -6148,7 +6228,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "round(select(player_bloc == 1, 8.0, -14.0))"
+expr = "round(8.0)"
 
 [var.events_small_boats_party_3]
 label = "Party"
@@ -6208,6 +6288,132 @@ plain = true
 phase = "politics"
 expr = "select(events_small_boats_age == 0, select(events_small_boats_choice == 1, prev(events_small_boats_capital_1), select(events_small_boats_choice == 2, prev(events_small_boats_capital_2), select(events_small_boats_choice == 3, prev(events_small_boats_capital_3), 0.0))), 0.0)"
 
+# ---------------------------------------------------------------- Small boats
+
+[var.events_asylum_hotels_starts]
+doc = "Whether the question is put next month"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "select(events_force > 0, events_force == 36 and not events_asylum_hotels_open and (events_asylum_hotels_choice == 0 or events_asylum_hotels_age + 1 >= 1), player_governs and (player_bloc == 0 and ((events_month + 1 >= 62 and events_mine_last == 0 and mod(calendar_month + 1, 12) >= 5 and mod(calendar_month + 1, 12) <= 8 and rand(events_asylum_hotels_chance) < 0.2 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) + select(events_small_boats_starts, 1, 0) < 2 and events_room_left)) and not events_asylum_hotels_open and events_asylum_hotels_choice == 0)"
+
+[var.events_asylum_hotels_party_1]
+label = "Party"
+doc = "What the answer Pay for more French patrols does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(1.0)"
+
+[var.events_asylum_hotels_party_2]
+label = "Party"
+doc = "What the answer Decide claims faster does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(0.0)"
+
+[var.events_asylum_hotels_party_3]
+label = "Party"
+doc = "What the answer Open safe routes does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "round(select(player_bloc == 1, -8.0, 5.0))"
+
+[var.events_asylum_hotels_party_done]
+label = "Party"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_asylum_hotels_age == 0, select(events_asylum_hotels_choice == 1, prev(events_asylum_hotels_party_1), select(events_asylum_hotels_choice == 2, prev(events_asylum_hotels_party_2), select(events_asylum_hotels_choice == 3, prev(events_asylum_hotels_party_3), 0.0))), 0.0)"
+
+[var.events_asylum_hotels_capital_1]
+label = "Political capital"
+doc = "What the answer Pay for more French patrols does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-2.0"
+
+[var.events_asylum_hotels_capital_2]
+label = "Political capital"
+doc = "What the answer Decide claims faster does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "-5.0"
+
+[var.events_asylum_hotels_capital_3]
+label = "Political capital"
+doc = "What the answer Open safe routes does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_asylum_hotels_capital_done]
+label = "Political capital"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_asylum_hotels_age == 0, select(events_asylum_hotels_choice == 1, prev(events_asylum_hotels_capital_1), select(events_asylum_hotels_choice == 2, prev(events_asylum_hotels_capital_2), select(events_asylum_hotels_choice == 3, prev(events_asylum_hotels_capital_3), 0.0))), 0.0)"
+
+[var.events_asylum_hotels_budget_1]
+label = "Budget in the end"
+doc = "What the answer Pay for more French patrols does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_asylum_hotels_budget_2]
+label = "Budget in the end"
+doc = "What the answer Decide claims faster does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0038 * 12.0 * (procurement / events_billion)"
+
+[var.events_asylum_hotels_budget_3]
+label = "Budget in the end"
+doc = "What the answer Open safe routes does to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.events_asylum_hotels_budget_done]
+label = "Budget in the end"
+doc = "What the answer given this month did to it"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+expr = "select(events_asylum_hotels_age == 0, select(events_asylum_hotels_choice == 1, prev(events_asylum_hotels_budget_1), select(events_asylum_hotels_choice == 2, prev(events_asylum_hotels_budget_2), select(events_asylum_hotels_choice == 3, prev(events_asylum_hotels_budget_3), 0.0))), 0.0)"
+
 # ---------------------------------------------------------------- Fuel protests
 
 [var.events_fuel_protest_starts]
@@ -6215,7 +6421,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 36 and not events_fuel_protest_open and (events_fuel_protest_choice == 0 or events_fuel_protest_age + 1 >= 24), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and fuel_duty > fuel_duty_2024 and rand(events_fuel_protest_chance) < 0.1 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) + select(events_small_boats_starts, 1, 0) < 2 and events_room_left) and not events_fuel_protest_open and (events_fuel_protest_choice == 0 or events_fuel_protest_age + 1 >= 24))"
+expr = "select(events_force > 0, events_force == 37 and not events_fuel_protest_open and (events_fuel_protest_choice == 0 or events_fuel_protest_age + 1 >= 24), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and fuel_duty > fuel_duty_2024 and rand(events_fuel_protest_chance) < 0.1 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) + select(events_small_boats_starts, 1, 0) + select(events_asylum_hotels_starts, 1, 0) < 2 and events_room_left) and not events_fuel_protest_open and (events_fuel_protest_choice == 0 or events_fuel_protest_age + 1 >= 24))"
 
 [var.events_fuel_protest_party_1]
 label = "Party"
@@ -6314,7 +6520,7 @@ doc = "How many questions from the state of the country are put next month"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) + select(events_small_boats_starts, 1, 0) + select(events_fuel_protest_starts, 1, 0)"
+expr = "select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) + select(events_small_boats_starts, 1, 0) + select(events_asylum_hotels_starts, 1, 0) + select(events_fuel_protest_starts, 1, 0)"
 
 # ---------------------------------------------------------------- the vote and the timetable
 
@@ -7069,12 +7275,30 @@ expr = "select(events_energy_bills_choice <= 1, min(events_energy_rise, 1.2), ev
 
 [var.events_energy_cost]
 label = "Help with energy bills"
-doc = "What the state pays this month to hold bills down: the cap's cost to suppliers (and firms'), or the payment to every household"
+doc = "What the state pays suppliers this month to hold bills down: the cap's cost, firms' part in it"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
 initial = 0
-expr = "select(events_energy_bills_choice <= 1, round(1.3 * (events_energy_rise - events_energy_paid) * energy_bills_2024 * homes_2024 * household_per_home * trend_index / year), 0) + select(events_energy_bills_choice == 2 and events_invasion_age >= 8 and events_invasion_age < 14, round(events_payment * homes_2024 * household_per_home * trend_index / year), 0)"
+expr = "select(events_energy_bills_choice <= 1, round(1.3 * (events_energy_rise - events_energy_paid) * energy_bills_2024 * homes_2024 * household_per_home * trend_index / year), 0)"
+
+[var.events_household_help]
+label = "Payment to every household"
+doc = "What comes off each household's energy bill this month, as a rate a year"
+type = "real"
+unit = "GBP/year/household"
+phase = "labour"
+initial = 0.0
+expr = "select(events_energy_bills_choice == 2 and events_invasion_age >= 8 and events_invasion_age < 14, 1.0 * events_payment, 0.0)"
+
+[var.events_household_help_cost]
+label = "Payment to every household"
+doc = "What the payment to every household costs this month"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+initial = 0
+expr = "round(events_household_help * homes_2024 * household_per_home / year)"
 
 [var.events_reopening]
 doc = "How much higher goods prices are as the world reopened after the pandemic"
@@ -7134,7 +7358,7 @@ doc = "The emergency's borrowing as a share of output, which voters and lenders 
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "(events_furlough_cost + events_health_spend + events_energy_cost + select(events_world_cover, max(events_receipts_before - public_receipts, 0), 0)) / gdp"
+expr = "(events_furlough_cost + events_health_spend + events_energy_cost + events_household_help_cost + select(events_world_cover, max(events_receipts_before - public_receipts, 0), 0)) / gdp"
 
 [var.events_world_standing]
 doc = "What the world's shocks do to the government's standing with each kind of voter"
@@ -7217,7 +7441,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "events_supply_partners_party_done + events_talks_open_party_done + events_cladding_party_done + events_credit_wait_party_done + events_money_border_party_done + events_contractor_party_done + events_transition_party_done + events_nhs_birthday_party_done + events_building_safety_party_done + events_budget_2018_party_done + events_final_text_party_done + events_deal_vote_party_done + events_crossroads_party_done + events_deadline_party_done + events_future_talks_party_done + events_repair_talks_party_done + events_transition_ends_party_done + events_conference_party_done + events_winter_party_done + events_rail_strikes_party_done + events_net_zero_party_done + events_lockdown_party_done + events_furlough_party_done + events_way_out_party_done + events_ukraine_party_done + events_energy_bills_party_done + events_pay_claim_party_done + events_nhs_winter_party_done + events_steelworks_party_done + events_water_company_party_done + events_defence_summit_party_done + events_prisons_full_party_done + events_universities_party_done + events_small_boats_party_done + events_fuel_protest_party_done"
+expr = "events_supply_partners_party_done + events_talks_open_party_done + events_cladding_party_done + events_credit_wait_party_done + events_money_border_party_done + events_contractor_party_done + events_transition_party_done + events_nhs_birthday_party_done + events_building_safety_party_done + events_budget_2018_party_done + events_final_text_party_done + events_deal_vote_party_done + events_crossroads_party_done + events_deadline_party_done + events_future_talks_party_done + events_repair_talks_party_done + events_transition_ends_party_done + events_conference_party_done + events_winter_party_done + events_rail_strikes_party_done + events_net_zero_party_done + events_lockdown_party_done + events_furlough_party_done + events_way_out_party_done + events_ukraine_party_done + events_energy_bills_party_done + events_pay_claim_party_done + events_nhs_winter_party_done + events_steelworks_party_done + events_water_company_party_done + events_defence_summit_party_done + events_prisons_full_party_done + events_universities_party_done + events_small_boats_party_done + events_asylum_hotels_party_done + events_fuel_protest_party_done"
 
 [var.events_capital_now]
 label = "Your decisions"
@@ -7226,7 +7450,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "politics"
-expr = "events_supply_dup_capital_done + events_supply_partners_capital_done + events_talks_open_capital_done + events_cladding_capital_done + events_credit_wait_capital_done + events_money_border_capital_done + events_contractor_capital_done + events_transition_capital_done + events_building_safety_capital_done + events_final_text_capital_done + events_deal_vote_capital_done + events_crossroads_capital_done + events_deadline_capital_done + events_future_talks_capital_done + events_repair_talks_capital_done + events_transition_ends_capital_done + events_winter_capital_done + events_rail_strikes_capital_done + events_net_zero_capital_done + events_lockdown_capital_done + events_furlough_capital_done + events_way_out_capital_done + events_ukraine_capital_done + events_energy_bills_capital_done + events_pay_claim_capital_done + events_nhs_winter_capital_done + events_steelworks_capital_done + events_water_company_capital_done + events_defence_summit_capital_done + events_prisons_full_capital_done + events_universities_capital_done + events_small_boats_capital_done + events_fuel_protest_capital_done"
+expr = "events_supply_dup_capital_done + events_supply_partners_capital_done + events_talks_open_capital_done + events_cladding_capital_done + events_credit_wait_capital_done + events_money_border_capital_done + events_contractor_capital_done + events_transition_capital_done + events_building_safety_capital_done + events_final_text_capital_done + events_deal_vote_capital_done + events_crossroads_capital_done + events_deadline_capital_done + events_future_talks_capital_done + events_repair_talks_capital_done + events_transition_ends_capital_done + events_winter_capital_done + events_rail_strikes_capital_done + events_net_zero_capital_done + events_lockdown_capital_done + events_furlough_capital_done + events_way_out_capital_done + events_ukraine_capital_done + events_energy_bills_capital_done + events_pay_claim_capital_done + events_nhs_winter_capital_done + events_steelworks_capital_done + events_water_company_capital_done + events_defence_summit_capital_done + events_prisons_full_capital_done + events_universities_capital_done + events_small_boats_capital_done + events_asylum_hotels_capital_done + events_fuel_protest_capital_done"
 
 [var.events_force_unused]
 doc = "The force switch, read so that it is in every run"
@@ -7282,7 +7506,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 initial = 0.0
-expr = "(spending_by_function[function: 2] * 1.3677 + procurement * select(events_defence_summit_age < 48, select(events_defence_summit_choice == 1, 0.0157, select(events_defence_summit_choice == 2, 0.0079, select(events_defence_summit_choice == 3, 0.0, 0.0))), 0.0)) / gdp"
+expr = "(spending_by_function[function: 2] * 1.3677 + procurement * select(events_defence_summit_age < 48, select(events_defence_summit_choice == 1, 0.0157, select(events_defence_summit_choice == 2, 0.0079, select(events_defence_summit_choice == 3, 0.0, 0.0))), 0.0) + procurement * select(events_ukraine_choice == 3, 0.045, select(events_ukraine_choice == 1 and events_ukraine_age < 24, 0.012, 0.0))) / gdp"
 
 # ---------------------------------------------------------------- the questions
 
@@ -7801,7 +8025,7 @@ again_after = 1
 [[dilemma.events_net_zero.option]]
 name = "law"
 label = "Put net zero by 2050 into law"
-doc = "Emissions per pound fall a further 0.1% a year. Public investment is 0.5% higher for good. The young and environmentalists approve"
+doc = "Emissions per pound fall a further 1.2% a year. Public investment is 0.5% higher for good. The young and environmentalists approve"
 effect = { emission_intensity = "{base} * 0.999", public_investment = "round({base} * 1.005)", government_standing = "{base} + select(events_net_zero_age < 24, select(type_age <= 1, 0.01, 0.0) + 0.01 * group_member[group: environmentalists], 0.0)", business_confidence_target = "{base} - select(events_net_zero_age < 6, 1.0, 0.0)" }
 
 [[dilemma.events_net_zero.option]]
@@ -7918,7 +8142,7 @@ doc = "A typical bill is held at about twice its level before the gas jump. The 
 [[dilemma.events_energy_bills.option]]
 name = "payment"
 label = "£400 to every household"
-doc = "Bills rise in full, and prices with them"
+doc = "Bills and prices rise in full. The payment comes off every bill over six months"
 
 [[dilemma.events_energy_bills.option]]
 name = "none"
@@ -8111,6 +8335,30 @@ label = "Open safe routes"
 doc = "5,000 refugees a year for four years. The cost is small at first and rises each year as they come. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve"
 effect = { refugees_supported = "{base} + times_step(events_safe_routes / year) * select(events_small_boats_age < 48, 1.0, 0.0)", policy_migration_factor = "{base} + select(events_small_boats_age < 48, 5.0 * visa_migration_scale / (year * per_step(sum(net_migration, region))), 0.0)", government_standing = "{base} + select(events_small_boats_age < 12, -0.02 * group_member[group: leave] + 0.015 * group_member[group: remain], 0.0)" }
 
+[dilemma.events_asylum_hotels]
+label = "Small boats"
+doc = "Tens of thousands of people a year cross the Channel in small boats. Those who claim asylum wait in hotels for a decision"
+start = "events_asylum_hotels_starts"
+again_after = 1
+
+[[dilemma.events_asylum_hotels.option]]
+name = "patrols"
+label = "Pay for more French patrols"
+doc = "Public purchases are 0.06% higher for three years. Voters of 50 and over approve for a year"
+effect = { procurement = "round({base} * select(events_asylum_hotels_age < 36, 1.0006, 1.0))", government_standing = "{base} + select(events_asylum_hotels_age < 12, select(type_age >= 3, 0.01, 0.0), 0.0)" }
+
+[[dilemma.events_asylum_hotels.option]]
+name = "faster"
+label = "Decide claims faster"
+doc = "More caseworkers and judges. Public purchases are 0.025% higher for three years, then 0.38% lower for good as the hotels close"
+effect = { procurement = "round({base} * select(events_asylum_hotels_age < 36, 1.00025, 0.9962))" }
+
+[[dilemma.events_asylum_hotels.option]]
+name = "routes"
+label = "Open safe routes"
+doc = "5,000 refugees a year for four years. The cost is small at first and rises each year as they come. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve"
+effect = { refugees_supported = "{base} + times_step(events_safe_routes / year) * select(events_asylum_hotels_age < 48, 1.0, 0.0)", policy_migration_factor = "{base} + select(events_asylum_hotels_age < 48, 5.0 * visa_migration_scale / (year * per_step(sum(net_migration, region))), 0.0)", government_standing = "{base} + select(events_asylum_hotels_age < 12, -0.02 * group_member[group: leave] + 0.015 * group_member[group: remain], 0.0)" }
+
 [dilemma.events_fuel_protest]
 label = "Fuel protests"
 doc = "You raised fuel duty. Hauliers and farmers block refineries and drive slowly on the motorways. Filling stations start to run dry"
@@ -8294,8 +8542,11 @@ expr = "select(world_events == 1, {base} + events_furlough_cost + events_energy_
 [patch.flow.procurement]
 expr = "select(world_events == 1, {base} + events_health_spend, {base})"
 
+[patch.var.policy_benefits]
+expr = "select(world_events == 1, {base} + events_household_help_cost, {base})"
+
 [patch.var.energy_bills]
-expr = "select(world_events == 1, round({base} * (1.0 + events_energy_paid) / (1.0 + events_world_wedge)), {base})"
+expr = "select(world_events == 1, round({base} * (1.0 + events_energy_paid) / (1.0 + events_world_wedge) - events_household_help), {base})"
 
 [patch.var.consumer_inflation_annual]
 expr = "select(world_events == 1, {base} + events_world_inflation, {base})"

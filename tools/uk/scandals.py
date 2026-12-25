@@ -537,6 +537,11 @@ def write_2017() -> str:
     if own.count(old) != len(KINDS) or "value = 0.12\n" not in head:
         raise SystemExit("scandals: the words or the odds of standing by a minister are not where write_2017 looks")
     own = own.replace(old, new)
+    # And its sheet has a column for it, as the deck's questions with a chance have.
+    for name, *_ in KINDS:
+        for k in 1, 2, 3:
+            own += (f'\n[var.{name}_chance_{k}]\nlabel = "More comes out"\ndoc = "The chance that more comes out about the minister within six months"\n'
+                    f'type = "real"\nunit = "1"\nphase = "politics"\nexpr = "{"1.0 - pow(1.0 - scandal_grows_odds, 6.0)" if k == 2 else "0.0"}"\n')
     out = head + "\n# ---------------------------------------------------------------- your own party's scandals\n"
     out += "# Four kinds, one drawn at random. Each answer costs something: capital and a small fall,\n"
     out += "# a risk of a larger fall later, or a longer fall now.\n" + own

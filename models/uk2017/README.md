@@ -160,7 +160,7 @@ elements are `events_...` and the client states their figures as it does the 202
 ## A second term (stages S81 and S82)
 
 `tools/uk/later.py` writes nine questions that come from July 2022: the public pay claim, the NHS winter, a
-steelworks, a water company, defence spending, full prisons, universities, small boats and, once fuel duty is
+steelworks, a water company, defence spending, full prisons, universities, small boats (with an answer of its own for each party) and, once fuel duty is
 raised, a fuel protest. Each has costs from a source, as a share of a budget line, so they grow with it; letting tuition
 fees rise moves the Tuition fee cap itself. Each is
 drawn by chance, and comes sooner after quiet months. The party conference puts its question every second year from

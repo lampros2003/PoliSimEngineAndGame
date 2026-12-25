@@ -192,7 +192,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## The statistic a question is about has a column where an answer moves it by a thousandth or more, and
+## The statistic a question is about has a column where the answers part it by a thousandth or more, and
 ## none is given to a statistic that moves in steps ("" when so).
 func _about_faults(name: String) -> String:
 	var events: Dictionary = main.play["events"]
@@ -206,9 +206,10 @@ func _about_faults(name: String) -> String:
 	if not main.rows.has(about):
 		return "%s is about %s, which the board does not have" % [name, about]
 	var none := float(main._answers_kept["none"].get(about, main.game.latest(about)))
-	var moved: Array = main._answers_kept["rows"].get(about, []).filter(func(v): return absf(float(v) - none) >= absf(none) * 0.001)
-	if not moved.is_empty() and not columns.has(about):
-		return "%s is about %s, moved from %s to %s, and has the columns %s" % [name, about, none, moved, columns]
+	var parts: Array = main._answers_kept["rows"].get(about, []).map(func(v): return float(v) - none)
+	var apart: bool = not parts.is_empty() and parts.max() - parts.min() >= absf(none) * 0.001
+	if apart and not columns.has(about):
+		return "%s is about %s, which its answers move from %s by %s, and has the columns %s" % [name, about, none, parts, columns]
 	return ""
 
 
