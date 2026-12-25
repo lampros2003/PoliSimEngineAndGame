@@ -22,7 +22,7 @@ use toml::Value;
 use crate::compile::compile_formula;
 use crate::error::{Error, Result, model_err, sim_err};
 use crate::model::{Decl, Kind, Model, Raw, TabooLine, convert};
-use crate::program::{Col, Program, Ty, Val};
+use crate::program::{Col, Op, Program, Ty, Val};
 use crate::units::Unit;
 use crate::vm::{self, EvalCtx};
 
@@ -332,24 +332,27 @@ pub struct Simulation {
     /// Steps completed so far, which is also the index of the step to compute next.
     step: u64,
     scal: Vec<Val>,
-    cols: Vec<Col>,
+    /// Stage S92: a column is never written to: a new one takes its place. So the values
+    /// `prev()` reads, the copies kept while tracing and a fork share the columns they hold.
+    cols: Vec<Arc<Col>>,
     prev_scal: Vec<Val>,
-    prev_cols: Vec<Col>,
+    prev_cols: Vec<Arc<Col>>,
     /// Stage S31: shared by a run and its forks (a copy of the game to look ahead with),
     /// which never change them.
     progs: Arc<Vec<Option<Program>>>,
-    plan: Vec<Phase>,
+    /// Stage S92: shared with forks, as `progs` is; so are `row_names`, `deps` and `lagged_deps`.
+    plan: Arc<Vec<Phase>>,
     /// Per symbol: read through `prev()` by some formula of the model.
     lagged: Vec<bool>,
     /// Symbols in the state hash, in ascending order of name.
     hashed: Vec<usize>,
     commands: BTreeMap<u64, Vec<(String, Value)>>,
     flow_totals: Vec<i64>,
-    row_names: Vec<String>,
+    row_names: Arc<Vec<String>>,
     row_sources: Vec<RowSource>,
     /// Per symbol with a formula: what it reads this step, and what it reads through prev().
-    pub(crate) deps: Vec<Vec<usize>>,
-    pub(crate) lagged_deps: Vec<Vec<usize>>,
+    pub(crate) deps: Arc<Vec<Vec<usize>>>,
+    pub(crate) lagged_deps: Arc<Vec<Vec<usize>>>,
     /// Keep end-of-step copies of the whole state so results can be explained.
     tracing: bool,
     /// End-of-step states, newest first: at most three (the last step and the two before).
@@ -361,6 +364,8 @@ pub struct Simulation {
     sym_time: Vec<(Duration, u64)>,
     /// Stage S10: symbols worth a thread of their own (records, cells, aggregates, rakes).
     heavy: Vec<bool>,
+    /// Stage S92: what is needed to know that a formula would give what it gave last month.
+    changes: Changes,
     /// Each entity's current weights: its data's, or its weight state's (format 1, S4.4).
     weights: Vec<Vec<i64>>,
     /// Format 1 (S5.4): every vote on a lever change, and the defeats in the step running.
@@ -371,6 +376,33 @@ pub struct Simulation {
     /// Per symbol: the compiled rake of a weight state that has one.
     /// Stage S31: shared with forks, as `progs` is.
     rakes: Arc<Vec<Option<RakeProg>>>,
+}
+
+/// Stage S92: when values changed, counted on a clock that goes up at every change. A formula
+/// whose inputs have not changed since it was worked out is not worked out again: its value
+/// would be the same bits.
+#[derive(Clone)]
+struct Changes {
+    clock: u64,
+    /// Per symbol: when its value, and the one `prev()` reads, last changed.
+    now: Vec<u64>,
+    prev: Vec<u64>,
+    /// When any entity's weights last changed.
+    weights: u64,
+    /// Per symbol: when the value it holds was worked out by its formula; 0 if it was not
+    /// (put there from outside, or not worked out yet).
+    made: Vec<u64>,
+    /// Per symbol: whether its formula depends on more than the symbols it reads (a random
+    /// draw, or a rake, which starts from its own weights), and whether it reads weights.
+    restless: Vec<bool>,
+    weighs: Vec<bool>,
+}
+
+impl Changes {
+    fn tick(&mut self) -> u64 {
+        self.clock += 1;
+        self.clock
+    }
 }
 
 /// A margin's pairs grouped by cell: cell `c` holds `records[offsets[c]..offsets[c + 1]]`
@@ -410,7 +442,7 @@ pub(crate) struct Snapshot {
     /// Steps completed when it was taken: 0 is the state before the first step.
     pub(crate) steps_done: u64,
     pub(crate) scal: Vec<Val>,
-    pub(crate) cols: Vec<Col>,
+    pub(crate) cols: Vec<Arc<Col>>,
 }
 
 fn as_int(value: &Val) -> i64 {
@@ -589,27 +621,39 @@ impl Simulation {
         commands: Vec<(u64, String, Value)>,
     ) -> Result<Simulation> {
         let count = model.symbols.len();
+        // One empty column for all, until each has its own.
+        let empty = Arc::new(Col::I(Vec::new()));
+        let no_columns: Vec<Arc<Col>> = (0..count).map(|_| Arc::clone(&empty)).collect();
         let mut simulation = Simulation {
             model: Arc::clone(&model),
             seed,
             step: 0,
             scal: vec![Val::I(0); count],
-            cols: vec![Col::I(Vec::new()); count],
+            cols: no_columns.clone(),
             prev_scal: vec![Val::I(0); count],
-            prev_cols: vec![Col::I(Vec::new()); count],
+            prev_cols: no_columns,
             progs: Arc::new(vec![None; count]),
-            plan: Vec::new(),
+            plan: Arc::default(),
             lagged: vec![false; count],
             hashed: Vec::new(),
             commands: schedule(commands),
             flow_totals: vec![0; model.flows.len()],
-            row_names: Vec::new(),
+            row_names: Arc::default(),
             row_sources: Vec::new(),
-            deps: vec![Vec::new(); count],
-            lagged_deps: vec![Vec::new(); count],
+            deps: Arc::default(),
+            lagged_deps: Arc::new(vec![Vec::new(); count]),
             tracing: false,
             sym_time: Vec::new(),
             heavy: Vec::new(),
+            changes: Changes {
+                clock: 0,
+                now: vec![0; count],
+                prev: vec![0; count],
+                weights: 0,
+                made: vec![0; count],
+                restless: Vec::new(),
+                weighs: Vec::new(),
+            },
             snapshots: VecDeque::new(),
             phase_time: vec![Duration::ZERO; model.phases.len() + 1],
             weights: model.entities.iter().map(|e| e.weights.clone()).collect(),
@@ -751,7 +795,7 @@ impl Simulation {
                 simulation.lagged[lagged] = true;
             }
             deps[id] = compiled.deps;
-            simulation.lagged_deps[id] = compiled.lagged;
+            Arc::make_mut(&mut simulation.lagged_deps)[id] = compiled.lagged;
             Arc::make_mut(&mut simulation.progs)[id] = Some(compiled.prog);
         }
         for (id, d) in m.symbols.iter().enumerate() {
@@ -761,12 +805,12 @@ impl Simulation {
                     simulation.lagged[l] = true;
                 }
                 deps[id] = used;
-                simulation.lagged_deps[id] = lagged;
+                Arc::make_mut(&mut simulation.lagged_deps)[id] = lagged;
                 Arc::make_mut(&mut simulation.rakes)[id] = Some(rake);
             }
         }
-        simulation.plan = plan(m, &deps)?;
-        simulation.deps = deps;
+        simulation.plan = Arc::new(plan(m, &deps)?);
+        simulation.deps = Arc::new(deps);
         simulation.heavy = (0..count)
             .map(|id| {
                 let d = &m.symbols[id];
@@ -777,6 +821,16 @@ impl Simulation {
                     || prog.is_some_and(|p| !p.aggs.is_empty() || !p.aggs_by.is_empty() || !p.subs.is_empty())
             })
             .collect();
+
+        let formula_has = |test: &dyn Fn(&Program) -> bool| -> Vec<bool> {
+            simulation.progs.iter().map(|p| p.as_ref().is_some_and(|p| p.any(test))).collect()
+        };
+        let mut restless = formula_has(&|p| p.ops.iter().any(|op| matches!(op, Op::Rand(..))));
+        for (id, rake) in simulation.rakes.iter().enumerate() {
+            restless[id] |= rake.is_some();
+        }
+        let weighs = formula_has(&|p| !p.aggs.is_empty() || !p.aggs_by.is_empty());
+        simulation.changes = Changes { restless, weighs, ..simulation.changes };
 
         // ---- values that prev() sees during the first step
         let mut lagged: Vec<usize> = (0..count).filter(|id| simulation.lagged[*id]).collect();
@@ -804,26 +858,28 @@ impl Simulation {
             .collect();
         simulation.hashed.sort_by(|a, b| m.symbols[*a].name.cmp(&m.symbols[*b].name));
 
+        let mut row_names = Vec::new();
         for (id, d) in m.symbols.iter().enumerate() {
             if d.kind == Kind::Param || !d.dims.is_empty() {
                 continue;
             }
             if d.entity.is_none() {
-                simulation.row_names.push(d.name.clone());
+                row_names.push(d.name.clone());
                 simulation.row_sources.push(RowSource::Scalar(id));
             } else if d.kind == Kind::Account {
-                simulation.row_names.push(format!("{}.total", d.name));
+                row_names.push(format!("{}.total", d.name));
                 simulation.row_sources.push(RowSource::AccountTotal(id));
             } else if d.kind == Kind::Flow {
                 let flow = m.flows.iter().position(|f| f.sym == id).expect("every flow symbol is a flow");
-                simulation.row_names.push(format!("{}.total", d.name));
+                row_names.push(format!("{}.total", d.name));
                 simulation.row_sources.push(RowSource::FlowTotal(flow));
             }
         }
         if m.legislature.is_some() {
-            simulation.row_names.push("bills_defeated".to_string());
+            row_names.push("bills_defeated".to_string());
             simulation.row_sources.push(RowSource::Defeated);
         }
+        simulation.row_names = Arc::new(row_names);
         Ok(simulation)
     }
 
@@ -967,9 +1023,19 @@ impl Simulation {
                 }
             }
         }
+        // Stage S92: a value that is the same stays where it is, and nothing changed.
+        let same = match &value {
+            Computed::One(v) => v.same_bits(self.scal[id]),
+            Computed::Each(column) => column.same_bits(&self.cols[id]),
+        };
+        self.changes.made[id] = 0;
+        if same {
+            return Ok(());
+        }
+        self.changes.now[id] = self.changes.tick();
         match value {
             Computed::One(v) => self.scal[id] = v,
-            Computed::Each(column) => self.cols[id] = column,
+            Computed::Each(column) => self.cols[id] = Arc::new(column),
         }
         Ok(())
     }
@@ -1095,7 +1161,7 @@ impl Simulation {
     pub fn chamber(&self) -> Option<Chamber> {
         let legislature = self.model.legislature?;
         let (Col::I(seats), Col::B(governing), Col::F(position)) =
-            (&self.cols[legislature.seats], &self.cols[legislature.governing], &self.cols[legislature.position])
+            (&*self.cols[legislature.seats], &*self.cols[legislature.governing], &*self.cols[legislature.position])
         else {
             unreachable!("checked by the loader")
         };
@@ -1180,20 +1246,21 @@ impl Simulation {
             prev_scal: self.prev_scal.clone(),
             prev_cols: self.prev_cols.clone(),
             progs: Arc::clone(&self.progs),
-            plan: self.plan.clone(),
+            plan: Arc::clone(&self.plan),
             lagged: self.lagged.clone(),
             hashed: self.hashed.clone(),
             commands: self.commands.clone(),
             flow_totals: self.flow_totals.clone(),
-            row_names: self.row_names.clone(),
+            row_names: Arc::clone(&self.row_names),
             row_sources: self.row_sources.clone(),
-            deps: self.deps.clone(),
-            lagged_deps: self.lagged_deps.clone(),
+            deps: Arc::clone(&self.deps),
+            lagged_deps: Arc::clone(&self.lagged_deps),
             tracing: false,
             snapshots: VecDeque::new(),
             phase_time: self.phase_time.clone(),
             sym_time: Vec::new(),
             heavy: self.heavy.clone(),
+            changes: self.changes.clone(),
             weights: self.weights.clone(),
             votes: Vec::new(),
             defeated: 0,
@@ -1221,6 +1288,7 @@ impl Simulation {
         run.step = before;
         run.scal.clone_from(&copy.scal);
         run.cols.clone_from(&copy.cols);
+        run.changes.made.fill(0);
         // What `prev()` reads, and the weights, as they were at the end of that step.
         run.remember();
         run.sync_weights().ok()?;
@@ -1274,10 +1342,15 @@ impl Simulation {
     fn remember(&mut self) {
         for id in 0..self.lagged.len() {
             if self.lagged[id] {
-                if !self.model.symbols[id].columnar() {
-                    self.prev_scal[id] = self.scal[id];
+                let same = if !self.model.symbols[id].columnar() {
+                    let old = std::mem::replace(&mut self.prev_scal[id], self.scal[id]);
+                    old.same_bits(self.scal[id])
                 } else {
-                    self.prev_cols[id].clone_from(&self.cols[id]);
+                    let old = std::mem::replace(&mut self.prev_cols[id], Arc::clone(&self.cols[id]));
+                    Arc::ptr_eq(&old, &self.cols[id])
+                };
+                if !same {
+                    self.changes.prev[id] = self.changes.tick();
                 }
             }
         }
@@ -1307,13 +1380,16 @@ impl Simulation {
             if values.iter().any(|w| *w < 1) {
                 return sim_err(format!("state {state}: weights must be whole numbers of at least 1"));
             }
-            self.weights[index].clone_from_slice(values);
+            if self.weights[index] != values {
+                self.changes.weights = self.changes.tick();
+                self.weights[index].clone_from_slice(values);
+            }
         }
         Ok(())
     }
 
     /// The weights that go with a copy of the state: each weight state's value in `cols`.
-    pub(crate) fn weights_in(&self, cols: &[Col]) -> Vec<Vec<i64>> {
+    pub(crate) fn weights_in(&self, cols: &[Arc<Col>]) -> Vec<Vec<i64>> {
         let model = &self.model;
         model
             .entities
@@ -1341,7 +1417,7 @@ impl Simulation {
         // and slots in order (offsets into `records` and `counts`).
         let mut prepared = Vec::with_capacity(rake.margins.len());
         for margin in &rake.margins {
-            let target: Vec<f64> = match &self.cols[margin.target] {
+            let target: Vec<f64> = match &*self.cols[margin.target] {
                 Col::I(v) => v.iter().map(|x| *x as f64).collect(),
                 Col::F(v) => v.clone(),
                 Col::B(_) => unreachable!("targets are numbers"),
@@ -1496,13 +1572,19 @@ impl Simulation {
     /// Stage S14.3: runs one step without making its row or its state hash, for a look
     /// ahead that reads only the last month. The state is exactly as after [`Simulation::step`];
     /// [`Simulation::state_hash`] gives the same hash when it is asked for.
+    ///
+    /// Stage S92: the whole month runs on one of the pool's threads. From outside the pool, each
+    /// group of values would wake it and be waited for by itself.
     pub fn advance(&mut self) -> Result<()> {
-        self.advance_until(&|| false).map(|_| ())
+        rayon::scope(|_| self.advance_until(&|| false)).map(|_| ())
     }
 
     /// Stage S31: as [`Simulation::advance`], asking `stop` between the groups of values a
     /// month works out; false once it says so. A month stopped part-way leaves the run
     /// half-way through it, fit only to be thrown away (a look ahead nobody wants any more).
+    /// It runs on the thread that calls it, not in the pool: `stop` may hold it back for a while
+    /// (the effects table waits for a forecast there), and a pool thread held back is one the
+    /// forecast lacks.
     pub fn advance_until(&mut self, stop: &dyn Fn() -> bool) -> Result<bool> {
         let index = self.step;
         match self.step_inner(stop) {
@@ -1528,27 +1610,17 @@ impl Simulation {
             Some(s) if s.steps_done == self.step => {
                 self.scal.clone_from(&s.scal);
                 self.cols.clone_from(&s.cols);
+                self.changes.made.fill(0);
                 self.sync_weights().is_ok()
             }
             _ => false,
         }
     }
 
-    /// Keeps a copy of the state as it is now, and the two before it. Stage S10.8: the
-    /// oldest copy's buffers are reused, and the columns are copied on several threads.
+    /// Keeps a copy of the state as it is now, and the two before it.
     fn take_snapshot(&mut self) {
-        let mut snapshot = if self.snapshots.len() >= 3 {
-            self.snapshots.pop_back().expect("three snapshots")
-        } else {
-            Snapshot { steps_done: 0, scal: Vec::new(), cols: Vec::new() }
-        };
-        snapshot.steps_done = self.step;
-        snapshot.scal.clone_from(&self.scal);
-        snapshot.cols.truncate(self.cols.len());
-        let reused = snapshot.cols.len();
-        snapshot.cols.par_iter_mut().zip(&self.cols[..reused]).for_each(|(copy, col)| copy.copy_from(col));
-        snapshot.cols.extend(self.cols[reused..].iter().cloned());
-        self.snapshots.push_front(snapshot);
+        self.snapshots.truncate(2);
+        self.snapshots.push_front(Snapshot { steps_done: self.step, scal: self.scal.clone(), cols: self.cols.clone() });
     }
 
     /// Keeps copies of the state at the end of each step so that [`Simulation::explain`]
@@ -1590,21 +1662,41 @@ impl Simulation {
         out
     }
 
+    /// Stage S92: whether `id`'s formula would give the value it holds: everything it reads is
+    /// as it was when it was worked out.
+    fn stands(&self, id: usize) -> bool {
+        let c = &self.changes;
+        let made = c.made[id];
+        made > 0
+            && !c.restless[id]
+            && !(c.weighs[id] && c.weights > made)
+            && self.deps[id].iter().all(|d| c.now[*d] <= made)
+            && self.lagged_deps[id].iter().all(|d| c.prev[*d] <= made)
+    }
+
+    /// Stores what formulas gave, worked out at `clock`.
+    fn store_made(&mut self, values: Vec<(usize, Computed)>, clock: u64) -> Result<()> {
+        for (id, value) in values {
+            self.store(id, value)?;
+            self.changes.made[id] = clock;
+        }
+        Ok(())
+    }
+
     /// Stage S10: the phase's vars and flows, level by level; false if any failed (to be
     /// run again in plan order).
     ///
     /// Stage S31: `None` once `stop` says so (asked before each level).
     fn run_levels(&mut self, phase: usize, stop: &dyn Fn() -> bool) -> Option<bool> {
-        for level in 0..self.plan[phase].levels.len() {
+        let plan = Arc::clone(&self.plan);
+        for ids in &plan[phase].levels {
             if stop() {
                 return None;
             }
-            let ids = self.plan[phase].levels[level].clone();
-            let Some(values) = self.compute_all(&ids) else { return Some(false) };
-            for (id, value) in values {
-                if self.store(id, value).is_err() {
-                    return Some(false);
-                }
+            let clock = self.changes.tick();
+            let Some(values) = self.compute_all(ids) else { return Some(false) };
+            if self.store_made(values, clock).is_err() {
+                return Some(false);
             }
         }
         Some(true)
@@ -1612,10 +1704,12 @@ impl Simulation {
 
     /// Stage S10: computes symbols that do not read one another: at the same time when at
     /// least two are heavy, else one after another. None if any failed.
+    /// Stage S92: leaves out those whose value stands.
     fn compute_all(&mut self, ids: &[usize]) -> Option<Vec<(usize, Computed)>> {
+        let ids: Vec<usize> = ids.iter().copied().filter(|id| !self.stands(*id)).collect();
         if ids.iter().filter(|id| self.heavy[**id]).count() < 2 {
             let mut out = Vec::with_capacity(ids.len());
-            for &id in ids {
+            for id in ids {
                 out.push((id, self.compute_timed(id).ok()?));
             }
             return Some(out);
@@ -1679,7 +1773,8 @@ impl Simulation {
         if let Some(id) = spent {
             self.store(id, Computed::One(Val::F(self.spent)))?;
         }
-        for phase in 0..self.plan.len() {
+        let plan = Arc::clone(&self.plan);
+        for (phase, planned) in plan.iter().enumerate() {
             let started = Instant::now();
             // Stage S10: level by level, several symbols at once. A symbol's value depends
             // only on what it reads, so the values are those of the plan order; if anything
@@ -1690,28 +1785,25 @@ impl Simulation {
                 return Ok(false);
             }
             if ran == Some(false) {
-                for position in 0..self.plan[phase].order.len() {
-                    let id = self.plan[phase].order[position];
+                for &id in &planned.order {
                     let value = self.compute_timed(id)?;
                     self.store(id, value)?;
                 }
             }
-            let states = self.plan[phase].states.clone();
-            let pending = match self.compute_all(&states) {
+            let states = &planned.states;
+            let clock = self.changes.tick();
+            let pending = match self.compute_all(states) {
                 Some(values) => values,
                 None => {
                     let mut pending = Vec::with_capacity(states.len());
-                    for &id in &states {
+                    for &id in states {
                         pending.push((id, self.compute_timed(id)?));
                     }
                     pending
                 }
             };
-            let mut weights_changed = false;
-            for (id, value) in pending {
-                weights_changed |= self.rakes[id].is_some() || self.is_weight_state(id);
-                self.store(id, value)?;
-            }
+            let weights_changed = pending.iter().any(|(id, _)| self.rakes[*id].is_some() || self.is_weight_state(*id));
+            self.store_made(pending, clock)?;
             if weights_changed {
                 self.sync_weights()?;
             }
@@ -1861,7 +1953,7 @@ impl Simulation {
     /// Current per-record values of a symbol.
     pub fn column(&self, name: &str) -> Option<&Col> {
         let id = *self.model.sym_index.get(name)?;
-        self.model.symbols[id].columnar().then(|| &self.cols[id])
+        self.model.symbols[id].columnar().then(|| &*self.cols[id])
     }
 
     /// Current national value of a symbol.
@@ -1996,7 +2088,7 @@ impl Simulation {
 
     fn value_now(&self, id: usize) -> Computed {
         if self.model.symbols[id].columnar() {
-            Computed::Each(self.cols[id].clone())
+            Computed::Each(Col::clone(&self.cols[id]))
         } else {
             Computed::One(self.scal[id])
         }
@@ -2100,7 +2192,7 @@ impl Simulation {
                 continue;
             }
             buffer.clear();
-            match &self.cols[id] {
+            match &*self.cols[id] {
                 Col::I(column) => column.iter().for_each(|v| buffer.extend_from_slice(&v.to_le_bytes())),
                 Col::F(column) => column.iter().for_each(|v| buffer.extend_from_slice(&v.to_bits().to_le_bytes())),
                 Col::B(column) => buffer.extend(column.iter().map(|v| *v as u8)),

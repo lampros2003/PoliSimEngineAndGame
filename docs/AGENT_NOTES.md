@@ -49,7 +49,7 @@ Do not set one thing against another for effect.
 - 2017 model: edit `tools/uk/*.py` and `tools/uk/years/2017.toml`, then
   `python3 tools/uk/calibrate.py --base-year 2017`.
 - New client checks build on `client/tests/check.gd`; new Python tests use `tests/support.py`.
-  Copy no helper. A month of the 2017 game costs about 0.05 s of a core: play a game once and `fork` it where games
+  Copy no helper. A month of the 2017 game costs about 0.02 s of a core: play a game once and `fork` it where games
   part, and load models and scenarios with `load` and `load_scenario`.
 - New engine tests use `crates/core/tests/common/mod.rs`. All of `crates/core/tests` is one program, which links once:
   a new file there needs its `mod` line in `all.rs`, and `cargo test --release --test all NAME::` runs one file. Client scripts make boxes, grids, labels,

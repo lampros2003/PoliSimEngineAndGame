@@ -11,6 +11,8 @@
 //! Explanations observe a run and never change it. They need [`Simulation::set_tracing`]
 //! and are available two steps after tracing starts.
 
+use std::sync::Arc;
+
 use crate::error::{Error, Result, model_err};
 use crate::model::Kind;
 use crate::program::{Col, Op, Program, Val};
@@ -138,7 +140,7 @@ fn uses_random(prog: &Program) -> bool {
 /// start-of-step value, and so are states that had not yet been updated.
 struct Context {
     scal: Vec<Val>,
-    cols: Vec<Col>,
+    cols: Vec<Arc<Col>>,
     step: u32,
 }
 
@@ -163,7 +165,7 @@ impl Simulation {
         Context { scal, cols, step: (end.steps_done - 1) as u32 }
     }
 
-    fn total_in(&self, id: usize, scal: &[Val], cols: &[Col]) -> Num {
+    fn total_in(&self, id: usize, scal: &[Val], cols: &[Arc<Col>]) -> Num {
         let d = &self.model().symbols[id];
         if !d.dims.is_empty() {
             // Format 1: a dimensioned input is measured by its sum over every cell.
