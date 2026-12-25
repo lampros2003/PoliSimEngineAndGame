@@ -207,13 +207,28 @@ func show_explanation(e: Dictionary) -> void:
 				line["tip"] = "Now %s, before %s" % [fmt.value(input_entry, part["now"]), fmt.value(input_entry, part["before"])]
 				line["row"] = str(input_entry.get("row", ""))
 		line["symbol"] = symbol
-		lines.append(line)
+		# An input read as it is and as it was the month before is one cause: under Growth its smoothed
+		# output stood twice, at −2.4 pts and +2.4 pts.
+		var same := lines.filter(func(l): return l["symbol"] == symbol and symbol not in ["", name] and lagged.is_empty() and not l["lag"])
+		line["lag"] = not lagged.is_empty()
+		if same.is_empty():
+			lines.append(line)
+			continue
+		same[0]["effect"] += line["effect"]
+		same[0]["text"] = str(same[0]["text"]).trim_suffix(" (last month)")
+	for line in lines:
 		biggest = maxf(biggest, absf(line["effect"]))
+	lines = lines.filter(func(l): return l["effect"] != 0.0)
+	lines.sort_custom(func(a, b): return absf(a["effect"]) > absf(b["effect"]))
 	var rest := float(e["remainder"])
 	var unit: Dictionary = fmt.column(entry, maxf(biggest, absf(rest)))
 	if absf(rest) > biggest * 0.005 and not fmt.too_small(entry, rest, unit):
 		lines.append({"text": "Other", "symbol": "", "effect": rest, "tip": "", "follow": false, "row": ""})
 		biggest = maxf(biggest, absf(rest))
+	# An input whose part rounds to nothing says nothing ("Unemployment  no change"), unless every part does.
+	var seen := lines.filter(func(l): return not fmt.too_small(entry, l["effect"], unit))
+	if not seen.is_empty():
+		lines = seen
 	var comparing := lines.any(func(l): return l["row"] != "")
 	var widest := Palette.em(FIGURE_WIDTH)  # as a group card's figures
 	if is_inside_tree():

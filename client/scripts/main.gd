@@ -5281,7 +5281,7 @@ func _answers_tag(name: String) -> String:
 
 
 ## The rows the figures may show ([row, label, entry, kind, tier, better]) and how many
-## of the first are shown whatever (approval and the Budget balance); the rest are "In a year"'s,
+## of the first are shown whatever (approval, the Budget balance and what the question is about); the rest are "In a year"'s,
 ## the board's statistics, groups and Budget lines (named as the money they are), of which the
 ## figures show the two the answers differ on most. The political capital is not among
 ## them; an answer that costs capital has a column of its own (`_answer_capital`).
@@ -5296,6 +5296,12 @@ func _answer_rows() -> Array:
 	if not year.is_empty() and str(year[0][6] if year[0].size() > 6 else "") == "indicator:budget_balance":
 		first.append(year[0])
 		seen[str(year[0][0])] = true
+	# The statistic the question is about ([play.events] `about`): the winter crisis in the NHS showed growth.
+	var about := str(play.get("events", {}).get("about", {}).get(_dilemma_asked, ""))
+	for r in year:
+		if about != "" and str(r[0]).trim_prefix("-") == about:
+			first.append(r)
+			seen[str(r[0])] = true
 	var rest := []
 	for r in year:
 		if seen.has(str(r[0])) or seen.has(str(r[0]).trim_prefix("-")):
@@ -5304,6 +5310,10 @@ func _answer_rows() -> Array:
 		# are stated by its questions as they stand after the answer; a year's change beside them
 		# would say the same thing twice, in other figures.
 		if str(r[0]).begins_with(EVENTS):
+			continue
+		# A rate set in steps of a quarter ([play.events] `stepped`) moves a whole step for a hair's breadth: a ban on
+		# cladding was said to raise Bank Rate by 0.25 pts.
+		if play.get("events", {}).get("stepped", []).has(str(r[0])):
 			continue
 		var item: Array = r.duplicate()
 		if str(item[3]) == "budget":

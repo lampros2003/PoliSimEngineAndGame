@@ -143,6 +143,7 @@ unit = "1"
 value = 60.0
 
 [var.productivity_drivers]
+label = "Investment, schools and health"
 doc = "Business and public investment against their trend, school attainment and healthy life, weighted: the part of productivity's target that policy moves"
 type = "real"
 unit = "1"

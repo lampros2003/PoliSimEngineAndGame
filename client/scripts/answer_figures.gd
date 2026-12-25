@@ -242,8 +242,13 @@ func _texts(entry: Dictionary, d: Array, base: Variant, blank := true) -> Packed
 static func say(format: RefCounted, entry: Dictionary, d: Array, base: Variant, top: float, blank := true) -> PackedStringArray:
 	var unit: Dictionary = format.column(entry, top)
 	var out := PackedStringArray()
+	# A plain number's column has the places of its largest: "+0.01" stood over "−0.3".
+	var places := -1
+	if unit.is_empty() and base != null and Format.is_plain(entry):
+		places = Format.plain_change_places(top * format.factor(entry), float(base) * format.factor(entry))
 	for x in d:
-		var said: String = format.change(entry, x, base) if unit.is_empty() else ("no change" if format.too_small(entry, x, unit) else format.change_in(entry, x, unit))
+		var lost: bool = places >= 0 and Format.is_nought(Format.grouped(absf(x) * format.factor(entry), places))
+		var said: String = ("no change" if lost else format.change(entry, x, base)) if unit.is_empty() else ("no change" if format.too_small(entry, x, unit) else format.change_in(entry, x, unit))
 		if said == "no change" or Format.is_nought(said):
 			if blank:
 				said = ""

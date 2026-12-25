@@ -17,6 +17,7 @@ extends "res://tests/check.gd"
 ## report gives a figure of a million or more in full.
 
 const PopupCard := preload("res://scripts/popup.gd")
+const AnswerFigures := preload("res://scripts/answer_figures.gd")
 const CUT := "\u2026"
 ## A lowest setting that is none of the policy, by its first word.
 const NONE := ["None", "Nobody", "Closed", "Ended", "Capped", "Illegal"]
@@ -396,6 +397,28 @@ func _words_faults(start: String) -> String:
 	var said: String = main.fmt.change_in(balance, -4.2358e9 * year, main.fmt.column(balance, 8.0e8 * year))
 	if not said.ends_with("£4.24bn"):
 		return "£4.24bn in a column of millions reads %s" % said
+	# One month to exit day is "1 month".
+	var clock: Dictionary = main.entries["events_months_left"]
+	said = "%s, %s" % [main.fmt.value(clock, 1, false), main.fmt.value(clock, 2, false)]
+	if said != "1 month, 2 months":
+		return "one and two months to exit day read %s" % said
+	# A plain number's column has one number of places, those of its largest.
+	var confidence: Dictionary = main.rows["business_confidence"]
+	var k: float = main.fmt.factor(confidence)
+	var down: PackedStringArray = AnswerFigures.say(main.fmt, confidence, [0.012 / k, -0.31 / k], 19.6 / k, 0.31 / k)
+	if down[0] != "" or not "0.3" in down[1]:
+		return "+0.012 over \u22120.31 in a column reads %s" % [down]
+	# An input read this month and the month before is one cause.
+	main.open_node("indicator:output_growth")
+	await _settle()
+	var names := {}
+	for b in main.popup.card.find_children("*", "Button", true, false):
+		if b.theme_type_variation == "ReportLine" and b.is_visible_in_tree():
+			var plain: String = str(b.text).trim_suffix(" (last month)")
+			if names.has(plain):
+				return "growth's causes name \"%s\" twice" % plain
+			names[plain] = true
+	await _close_all()
 	# The rows as shown, to a tenth of a point, come to the whole as shown.
 	var sum := 0.0
 	var causes: Array = main.politics.summed([["Poverty", -0.06, ""], ["Care", -0.06, ""], ["Time", -0.06, ""], ["Pay", -0.06, ""]], 2, [-0.24, 0.0])

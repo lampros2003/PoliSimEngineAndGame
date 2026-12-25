@@ -166,6 +166,7 @@ initial = 0.0114
 
 # The part of it from the pound, which the Bank looked through (finances.toml).
 [var.pound_prices]
+label = "Prices after the pound's fall"
 doc = "What the pound's fall has added to shop prices since mid-2017"
 type = "real"
 unit = "1"

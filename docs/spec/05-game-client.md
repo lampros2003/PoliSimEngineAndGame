@@ -1361,6 +1361,9 @@ adds to the client:
   month a `row` first leaves nought, the report's "Most affected" gives the statistic it `moves`, and
   under it the cause's `label` and size. `after`: the months from the row to what it moves. The 2017 games
   name the end of payments to the EU and the settlement, which move the budget balance.
+- **What a question is about** (`[play.events] about`, a question's name to a statistic of the board): the
+  statistic has a column of its own on the question's sheet, after the budget balance, where an answer moves it.
+  `stepped` lists statistics that move in steps (Bank Rate): no sheet picks them for a column.
 - **A supply arrangement.** `[play.politics] supply = true`: the governing parties together are
   the "Government side" (in place of "Coalition") and election night heads them "Government,
   with the support of the DUP". The 2025 game has no such key and reads as before.

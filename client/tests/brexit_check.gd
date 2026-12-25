@@ -147,6 +147,9 @@ func _initialize() -> void:
 				return _fail(fault)
 			if answer == 1:
 				_note_dominated(name, options)
+				fault = _about_faults(name)
+				if fault != "":
+					return _fail(fault)
 				await _shot("q-" + name.trim_prefix("events_"))
 				var faults := await _fits(main.dilemma_dialog.card, name)
 				if not faults.is_empty():
@@ -187,6 +190,26 @@ func _initialize() -> void:
 		return _fail("only %d answers were given" % answers_given)
 	print("brexit_check: the exit clock's card as the model has it, with the whips' count; %d questions put, each sheet showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, capital, vote, exit day and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
 	quit(0)
+
+
+## The statistic a question is about has a column where an answer moves it by a thousandth or more, and
+## none is given to a statistic that moves in steps ("" when so).
+func _about_faults(name: String) -> String:
+	var events: Dictionary = main.play["events"]
+	var columns: Array = main.answer_figures.shown_rows.map(func(r): return str(r[0]).trim_prefix("-"))
+	for row in events.get("stepped", []):
+		if columns.has(str(row)):
+			return "%s: the sheet has a column for %s" % [name, row]
+	var about := str(events.get("about", {}).get(name, ""))
+	if about == "":
+		return ""
+	if not main.rows.has(about):
+		return "%s is about %s, which the board does not have" % [name, about]
+	var none := float(main._answers_kept["none"].get(about, main.game.latest(about)))
+	var moved: Array = main._answers_kept["rows"].get(about, []).filter(func(v): return absf(float(v) - none) >= absf(none) * 0.001)
+	if not moved.is_empty() and not columns.has(about):
+		return "%s is about %s, moved from %s to %s, and has the columns %s" % [name, about, none, moved, columns]
+	return ""
 
 
 ## Questions whose first answer moves a line of the Budget: the line, and what its card calls the cause

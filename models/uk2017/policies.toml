@@ -703,6 +703,7 @@ phase = "labour"
 expr = "select(ev_year < 1.0 * petrol_ban_2024, curve((ev_year - 2017.375) / (petrol_ban_2024 - 2017.375), ev_path_shape), min(ev_share_at_ban + (1.0 - ev_share_at_ban) * (ev_year - petrol_ban_2024) / 5.0, 1.0))"
 
 [state.ev_policy_extra]
+label = "Electric car grant and fuel duty"
 doc = "Points of electric share of new cars from the grant and fuel duty, following them over about six months"
 type = "real"
 unit = "1"
@@ -841,6 +842,7 @@ phase = "accounts"
 expr = "round(homes_insulated * insulation_bill_saving * trend_index)"
 
 [var.household_emissions_factor]
+label = "Homes and cars"
 doc = "Households' emissions against what they would be with every policy as in May 2017: less driving, more electric cars and insulated homes"
 type = "real"
 unit = "1"
@@ -1526,6 +1528,7 @@ capital_weight = 17.0
 doc = "Payments to farmers beyond the EU's schemes of 2017, in 2017 prices: none at the start. Most of it reaches farm incomes."
 
 [var.farm_support_cost]
+label = "Farm support payments"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -1588,6 +1591,7 @@ unit = "GBP/trip"
 value = 1.0
 
 [var.congestion_charge_pounds]
+label = "Congestion charging"
 type = "real"
 unit = "1"
 plain = true
@@ -1606,6 +1610,7 @@ capital_weight = 24.6
 doc = "Grants for business research and development beyond 2017's, in 2017 prices: none at the start. Firms add some of their own."
 
 [var.rd_grants_cost]
+label = "Research and development grants"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
@@ -2304,6 +2309,7 @@ phase = "labour"
 expr = "round((police_officers_in_post - police_officers_2017) * police_officer_cost / year * trend_index)"
 
 [var.police_crime_factor]
+label = "Police officers"
 doc = "Crime against the start from the officers in post"
 type = "real"
 unit = "1"
@@ -2423,6 +2429,7 @@ initial = 0.0
 next = "mup_in_force + (minimum_unit_price - mup_in_force) / 12.0"
 
 [var.mup_deaths_factor]
+label = "Minimum unit price"
 doc = "Alcohol deaths against those without a minimum unit price"
 type = "real"
 unit = "1"
@@ -2685,6 +2692,7 @@ unit = "GBP/year"
 value = 1000000000.0
 
 [var.energy_price_cap_share]
+label = "Energy price cap"
 doc = "What the cap takes off a household's bill, on average over all households, at 2017's prices"
 type = "real"
 unit = "GBP/year/household"
@@ -3287,6 +3295,7 @@ initial = 1.0
 next = "select(calendar_month == 0, rail_fares_level * (1.0 + rail_fare_rise), rail_fares_level)"
 
 [state.rail_demand]
+label = "Rail fares"
 doc = "Journeys against what they would be at 2017's fares: they follow fares over about six months (a judgement; the elasticity is for a year)"
 type = "real"
 unit = "1"
@@ -3671,6 +3680,7 @@ unit = "1"
 value = 280437.0
 
 [state.care_cap_phased]
+label = "Cap on care costs"
 doc = "The care cap's phasing in. The report expects it to come in over time; here over about a year and a half (a judgement)"
 type = "real"
 unit = "1"
@@ -4014,6 +4024,7 @@ unit = "journey"
 value = 375000000.0
 
 [state.bus_journeys_change]
+label = "Bus services and fares"
 doc = "Journeys a year against the start. They follow services and fares over about 14 months, so that three fifths come in the first year (Dargay and Hanly, 2002)"
 type = "real"
 unit = "journey"
@@ -4204,6 +4215,7 @@ unit = "home/year"
 value = 13000.0
 
 [state.second_homes_fewer]
+label = "Stamp duty on second homes"
 doc = "Purchases a year fewer than at 3%. Buyers follow the rate over about a year (a judgement)"
 type = "real"
 unit = "home/year"
@@ -4272,6 +4284,7 @@ unit = "GBP/month"
 value = 13666666.67
 
 [state.private_pupils_left]
+label = "VAT on private school fees"
 doc = "The share of pupils who have left. Few move part-way through a school, so it takes about three years (a judgement; the study says the medium to long run)"
 type = "real"
 unit = "1"
@@ -4338,6 +4351,7 @@ unit = "1"
 value = 0.00244
 
 [state.breakfasts_running]
+label = "School breakfasts"
 doc = "The share of schools serving breakfasts. They start over about half a year (a judgement)"
 type = "real"
 unit = "1"
@@ -4397,6 +4411,7 @@ unit = "person/year"
 value = 12.1
 
 [state.violence_stays_fewer]
+label = "Violence reduction units"
 doc = "Hospital stays a year fewer. They follow the money over about a year (a judgement)"
 type = "real"
 unit = "person/year"
@@ -4529,6 +4544,7 @@ unit = "1"
 value = 4.2
 
 [state.clean_air_months]
+label = "Time since the zones were ordered"
 doc = "Months since the zones were ordered"
 type = "real"
 unit = "1"
@@ -4754,6 +4770,7 @@ unit = "1"
 value = 0.0069
 
 [state.pension_credit_paid]
+label = "Pension Credit claims"
 doc = "The share of what was not claimed that is now paid. It comes over about half a year (a judgement)"
 type = "real"
 unit = "1"
@@ -4792,6 +4809,7 @@ unit = "1"
 value = 0.21
 
 [var.benefit_cap_child_poverty]
+label = "Benefit cap"
 doc = "The share of children in poverty who are not with a looser benefit cap than in 2017"
 type = "real"
 unit = "1"
@@ -5004,6 +5022,7 @@ phase = "labour"
 expr = "round(pupil_premium_bill * (pupil_premium / pupil_premium_2017 - 1.0) * trend_index)"
 
 [var.pupil_premium_money]
+label = "Pupil premium"
 doc = "The change in the premium as a share of what schools and universities get in 2017"
 type = "real"
 unit = "1"
@@ -5058,6 +5077,7 @@ unit = "1"
 value = 0.8245
 
 [state.education_maintenance_stay]
+label = "Sixth form allowance"
 doc = "The share of the effect that has come: over about a year, as new students start (a judgement)"
 type = "real"
 unit = "1"
@@ -5442,6 +5462,7 @@ initial = 0.0
 next = "social_rent_steps + select(social_rents == 1 and calendar_month == 3 and months_elapsed <= social_rent_end, 1.0, 0.0)"
 
 [state.social_rent_homes]
+label = "Council and social rents"
 doc = "Homes a year that landlords build with the higher rents, over about two years (a judgement)"
 type = "real"
 unit = "home/year"
@@ -5491,6 +5512,7 @@ unit = "incident/year"
 value = 260000.0
 
 [state.legal_aid_reach]
+label = "Legal aid"
 doc = "The part of the wider legal aid in place: over about a year, as law firms take the work up again (a judgement)"
 type = "real"
 unit = "1"

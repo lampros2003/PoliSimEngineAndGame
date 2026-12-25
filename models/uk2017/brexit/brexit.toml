@@ -6666,6 +6666,7 @@ initial = 1.0
 expr = "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0) - curve(events_out_months, events_no_deal_spending), 1.0)"
 
 [var.events_productivity_loss]
+label = "Barriers to trade with the EU"
 doc = "How much lower output per job is heading, for the barriers to trade with the EU"
 type = "real"
 unit = "1"

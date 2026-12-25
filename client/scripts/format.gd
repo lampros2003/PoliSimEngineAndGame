@@ -435,7 +435,7 @@ func described(entry: Dictionary, v: Variant) -> String:
 			text = count_text(f)  # one form for a count
 		_:
 			return ""
-	return text + _per_words(entry)
+	return text + _per_words(entry, text)
 
 
 ## A value with its unit, as the entry describes it. `shown` uses the total's unit.
@@ -460,7 +460,7 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 		# The places the scenario asks for (Bank Rate "0.25%", where "0.3%" was shown), and
 		# with its unit, what the share is of ("37.1% of GDP", "15.1% of adults").
 		var rate := percent(float(v), int(entry.get("places", 1)))
-		return rate + (_per_words(entry) if with_unit else "")
+		return rate + (_per_words(entry, rate) if with_unit else "")
 	elif typeof(v) == TYPE_INT:
 		text = compact(float(v), figures)
 	else:
@@ -484,7 +484,7 @@ func value(entry: Dictionary, v: Variant, shown := true, with_unit := true, scal
 			text = grouped(f, 2) if absf(f) < 1000.0 else compact(f)
 	# An amount the scenario says is for something reads "£2,500 a car".
 	if str(entry.get("per", "")) != "":
-		return text + _per_words(entry)
+		return text + _per_words(entry, text)
 	return text + (unit_words(unit) if with_unit else "")
 
 
@@ -508,11 +508,13 @@ static func apart(text: String) -> PackedStringArray:
 
 
 ## The scenario's words after a figure, with the space before them; none before a
-## per cent sign ("19.6% net balance").
-static func _per_words(entry: Dictionary) -> String:
+## per cent sign ("19.6% net balance"). One month is "1 month" (the board said "1 months" to exit day).
+static func _per_words(entry: Dictionary, text: String) -> String:
 	var per := str(entry.get("per", ""))
 	if per == "":
 		return ""
+	if text == "1" and per == "months":
+		per = "month"
 	return per if per.begins_with("%") else " " + per
 
 

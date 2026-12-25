@@ -143,5 +143,39 @@ class Shares(unittest.TestCase):
                 self.assertAlmostEqual(row[f"events_nhs_birthday_budget_{k}"], -share * 12 * row["procurement"] / BILLION, delta=0.001)
 
 
+class Causes(unittest.TestCase):
+    """What a card lists under "Behind last month's change": the inputs of its figure, by their labels."""
+
+    # Not listed: a figure as it was at the start, the parts of approval (their cards are not in the game), the world's
+    # shocks (off), and a statement's bookkeeping on the exit clock.
+    UNSEEN = re.compile(r"_(?:first|at_start|at_election|before)$|^(?:own|voter|approval)_"
+                        r"|^events_(?:cut|world|scarring|total_seats|stage_next|settlement_part)")
+
+    def causes(self, model, name, seen):
+        """The inputs, those the engine looks through (crates/core/src/explain.rs) given by their own."""
+        spec = model.symbols[name].spec
+        for word in re.findall(r"[a-z_][a-z0-9_]*", str(spec.get("expr") or spec.get("next") or "")):
+            symbol = model.symbols.get(word)
+            if symbol is None or symbol.kind in ("param", "column", "lever") or word in seen:
+                continue
+            seen.add(word)
+            if word.startswith(f"{name}_before_") or word == f"{name}_target" and "label" not in symbol.spec:
+                yield from self.causes(model, word, seen)
+            else:
+                yield symbol
+
+    def test_each_cause_on_a_card_has_a_name(self):
+        """"Income new" and "Events investment factor" stood on cards: the model's own names."""
+        model = load_model(CONSERVATIVE, MODS_2017["conservative"])
+        shown = {row for row in re.findall(r'row = "-?([a-z0-9_]+)"', CONSERVATIVE.read_text(encoding="utf-8"))}
+        shown = {row for row in shown | set(LINES.values()) | {"consumption", "capital_earned"} if row in model.symbols}
+        self.assertGreater(len(shown), 100)
+        for row in sorted(shown):
+            for cause in self.causes(model, row, {row}):
+                if cause.type != "bool" and not cause.spec.get("dilemma") and not self.UNSEEN.search(cause.name):
+                    with self.subTest(figure=row, cause=cause.name):
+                        self.assertTrue(cause.spec.get("label"))
+
+
 if __name__ == "__main__":
     unittest.main()

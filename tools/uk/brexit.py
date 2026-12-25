@@ -1488,7 +1488,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_spending_kept", "real", "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0) - curve(events_out_months, events_no_deal_spending), 1.0)", plain=True, initial=1.0,
         label="Leaving with no deal", doc="What households spend after no deal, against drawing on savings to pay for dearer imports")
     var("events_productivity_loss", "real", "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra * clamp(events_out_months / events_no_deal_loss_months, 0.0, 1.0), 1.0)", plain=True, initial=0.0,
-        doc="How much lower output per job is heading, for the barriers to trade with the EU")
+        label="Barriers to trade with the EU", doc="How much lower output per job is heading, for the barriers to trade with the EU")
 
     # Homes and capital after no deal: what the barriers take off house prices, as they follow (statistics.toml),
     # and the homes sold. Stamp duty, capital gains tax and inheritance tax fall with them.
