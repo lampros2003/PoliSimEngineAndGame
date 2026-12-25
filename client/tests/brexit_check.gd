@@ -94,6 +94,10 @@ func _initialize() -> void:
 				return _fail(fault)
 			var stated: Array = main._event_answers(name, options.size())
 			fault = _sheet_faults(name, stated)
+			if fault == "" and name == "events_defence_summit":
+				var share := "%.1f%% of GDP" % (float(main.game.latest("events_defence_share")) * 100.0)
+				if main.question_figures_shown != ["Britain's defence spending " + share]:
+					fault = "%s: spending is %s and the sheet says %s" % [name, share, main.question_figures_shown]
 			# The sheets of the final text and of the vote show the deal and the whips' count.
 			if fault == "" and main._deal().get("questions", []).has(name):
 				fault = _deal_faults(main.dilemma_dialog, name)
@@ -122,6 +126,8 @@ func _initialize() -> void:
 				fault = await _part_faults(name, answer, promised)
 			if fault == "" and answer == 1 and MOVES_LINE.has(name):
 				fault = await _line_faults(d)
+			if fault == "" and answer == 1 and MOVES_SETTING.has(name):
+				fault = await _setting_faults(name)
 			if fault != "":
 				return _fail(fault)
 	if chosen.is_empty() and not look and not world:
@@ -162,6 +168,26 @@ func _line_faults(d: Dictionary) -> String:
 	main.close_popup()
 	if causes.count(cause) != 1 or causes.has("Other") or causes.any(func(words): return str(words).begins_with("Events ")):
 		return "%s: the card of %s gives the causes %s" % [d["name"], line[0], causes]
+	return ""
+
+
+## Questions whose first answer moves a setting of the player's: the policy, its setting (kept in pence), and by how
+## many pounds.
+const MOVES_SETTING := {"events_universities": ["policy:tuition_fee_cap", "tuition_fee_cap", 285.0]}
+
+
+## The policy's card has the setting where the answer put it ("" when so).
+func _setting_faults(name: String) -> String:
+	var moved: Array = MOVES_SETTING[name]
+	var had: PackedFloat64Array = main.game.series(moved[1])
+	main.report.dismiss()
+	main.open_node(moved[0])
+	await _open()
+	await _shot("setting-" + name.trim_prefix("events_"))
+	var boxes: Array = main.popup.find_children("*", "LineEdit", true, false).map(func(box: LineEdit) -> String: return box.text)
+	main.close_popup()
+	if absf((had[-1] - had[-2]) / 100.0 - moved[2]) > 0.5 or not boxes.has("£" + Format.grouped(had[-1] / 100.0)):
+		return "%s: %s went from %s to %s, and its card says %s" % [name, moved[1], had[-2], had[-1], boxes]
 	return ""
 
 

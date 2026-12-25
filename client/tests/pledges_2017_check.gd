@@ -12,9 +12,9 @@ extends "res://tests/check.gd"
 ## 2022 gives them. The board stays still when pledges are made, the first and a new term's. In a new term the
 ## centre gives election night's seats, the top bar says how approval moved, and a chart marks only the bills
 ## that move its figure; a situation over a year old says since when and stands last on the strip, and "Net migration
-## falling" is good for a player who pledged it. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
+## falling" is good for a player who pledged it. No area's name is covered, nor with the game loaded again. With --shots=DIR the pledges' sheet, the supply sheet and the board of June 2018 are photographed
 ## ("pledges.png", "supply.png", "board-2018.png"), and Parliament ("parliament.png").
-## Then the term is run out and the election lost: its night fits too ("night-lost.png"). New game
+## Then the term is run out and the election lost: nothing can be changed any more, and its night fits too ("night-lost.png"). New game
 ## then opens on the scenario just played.
 
 
@@ -178,6 +178,9 @@ func _initialize() -> void:
 	if main.pledges_made().size() != 3 or main.pledge_tracker.buttons.size() != 3:
 		return _fail("in June 2018 the tracker shows %d pledges" % main.pledge_tracker.buttons.size())
 	await _shot("board-2018")
+	var covered := _covered_areas(main.board)
+	if not covered.is_empty():
+		return _fail("in June 2018 these areas' names are covered: %s" % [covered])
 	main.save_path = ProjectSettings.globalize_path("user://pledges_2017_check.psave")
 	main.save_game()
 	if not await _until(func() -> bool: return not main.game.is_busy() and FileAccess.file_exists(main.save_path), 60.0):
@@ -189,18 +192,69 @@ func _initialize() -> void:
 	await _settle()
 	if _is_up(main._dialog) or main.pledge_sheet != null:
 		return _fail("after an election lost the game goes on to another term")
+	wrong = await _nothing_to_change()
+	if wrong != "":
+		return _fail("out of office, %s" % wrong)
 	if not await _load(JUNE_2018):
 		return _fail("the save did not load")
+	if await _nothing_to_change() == "":
+		return _fail("with the game loaded again nothing can be changed")
+	covered = _covered_areas(main.board)
+	if not covered.is_empty():
+		return _fail("with the game loaded these areas' names are covered: %s" % [covered])
 	wrong = await _won_night()
 	if wrong != "":
 		return _fail(wrong)
 	DirAccess.remove_absolute(main.save_path)
+	wrong = _uncounted()
+	if wrong != "":
+		return _fail(wrong)
 	main.new_game()
 	await _settle()
 	if main.start_screen._plain(main.start_screen.selected_path()) != main.start_screen._plain(main.scenario_path):  # Windows spells one file with either slash
 		return _fail("New game opens on %s, not the game just played" % main.start_screen.selected_path())
 	print("pledges_2017_check: %d pledges offered, judged in May 2022, the sheet fitting 1366x768; three made; none judged or asked for in June 2017; %s put and fitting; the card's target due by May 2022; on to June 2018 with the tracker; an election lost, its night fitting too; the same one won, with the end of the term and then new pledges" % [offered.size(), supply])
 	quit(0)
+
+
+## Out of office no month runs, so no setting moves, no bill is put or repealed, no policy is added and no
+## minister changed: what still can be ("" when nothing can).
+func _nothing_to_change() -> String:
+	var live := PackedStringArray()
+	if not main._add_button.disabled:
+		live.append("Add policy opens")
+	for key in ["policy:income_tax", "policy:planning_rules"]:  # rates; levels, and a repeal where it has one
+		main.open_node(key)
+		await _open()
+		var card: Node = main.policy_card()
+		if card.find_children("*", "HSlider", true, false).any(func(c): return c.editable) \
+				or card.find_children("*", "LineEdit", true, false).any(func(c): return c.editable) \
+				or card.find_children("level_*", "Button", true, false).any(func(c): return c.focus_mode != Control.FOCUS_NONE) \
+				or card.repeal_button != null:
+			live.append("%s can be changed" % key)
+		main.close_popup()
+	main.open_overlay("cabinet")
+	await _settle()
+	if main.cabinet_panel.find_child("change", true, false) != null:
+		live.append("ministers can be changed")
+	main.close_overlay()
+	await _settle()
+	return ", ".join(live)
+
+
+## The rim put at each beginning a layout weighs, with the pledges' box over the board: one that covers an
+## area's name must count against it, or the layout may choose it ("" when so). The board is left as the
+## last one has it.
+func _uncounted() -> String:
+	var board = main.board
+	for i in board.FULL_STARTS:
+		var start: float = float(i) / board.FULL_STARTS
+		board._place_full(start, board._fit.room(start))
+		board._set_rim()
+		var covered := _covered_areas(board)
+		if not covered.is_empty() and board._covered_names() == 0:
+			return "the rim beginning at %.2f covers %s and the layout does not count it" % [start, covered]
+	return ""
 
 
 ## The term run out with the voters set against the player: the night of the election lost, with the

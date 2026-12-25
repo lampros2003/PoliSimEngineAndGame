@@ -76,6 +76,8 @@ var measuring := false
 ## the engine stores it (null for a policy that cannot be repealed).
 var introducing := false
 var off_stored: Variant = null
+## Out of office: the settings are read and not moved, and no bill is put.
+var fixed := false
 ## The setting picked while introducing: lever -> [raw as typed, value as stored].
 var draft := {}
 ## What the setting picked would cost in political capital (set by the screen).
@@ -609,7 +611,8 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 		_rest = rest
 		_start_of = start_of
 	# The bill that brings the policy in, or the one that repeals it.
-	if introducing and not levers.is_empty():
+	var with_bill := not fixed and not levers.is_empty()
+	if with_bill and introducing:
 		put_button = Palette.button("Put to the Commons" if legislature else "Bring it in", "Primary")
 		put_button.name = "put_to_commons"
 		put_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -620,7 +623,7 @@ func build(node: Dictionary, entries: Array, legislature: bool, start_of: Callab
 				lever_changed.emit(first, str(draft[first][0])))
 		_controls.add_child(put_button)
 		_build_put_price()
-	elif off_stored != null and not levers.is_empty():
+	elif with_bill and off_stored != null:
 		var row := Palette.hbox(16)
 		repeal_button = Button.new()
 		repeal_button.name = "repeal"
@@ -999,6 +1002,9 @@ func _finish_row(name: String, entry: Dictionary, box: VBoxContainer, spin: Fiel
 	bottom.add_child(cancel)
 	box.add_child(marks.against)  # who votes against, on a line of its own under the row
 	_holder.add_child(box)
+	if fixed and spin != null:
+		spin.editable = false
+		slider.editable = false
 	_rows[name] = {"entry": entry, "spin": spin, "slider": slider, "steps": steps, "top": top, "label": top.get_child(0), "unit": top.get_child(1), "now": now,
 		"pending": pending, "cancel": cancel, "marks": marks, "cost": marks.cost, "vote": marks.vote, "box": box}
 
@@ -1068,7 +1074,7 @@ func show_setting(name: String) -> void:
 			at = step
 	await get_tree().process_frame
 	await get_tree().process_frame  # the card has laid itself out, and has the keyboard
-	if is_instance_valid(at) and at.is_visible_in_tree():
+	if is_instance_valid(at) and at.is_visible_in_tree() and at.focus_mode != Control.FOCUS_NONE:
 		at.grab_focus()
 
 
@@ -1191,6 +1197,10 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			var chosen: bool = shown != null and int(roundf(float(shown) - float(entry.get("min", 0.0)))) == i
 			var step: Button = steps[i]
 			step.set_pressed_no_signal(chosen)
+			if fixed:  # the one in force stays marked
+				step.disabled = not chosen
+				step.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				step.focus_mode = Control.FOCUS_NONE
 			# A step chosen but not yet in force is yellow, the colour of what waits. A policy
 			# not in force stands at its off setting, where nothing waits.
 			var waits: bool = chosen and (not is_equal_approx(float(shown), float(off_stored)) if introducing else pending.has(name))

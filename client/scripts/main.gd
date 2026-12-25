@@ -2296,6 +2296,7 @@ func _set_controls(enabled: bool) -> void:
 		if not button.has_meta("tip"):
 			button.set_meta("tip", button.tooltip_text)
 		Focus.tip(button, "New game" if over and button == _advance[0] else ("Decide (Space)" if waiting and button == _advance[0] else str(button.get_meta("tip"))))
+	_add_button.disabled = over
 	var said := "working…" if busy else ""
 	if _status.text != said:
 		_status.text = said
@@ -2936,6 +2937,7 @@ func _node_content(key: String) -> Control:
 		var lever_entries := []
 		for lever in node["levers"]:
 			lever_entries.append(entries[lever])
+		card.fixed = game_over()
 		card.minister = minister_for(str(node["levers"][0]) if node["levers"].size() > 0 else "")
 		card.build(node, lever_entries, bool(catalogue.get("legislature", false)), _start_of)
 		card.lever_changed.connect(func(name: String, raw: String) -> void:
@@ -3066,6 +3068,8 @@ func _breakdowns_of(name: String) -> Array:
 ## its line, the smallest step's cost and vote, and who would cheer and boo; opened at `key`'s
 ## area (a policy not in force) or the first area with something to add.
 func open_add_policy(key := "") -> void:
+	if game_over():
+		return
 	close_popup()
 	report.dismiss()
 	for sheet in [_budget_sheet, _parliament_sheet, _key_sheet]:
@@ -4904,6 +4908,7 @@ func _announce_election() -> void:
 		# never saved, with Load disabled); the sheet carries the ways on.
 		# "Out of office", as the centre and election night's verdict say it.
 		strip.show_line("Out of office", true, 0.0)
+		close_popup()  # opened again, a policy's card only shows its settings
 	Sound.play("election")
 	# The result drawn as Parliament draws the House, under one figure that is the
 	# verdict.
@@ -6920,6 +6925,7 @@ func _show_cabinet(capital: float) -> void:
 	if not _cabinet_sheet.visible or _cabinet.is_empty():
 		return
 	var left := capital - _spending() - _reshuffle_waiting() if capital >= 0.0 else -1.0
+	cabinet_panel.fixed = game_over()
 	cabinet_panel.show_cabinet(_cabinet, _cabinet_picks, fmt.month_name(game.steps_done()).get_slice(" ", 0), left, _loyalty_next())
 
 

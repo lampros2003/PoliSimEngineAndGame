@@ -272,6 +272,7 @@ class Sheet extends VBoxContainer:
 	## What the political capital leaves for a reshuffle, after the bills waiting (below nought:
 	## not known).
 	var capital_left := -1.0
+	var fixed := false  # out of office: the posts are read and not changed
 	## The group key -> its pictogram, as the board has it.
 	var icon_of: Callable
 	## The post whose back benches are shown ("" for the list of posts).
@@ -291,7 +292,7 @@ class Sheet extends VBoxContainer:
 	## Shows the cabinet as `cabinet` (Cabinet.read) has it.
 	## Built again only when something in it changed (a refresh for a lever moved leaves it).
 	func show_cabinet(cabinet: Dictionary, changes: Dictionary, month: String, left: float, coming := {}) -> void:
-		var now := [cabinet, changes.duplicate(), month, snappedf(left, 0.01), choosing, coming.duplicate()]
+		var now := [cabinet, changes.duplicate(), month, snappedf(left, 0.01), choosing, coming.duplicate(), fixed]
 		if now == _shown:
 			return
 		next = coming
@@ -416,6 +417,8 @@ class Sheet extends VBoxContainer:
 			factor = float(shown.get("factor", 1.25)) if not shown.is_empty() else 1.25
 		var line := _figures(shown, str(p["label"]), p.get("areas", []), factor, pending)
 		row.add_child(line)
+		if fixed:
+			return row
 		var action: Button
 		if pending:
 			action = Button.new()

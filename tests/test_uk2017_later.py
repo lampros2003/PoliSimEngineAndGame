@@ -261,7 +261,7 @@ class Costs(unittest.TestCase):
             self.assertGreater(struck[8]["waiting_list"], calm[8]["waiting_list"] + 30_000)
 
     def test_an_award_raises_public_workers_real_pay(self):
-        """By as much as it raises the pay bill; and those paid more strike less, by the model's own rule."""
+        """By as much as it raises the pay bill; and paid in full they strike less, by the model's own rule."""
         for rows in self.rows:
             for answer, award in PAY_AWARDS.items():
                 k = list(PAY_AWARDS).index(answer) + 1
@@ -269,7 +269,7 @@ class Costs(unittest.TestCase):
                     given, rest = rows["pay_claim", k][11], rows[None][11]
                     for row in ("public_pay", "public_real_pay"):
                         self.assertAlmostEqual(given[row] / rest[row], award, delta=0.003, msg=row)
-                    if award > 1.0:
+                    if answer == "meet":
                         self.assertLess(given["strike_days"], rest["strike_days"])
 
     def test_a_rise_in_fees_moves_the_fee_cap(self):
@@ -286,10 +286,10 @@ class Costs(unittest.TestCase):
         def play(model, seed):
             sim = start(model, "conservative", "middle", seed)
             first = sim.step()["events_defence_share"]
-            for _ in played(sim, 59):
+            for row, _ in played(sim, 59):
                 pass
             more = sim.fork()
-            more.commands[more.steps_done] = {"spending_defence": round(sim.rt["spending_defence"] * 1.2) / 100}
+            more.commands[more.steps_done] = {"spending_defence": round(row["spending_defence"] * 1.2) / 100}
             asked = sim.fork()
             put(asked, "defence_summit", 1)
             return first, sim.run(2)[-1], more.run(2)[-1], asked.step()
