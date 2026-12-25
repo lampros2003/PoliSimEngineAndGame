@@ -6,8 +6,8 @@ extends VBoxContainer
 ## that says the same for every answer). Each figure is the change from now to the month its column is
 ## read at, with its verdict's mark (`Palette.verdict`), in one unit down its column.
 ## The figures are the engine's own (the bridge's `request_answers`): each answer given and a year
-## run, whatever other questions come in it. A column is read in the last month in which the answers
-## stand as far apart in it as they come to, so what an answer did for six months is not looked for after a
+## run, whatever other questions come in it. A column is read in the last month in which the answers' work
+## on it is done and not yet over (`Answers::month_of`), so what an answer did for six months is not looked for after a
 ## year; the table is headed "In a year", and a column read before that says when under its name. While they are
 ## worked out the columns stand with dashes (not yet known) under "Measuring…", as a policy's
 ## card does; the answers' buttons work all the while.
@@ -29,6 +29,8 @@ const Format := preload("res://scripts/format.gd")
 ## the Budget balance and the two the answers differ on most.
 const FIGURE_WIDTH := 112.0
 const COLUMNS_MOST := 4
+## The least width the answers' words keep beside the Budget balance.
+const WORDS_LEAST := 300.0
 ## The months a sheet looks ahead.
 const MONTHS := 12
 const GAP := 16
@@ -218,6 +220,9 @@ func fill(rows: Dictionary, none: Dictionary, at: Dictionary, candidates: Array,
 	if columns.is_empty():
 		visible = false
 		return
+	# Beside many stated figures the Budget balance gives way, where the answers' words would have too little room.
+	if columns.size() > _most() and _width - columns.size() * (Palette.em(FIGURE_WIDTH) + GAP) < Palette.em(WORDS_LEAST):
+		columns = columns.filter(func(item): return is_same(item, kept[0]) or not item.has("path"))
 	for item in columns:
 		var given: Array = item["given"]
 		shown[str(given[1])] = item["texts"]

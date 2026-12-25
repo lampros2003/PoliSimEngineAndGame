@@ -229,6 +229,8 @@ func _uk_figures() -> String:
 ## others on; the sacking given, Parliament's row for the player's party wears the scandal's mark.
 func _scandal_capital() -> String:
 	# A look kept from this game is dropped by a new one (its figures were this game's).
+	if _is_up(main.dilemma_dialog):
+		main.dilemma_dialog.close()  # the question the last game stopped at
 	main._answers_kept = {"tag": main._answers_tag("pay_claim"), "rows": {}}
 	main.start(main.find_file("models/uk/scenarios/scandals.toml"), PackedStringArray(), "")
 	if not main._answers_kept.is_empty():

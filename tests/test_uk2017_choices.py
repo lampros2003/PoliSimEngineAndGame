@@ -31,7 +31,6 @@ DATE_SEEDS = {"first": 3, "last": 2}  # how many of them a date is played on
 AFTER = (12, 48)
 NONE = 99  # `events_force` at the number of no question: none of the deck is put
 SHEET = 12  # the months a sheet looks ahead (answer_figures.gd, MONTHS)
-WORK_DONE = 0.9  # a row is read in the last month in which the answers stand this near the widest they come apart (session.rs)
 SEATS = 1.0  # a forecast nearer than this many seats, on the mean of the seeds, is level
 POINTS = 0.02  # and an approval nearer than this many points
 SWING = {"conservative": -0.6, "labour": 0.6}  # what keeps the player's party in office
@@ -142,10 +141,14 @@ def shown(symbol, parts: list[float]) -> list[float]:
     return [round(p, places) for p in parts]
 
 
-def month_of(runs: list[list[dict]], row: str, most: int) -> int:
+def month_of(runs: list[list[dict]], none_run: list[dict], row: str, most: int) -> int:
     """The month (from 0) `row` is read in, one of the first `most` (session.rs, `Answers::month_of`)."""
-    apart = [max(values) - min(values) for values in ([float(run[m][row]) for run in runs] for m in range(most))]
-    return max(m for m, x in enumerate(apart) if x >= WORK_DONE * max(apart))
+    values = [[float(run[m][row]) for run in runs] for m in range(most)]
+    apart = [max(v) - min(v) for v in values]
+    parts = [[abs(v - float(none_run[m][row])) for v in values[m]] for m in range(most)]
+    tops = [max(p) for p in zip(*parts)]
+    work = [sum(p / top for p, top in zip(parts[m], tops) if top > 0.1 * max(tops)) if apart[m] >= 0.5 * max(apart) else -1.0 for m in range(most)]
+    return max(m for m, x in enumerate(work) if x >= 0.9 * max(work))
 
 
 def sheet(model, side: str, name: str, now: dict, runs: list[list[dict]], none_run: list[dict]) -> list[Column]:
@@ -158,7 +161,7 @@ def sheet(model, side: str, name: str, now: dict, runs: list[list[dict]], none_r
 
     def read(row: str) -> tuple[list[float], float]:
         """Each answer's figure and the one with no answer, in the month the row is read in."""
-        at = month_of(runs, row, to_vote if row in voters else SHEET)
+        at = month_of(runs, none_run, row, to_vote if row in voters else SHEET)
         return [float(run[at][row]) for run in runs], float(none_run[at][row])
 
     def column(row: str, label: str, better: str) -> Column:

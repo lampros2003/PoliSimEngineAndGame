@@ -951,38 +951,41 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
 
 ## A question's answers in figures (stage S28)
 
-- **The bridge**: `request_answers(dilemma, months, tag)` asks the engine
+- **The bridge** (rule of stage S91): `request_answers(dilemma, months, until, tag)` asks the engine
   (`Session::answers`, `crates/core/src/session.rs`) what each answer to an open question
   would do. Each answer is given on its own copy of the game (with the bills waiting taken
-  as passed, as every look ahead takes them); the copies run month by month and all stop at
-  the end of the month after which the game would put its next question, or after `months`.
-  It runs on a thread of its own; a month, a load or a reload makes it stale. The `answers`
-  event carries `months` (those run), `next` (the question that stopped it, or ""), and
-  `rows` (a row's name to one value an answer). Stage S38 pass 2: it also runs the same months
-  with the question left unanswered (`Answers::none`), and the event carries that as `none`
-  (a row's name to its value).
+  as passed, as every look ahead takes them), and one more copy leaves the question unanswered.
+  Every copy runs all of `months`, twelve for a sheet. Every other question, open now or
+  put on the way, is left unanswered in all of them. Each row is read in one month, the same for
+  every answer: the last in which the answers' work on it is done and not yet over
+  (`Answers::month_of`), and no later than `until` has it. So what lasts is read in a year and what
+  one answer does for six months in the sixth. `until` holds the voters' rows to the
+  election and the capital to the first month. It runs on a thread of its own; a month, a load or
+  a reload makes it stale. The `answers` event carries `months`, `rows` (a row's name to one value an
+  answer), `none` (the row with no answer) and `at` (the month from 1 it is read in).
 - **The sheet** (`main.gd` `ask_dilemma`, `answer_figures.gd`): a row an answer (its label,
   the model's words) and a column a figure. Approval always shows. Every other column shows
   only when the answers differ in it as printed: the Budget balance, **Political capital**, and
   the statistics, groups or Budget lines the answers differ on most (four columns at most).
-  Each figure is the change from now to the month reached, with its mark; the heading is "IN A
-  YEAR" when twelve months ran and "BY <MONTH>" otherwise; "MEASURING…" with dashes until the
+  On a sheet with many stated columns the Budget balance gives way where the answers' words would have under 300 px.
+  Each figure is the change from now to the month its column is read in, with its mark; the heading is
+  "IN A YEAR", and a column read sooner has the time under its name ("in 6 months"); "MEASURING…" with dashes until the
   figures come. Stage S38 pass 2: the first row, muted, is **Regardless**: where each
-  figure goes by the sheet's month with no answer (`none`, less now). Each answer's cell is then
+  figure goes by its column's month with no answer (`none`, less now). Each answer's cell is then
   only its own part, its value less that path, in the column's unit; a part too small to show is
   an empty cell, not "0", and a column no answer changes is dropped (Approval stays). The stated
   columns and the capital column leave an answer that changes nothing empty too (stage S39 pass
-  2: and a chance column an answer with no chance, where it showed "0%"). The month's report of
-  the sheet's month shows the answer's own part of each
-  figure under the answer's line (`answer_part_lines`), in the sheet's unit: the sheet's own
+  2: and a chance column an answer with no chance, where it showed "0%"). The report of each month
+  the sheet reads shows the answer's own part of each
+  figure read in it under the answer's line (`answer_part_lines`), in the sheet's unit: the sheet's own
   figure, so a bill or another answer of the same months is not counted as the answer's
   (stage S77). Stage S87: that report opens though the month has no other news, and a run of several
-  months past the sheet's month tells it too. A scandal's answer has its cost in political capital
+  months past such a month tells it too. A scandal's answer has its cost in political capital
   under it and in the capital's own line. Stage S39 pass 2: a
   look ahead never lets a chance go wrong (the model's `look_ahead`, [§6 of the engine
   contract](00-engine-contract.md#6-random-numbers)), so an answer with a chance shows on the
   sheet as it is when it works, the chance column gives the odds, and the answer's words say what
-  going wrong costs. When it goes wrong in play (`<question>_lost`), the report of the sheet's
+  going wrong costs. When it goes wrong in play (`<question>_lost`), the report of the
   month gives the answer's part as the sheet said it, then a line of its own, the outcome's words
   and the odds ("It came out  34% chance"), and under it what going wrong did to each figure. The capital column is each answer's change in the model's `capital_earned` in
   the first month (a cost is negative), in whole figures. An answer that costs more capital than

@@ -2,10 +2,11 @@
 and kept with care.
 
 A pledge is offered in May 2017 and again after the elections of 2022 and 2027, each time from where its statistic stands
-then. Here both sides play three terms with a deal, after no deal and with Brexit stopped, held in office, in three ways:
+then. Here both sides play three terms with a deal, after no deal and with Brexit stopped, held in office, in four ways:
 
 - nothing: no policy, the first answer to every question;
 - late: nothing until 2022, then with care;
+- last: nothing until 2027, then with care;
 - careful: with care from the start, each term going on from the last.
 
 A careful player passes the plans of a few pledges (LADDER), one bill a month while the capital holds a reserve, and answers
@@ -123,11 +124,12 @@ def terms(model, item) -> dict:
     first = nothing(sim, ELECTIONS[0])
     late = sim.fork()
     second = nothing(sim, ELECTIONS[1])
+    idle = sim.fork()
     last = nothing(sim, ELECTIONS[2])
     for made in TOGETHER:
         rng = random.Random(seed * 7919 + 13)
         judge("late", 2, made, first, second, careful(late.fork(), ELECTIONS[1], made, 2, rng))
-        judge("nothing", 3, made, second, last, None)
+        judge("last", 3, made, second, last, careful(idle.fork(), ELECTIONS[2], made, 3, rng))
         own = new()
         offer = careful(own, ELECTIONS[0], made, 1, rng)
         for term in (2, 3):
@@ -167,7 +169,10 @@ class Renewed(unittest.TestCase):
         self.assertGreater(found, 80)
 
     def test_each_is_kept_with_care(self):
-        """In every game but one at the most, whether the term before was played with care or not."""
+        """In every game but one at the most, whether the terms before were played with care or not.
+
+        The one is the Conservatives' budget pledge of 2027 after no deal and ten years of nothing: these taxes (LADDER) end
+        £0.6bn to £11bn short of it on each of three seeds. With the basic rate at 25p, the higher at 45p and VAT at 25% it is kept."""
         kept = {}
         for pledges in self.games.values():
             for (way, term, row), (_, goal, _, care) in pledges.items():
@@ -183,7 +188,7 @@ class Renewed(unittest.TestCase):
         closed = set()
         for game, pledges in self.games.items():
             for term in (2, 3):
-                shut = {row for (way, at, row), (_, goal, _, _) in pledges.items() if way != "nothing" and at == term and goal is None}
+                shut = {row for (way, at, row), (_, goal, _, _) in pledges.items() if at == term and goal is None}
                 closed |= shut
                 for path in (SIDES_2017["conservative"].parent).glob(f"2017_{game[0]}*.toml"):
                     self.assertGreaterEqual(len(set(offered(path)) - shut), 3, path.name)

@@ -244,28 +244,40 @@ pub struct Answers {
     pub runs: Vec<Vec<Vec<Val>>>,
 }
 
-/// Stage S91: an answer has done its work on a row while the answers stand at least this share
-/// of the widest they come to stand apart in it.
-pub const WORK_DONE: f64 = 0.9;
-
 impl Answers {
-    /// Stage S91: the month (from 1) row `i` is to be read at, no later than `most`: the last in
-    /// which the answers stand about as far apart in it as in any ([`WORK_DONE`]). For one that
-    /// lasts that is the last month; for one that ends, the month it ends in; and where they
-    /// part at all they are read apart. Each row has one month for all the answers.
+    /// Stage S91: the month (from 1) row `i` is to be read at, no later than `most`: when the
+    /// answers have done their work on it. An answer's part in a month is its value less the one
+    /// with no answer, against the largest it comes to; the month is the last in which the
+    /// answers' parts together are within a tenth of their most. So what lasts or grows is read
+    /// at the end, and what one answer does for six months is still read beside what another
+    /// does for good. An answer that never does a tenth of what another does has no say. Only the months in which the answers stand at least half as far apart as
+    /// they come to count, so where they part at all they are read apart. A row has one month for
+    /// all the answers.
     pub fn month_of(&self, i: usize, most: u64) -> u64 {
-        let answers = &self.runs[..self.runs.len() - 1];
+        let (none, given) = self.runs.split_last().expect("the copy with no answer");
         let most = most.clamp(1, self.months) as usize;
-        let apart: Vec<f64> = (0..most)
-            .map(|m| {
-                let values = answers.iter().map(|run| as_f64(&run[m][i]));
-                let (low, high) =
-                    values.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)));
-                high - low
-            })
-            .collect();
-        let widest = apart.iter().copied().fold(0.0, f64::max);
-        apart.iter().rposition(|x| *x >= WORK_DONE * widest).map_or(most, |m| m + 1) as u64
+        let largest = |parts: &[f64]| parts.iter().copied().fold(0.0, f64::max);
+        let (mut work, mut low, mut high) = (vec![0.0; most], vec![f64::INFINITY; most], vec![f64::NEG_INFINITY; most]);
+        let part = |run: &Vec<Vec<Val>>, m: usize| (as_f64(&run[m][i]) - as_f64(&none[m][i])).abs();
+        let tops: Vec<f64> =
+            given.iter().map(|run| largest(&(0..most).map(|m| part(run, m)).collect::<Vec<_>>())).collect();
+        let counts = 0.1 * largest(&tops);
+        for (run, top) in given.iter().zip(&tops) {
+            for m in 0..most {
+                work[m] += if *top > counts { part(run, m) / top } else { 0.0 };
+                let value = as_f64(&run[m][i]);
+                (low[m], high[m]) = (low[m].min(value), high[m].max(value));
+            }
+        }
+        let apart: Vec<f64> = low.iter().zip(&high).map(|(low, high)| high - low).collect();
+        let widest = largest(&apart);
+        for (work, apart) in work.iter_mut().zip(&apart) {
+            if *apart < 0.5 * widest {
+                *work = -1.0;
+            }
+        }
+        let done = 0.9 * largest(&work);
+        work.iter().rposition(|x| *x >= done).map_or(most, |m| m + 1) as u64
     }
 }
 

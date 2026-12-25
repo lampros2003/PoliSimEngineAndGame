@@ -83,9 +83,15 @@ func _put(d: Dictionary, number: int, at: int) -> String:
 	return ""
 
 
+## Questions whose answers work over months in which others come: the sheet looks past those, so approval differs.
+const PARTED := ["events_conference", "events_defence_summit", "events_contractor"]
+
+
 ## What is wrong with the figures on the sheet, against the columns the model has `stated`.
 func _sheet_faults(name: String, stated: Array) -> String:
 	var shown: Dictionary = main.answer_figures.shown
+	if name in PARTED and not _parted("Approval"):
+		return "%s: approval reads %s for its answers" % [name, shown.get("Approval")]
 	for column in stated:
 		var label := str(column["label"])
 		var texts := PackedStringArray(column["texts"])
@@ -217,7 +223,14 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 			main.report.dismiss()
 			if with_bill and not billed and int(main.game.steps_done()) > step:
 				billed = main.game.set_lever("basic_rate", 0.25) == ""
+			var before := int(main.game.steps_done())
 			await _next_month()
+			if main.lost:
+				return ""  # office was lost before the sheet's last month: there is no more to read
+			if int(main.game.steps_done()) == before:
+				return "%s, answer %d: month %d did not run (%s)" % [name, answer, before + 1, main.failed]
+		if not main._answer_parts.any(func(p): return str(p["name"]) == name and int(p["step"]) == step):
+			return ""  # the question came again and was answered again: the later answer's sheet counts from there
 		var fault := _month_part_faults(name, answer, promised, part, at, at == months[0])
 		if fault != "":
 			return fault
@@ -236,8 +249,15 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 
 ## The same in the report of one month, `at` steps done.
 func _month_part_faults(name: String, answer: int, promised: Dictionary, part: Dictionary, at: int, first: bool) -> String:
+	var wanted := {}
+	for row in part["rows"]:
+		if int(part["step"]) + int(part["rows"][row]["at"]) == at:
+			var label := str(part["rows"][row]["label"])
+			wanted[label] = str(promised.get(label, "")).get_slice("\n", 0)
 	if not main.report.visible:
-		return "%s, answer %d: the report of a month its sheet reads did not open" % [name, answer]
+		if wanted.values().all(func(said): return said == ""):
+			return ""  # the answer did nothing to what is read in this month
+		return "%s, answer %d: the report of month %d, which its sheet reads for %s, did not open" % [name, answer, at, wanted]
 	var key := "answer:%s:%d" % [name, answer]
 	var lines := _report_lines("Your decisions").filter(func(line): return str(line["key"]) == key)
 	var outcomes: Array = main.play.get("events", {}).get("outcomes", {}).get(name, ["", ""])
@@ -253,13 +273,9 @@ func _month_part_faults(name: String, answer: int, promised: Dictionary, part: D
 		if wrong_at < 0:
 			return "%s, answer %d: its chance went wrong and the report does not say so on a line of its own: %s" % [name, answer, names]
 		went_wrong += 1
-	for row in part["rows"]:
-		if int(part["step"]) + int(part["rows"][row]["at"]) != at:
-			continue
-		var label := str(part["rows"][row]["label"])
-		var want := str(promised.get(label, "")).get_slice("\n", 0)
-		if str(own.get(label, "")) != want:
-			return "%s, answer %d: the sheet promised %s %s in month %d, the report shows %s (%s)" % [name, answer, label, want, at, own.get(label, ""), own]
+	for label in wanted:
+		if str(own.get(label, "")) != wanted[label]:
+			return "%s, answer %d: the sheet promised %s %s in month %d, the report shows %s (%s)" % [name, answer, label, wanted[label], at, own.get(label, ""), own]
 	return ""
 
 

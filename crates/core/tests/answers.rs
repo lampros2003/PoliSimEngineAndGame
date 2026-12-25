@@ -81,7 +81,7 @@ fn each_answer_to_the_uks_first_question_is_the_game_played_with_it() {
     assert_eq!(session.unanswered_dilemmas(), vec!["pay_claim".to_string()]);
 }
 
-/// Stage S91: a row is read in the last month in which the answers stand about as far apart in it as in any.
+/// Stage S91: a row is read when the answers have done their work on it (`Answers::month_of`).
 #[test]
 fn a_row_is_read_when_the_answers_have_done_their_work_on_it() {
     let runs = |of: &[&[f64]]| of.iter().map(|run| run.iter().map(|x| vec![Val::F(*x)]).collect()).collect();
@@ -91,9 +91,20 @@ fn a_row_is_read_when_the_answers_have_done_their_work_on_it() {
         none: Outlook::default(),
         runs: runs(of),
     };
-    // One that lasts, or grows, is read at the end; one that ends, in its last month, though all move after it.
+    // One that lasts, or grows, is read at the end; one that ends, in its last month.
     assert_eq!(answers(&[&[1.0, 2.0, 3.0, 3.0], &[0.0; 4], &[0.0; 4]]).month_of(0, 4), 4);
-    assert_eq!(answers(&[&[5.0, 5.0, 4.8, 1.0], &[0.0, 0.0, 0.0, 1.0], &[0.0; 4]]).month_of(0, 4), 3);
+    assert_eq!(answers(&[&[5.0, 5.0, 4.8, 1.0], &[0.0; 4], &[0.0; 4]]).month_of(0, 4), 3);
+    // What one does for two months is read beside what another does for good, though they stand further apart later.
+    assert_eq!(
+        answers(&[&[-5.0, -5.0, 0.0, 0.0], &[-3.0, -3.0, -3.0, -3.0], &[0.0, 0.0, 3.0, 3.0], &[0.0; 4]]).month_of(0, 4),
+        4
+    );
+    assert_eq!(
+        answers(&[&[-5.0, -5.0, 0.4, 0.4], &[-4.0, -4.1, -4.2, -4.3], &[0.0, 0.0, 0.0, 0.1], &[0.0; 4]]).month_of(0, 4),
+        2
+    );
+    // Alike at first and apart later: read where they are apart.
+    assert_eq!(answers(&[&[-5.0, -5.0, -5.0, 0.0], &[-5.0, -5.0, -5.0, -5.0], &[0.0; 4]]).month_of(0, 4), 4);
     // No later than it is asked to be; at the end where no answer moves it, or all move it alike.
     assert_eq!(answers(&[&[1.0, 2.0, 3.0, 3.0], &[0.0; 4], &[0.0; 4]]).month_of(0, 2), 2);
     assert_eq!(answers(&[&[1.0; 4], &[1.0; 4], &[0.0; 4]]).month_of(0, 4), 4);
