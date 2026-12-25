@@ -55,9 +55,10 @@ SETTINGS = {"events_fuel_protest": {"fuel_duty": 70.0}, "gilt_crisis": {"basic_r
 
 # The same for the last month, where it is another. A question that comes at any time is put as the election of May 2027
 # nears, the end of the second term, in the last month of its season. One of the years waits two months at the most for
-# others (brexit.py), and the world's shocks come up to nine months late (world.py, SHIFT_MOST).
+# others (brexit.py), and the world's shocks come up to nine months late (world.py, SHIFT_MOST). The vote on the deal is the
+# second, after a delay, and what follows it a month later: later ones need the EU to give more time more than once.
 LAST = {
-    "deal_vote": (30, None), "crossroads": (30, None), "deadline": (31, None),
+    "deal_vote": (21, None), "crossroads": (22, None), "deadline": (22, None),
     "winter": (44, "middle"), "conference": (111, "middle"), "rail_strikes": (118, "middle"),
     "lockdown": (42, "middle"), "furlough": (43, "middle"), "way_out": (53, "middle"), "ukraine": (65, "middle"),
     "energy_bills": (70, "middle"),
@@ -65,7 +66,7 @@ LAST = {
     "floods": (90, "middle"), "gilt_crisis": (100, "middle"), "party_challenge": (100, "middle"),
     "small_boats": (111, "middle"), "asylum_hotels": (111, "middle"),
 }
-QUIET = 18  # on the way to a last date no question of the deck is put from this month on: one put before could not come again
+QUIET = 18  # with exit day settled, on the way to a last date no question of the deck is put from this month on: one put before could not come again
 LAST_LATER = 118  # any other question of a second term, and the model's own
 LATE_SEEDS = {1: 130, 2: 279, 3: 473}  # games in which the pandemic and the invasion come nine months late
 
@@ -182,10 +183,18 @@ def sheet(model, side: str, name: str, now: dict, first: list[dict], none_first:
 
 # ------------------------------------------------------------------ the games
 
-def on(sim, months: int) -> list[dict]:
-    """Runs on with every question that comes answered first, the player's party held in office."""
+def first_answer(row, name, count) -> int:
+    return 1
+
+
+def delays(row, name, count) -> int:
+    return 4 if name == "events_deal_vote" else 1
+
+
+def on(sim, months: int, answer=first_answer) -> list[dict]:
+    """Runs on with every question that comes answered by `answer`, the player's party held in office."""
     rows = []
-    for row, _ in played(sim, months):
+    for row, _ in played(sim, months, answer):
         rows.append(row)
         if sim.steps_done == HELD_FROM:
             sim.set_param("side_swing", sim.held)
@@ -254,17 +263,18 @@ def brought_each(model, side: str, game: tuple, names: list[tuple[str, str, int]
     params = {"look_ahead": True} | (ENDINGS_2017[ending] if ending else {}) | dict(world)
     base = opened(load_scenario(SIDES_2017[side]), model, game_seed, params)
     base.held = SWING[side]
-    if late:
+    settled = late and ending is not None
+    if settled:
         on(base, QUIET)
         base.set_param("events_force", NONE)
     for name, date, seed in sorted(names, key=lambda one: game_of(*one)[2]):
         _, at, leaves = game_of(name, date, seed)
-        on(base, leaves - base.steps_done)
+        on(base, leaves - base.steps_done, delays if late and not settled else first_answer)
         sim = copy_of(base)
         if name in SETTINGS:
             sim.commands[leaves] = SETTINGS[name] | sim.commands.get(leaves, {})
             on(sim, at - leaves)
-        yield name, date, seed, *brought(sim, side, name, seed)
+        yield name, date, seed, *brought(sim, side, name, seed, NONE if settled else 0)
 
 
 def copy_of(sim):
@@ -273,13 +283,13 @@ def copy_of(sim):
     return copy
 
 
-def brought(sim, side: str, name: str, seed: int) -> tuple:
-    """The game on from the month before question `name` is put to where it has just been put, and that month's row."""
+def brought(sim, side: str, name: str, seed: int, then: int) -> tuple:
+    """`then`: what `events_force` is after it, so that those held back on the way do not come all at once. The game on from the month before question `name` is put to where it has just been put, and that month's row."""
     in_deck, model = name.startswith("events_"), sim.model
     if in_deck and name not in ("events_future_talks", "events_repair_talks"):
         sim.set_param("events_force", NUMBER[name.removeprefix("events_")])
         now = sim.step()
-        sim.set_param("events_force", 0)
+        sim.set_param("events_force", then)
         if not now[f"{name}_open"] or not now["player_governs"]:
             raise AssertionError(f"{name} was not put for {side}, seed {seed}")
         return sim, now
