@@ -8052,7 +8052,7 @@ effect = { public_investment = "round({base} * select(events_prisons_full_age < 
 [[dilemma.events_prisons_full.option]]
 name = "cells"
 label = "Hold prisoners in police stations"
-doc = "Some 400 sleep in police cells and officers guard them. Police, courts and prisons work 1% worse for a year"
+doc = "Some 400 sleep there, guarded by officers. Police, courts and prisons work 1% worse for a year"
 effect = { procurement = "round({base} * select(events_prisons_full_age < 12, 1.0004, 1.0))", service_target = "select(coord(function) == 3 and events_prisons_full_age < 12, {base} * 0.99, {base})" }
 
 [dilemma.events_universities]

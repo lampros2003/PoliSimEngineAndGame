@@ -3034,6 +3034,7 @@ func _order_nodes() -> void:
 		for key: String in _built:
 			if held.has(key) and since == (not _start_set.is_empty() and held[key]["kind"] == "policy" and not _start_set.has(key)):
 				nodes[key] = held[key]
+	nodes.merge(held)  # and any put on it since it was built
 	for kind in ["centre", "group", "indicator", "policy"]:
 		for key in nodes:
 			if nodes[key]["kind"] == kind:

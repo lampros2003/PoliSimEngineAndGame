@@ -141,7 +141,7 @@ def later(O, side, standing) -> list[dict]:
             O("build", "Order 1,000 more places", "They open in two years. Public investment is 0.2% higher until then",
               {"public_investment": "round({base} * select({age} < 24, 1.0019, 1.0))",
                "prison_places_open": "{base} + events_new_cells * select({age} == 24, 1.0, 0.0)"}, capital=5.0, party=side(3.0, -1.0)),
-            O("cells", "Hold prisoners in police stations", "Some 400 sleep in police cells and officers guard them. Police, courts and prisons work 1% worse for a year",
+            O("cells", "Hold prisoners in police stations", "Some 400 sleep there, guarded by officers. Police, courts and prisons work 1% worse for a year",
               {"procurement": "round({base} * select({age} < 12, 1.0004, 1.0))",
                "service_target": "select(coord(function) == 3 and {age} < 12, {base} * 0.99, {base})"}, party=-2.0)]),
         # The fee cap raised by £285, 3.1%, in 2025: about £325m a year more for universities, some £200m of it from
