@@ -1631,7 +1631,7 @@ func _approval_key() -> String:
 ## Whether the figures at `from_step` and now were taken under different governments: an
 ## election in those months changed who governs. A figure of backing for the government is taken
 ## a month after who governs is set, so the election's own month still counts as the old one.
-func government_changed_since(from_step: int) -> bool:
+func government_changed_since(from_step: int, partners_too := false) -> bool:
 	if game == null:
 		return false
 	var held: Dictionary = game.last_election()
@@ -1646,7 +1646,7 @@ func government_changed_since(from_step: int) -> bool:
 	# Partners that back it from outside (`supply`) may come and go: the government is your own party's still.
 	# Its approval fell 2.3 points the month after it won a majority without them, and nothing said so.
 	var own := _own_bloc()
-	if play.get("politics", {}).get("supply") == true and own >= 0:
+	if not partners_too and play.get("politics", {}).get("supply") == true and own >= 0:
 		return float(who["values"][own]) != float(who["previous"][own])
 	return Array(who["values"]) != Array(who["previous"])
 
@@ -5622,7 +5622,11 @@ func _figures_moved(from: Dictionary, months: int) -> Array:
 	var values: Dictionary = from["values"]
 	# Backing for the government before and after a change of government are not one
 	# figure moving: those rows are left out of "Most affected".
+	# A group's row counts the partners' voters too: when Labour won a majority of its own, every group's
+	# approval fell some 12 points in the report, where the party's fell 1.5.
 	var new_government := government_changed_since(int(from["step"]))
+	var new_parties := government_changed_since(int(from["step"]), true)
+	var own_row := str(play.get("politics", {}).get("own", ""))
 	var support_row := str(play.get("politics", {}).get("support", ""))
 	for key in values:
 		var node: Dictionary = board.nodes.get(key, {})
@@ -5630,7 +5634,7 @@ func _figures_moved(from: Dictionary, months: int) -> Array:
 		var now: Variant = latest_value(str(node.get("row", ""))) if not node.is_empty() else null
 		if before == null or now == null or typeof(now) == TYPE_BOOL:
 			continue
-		if new_government and backs_government(str(node["row"])):
+		if (new_government if str(node["row"]) == own_row else new_parties) and backs_government(str(node["row"])):
 			continue
 		# The deck's own figures (the months to exit day, the whips' count) are told by
 		# its questions' lines and the exit clock; a month's count down is not news.

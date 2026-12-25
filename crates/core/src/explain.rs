@@ -60,7 +60,8 @@ pub struct Part {
     /// How much of the change this input accounts for. `None` when the formula could not
     /// be evaluated with this input held back (the remainder then covers it).
     pub effect: Option<Num>,
-    /// The input's value this step and last step: totals for per-record values.
+    /// The input's value this step and last step: totals for per-record values. `None` for
+    /// random draws and for the answer to a dilemma.
     pub now: Option<Num>,
     pub before: Option<Num>,
 }
@@ -180,6 +181,13 @@ impl Simulation {
         }
     }
 
+    /// The dilemma whose answer in force, or the months since it, `id` holds.
+    fn answer_of(&self, id: usize) -> Option<&str> {
+        let d = &self.model().symbols[id];
+        let dilemma = d.spec.get("dilemma")?.as_str()?;
+        matches!(d.name.strip_prefix(dilemma), Some("_choice" | "_age")).then_some(dilemma)
+    }
+
     /// Explains the change in `name` over the last completed step.
     pub fn explain(&self, name: &str) -> Result<Explanation> {
         let model = self.model();
@@ -262,9 +270,32 @@ impl Simulation {
                 for &input in &self.lagged_deps[id] {
                     inputs.push((input, true));
                 }
-                for (input, lagged) in inputs {
+                // The answer to a dilemma and its age move together and work together (an answer for
+                // some months needs both), so they are held back together, as one input: the dilemma.
+                let mut asked: Vec<&str> = Vec::new();
+                for (input, lagged) in inputs.iter().copied() {
                     let s = &model.symbols[input];
                     if matches!(s.kind, Kind::Param | Kind::Column) {
+                        continue;
+                    }
+                    if let Some(dilemma) = self.answer_of(input).filter(|_| !lagged) {
+                        if asked.contains(&dilemma) {
+                            continue;
+                        }
+                        asked.push(dilemma);
+                        let mut scal = now_cx.scal.clone();
+                        for &(other, _) in inputs.iter().filter(|(i, l)| !l && self.answer_of(*i) == Some(dilemma)) {
+                            scal[other] = before_cx.scal[other];
+                        }
+                        let held_cx = Context { scal, cols: now_cx.cols.clone(), step: now_cx.step };
+                        explanation.parts.push(Part {
+                            label: dilemma.to_string(),
+                            symbol: Some(dilemma.to_string()),
+                            lagged,
+                            effect: self.run(id, &held_cx, mid, None, now_cx.step).map(|h| now.minus(h)),
+                            now: None,
+                            before: None,
+                        });
                         continue;
                     }
                     let (alt_scal, alt_cols) =

@@ -4852,7 +4852,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 21 and not events_rail_strikes_open and (events_rail_strikes_choice == 0 or events_rail_strikes_age + 1 >= 1), player_governs and ((strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) < 2 and events_room_left) and not events_rail_strikes_open and events_rail_strikes_choice == 0)"
+expr = "select(events_force > 0, events_force == 21 and not events_rail_strikes_open and (events_rail_strikes_choice == 0 or events_rail_strikes_age + 1 >= 1), player_governs and ((strike_days > events_strike_line * strike_days_2024 and rail_ownership == 0 and strike_limits == 0 and not events_virus_near and (events_pay_claim_choice <= 1 or events_pay_claim_age >= 18)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) < 2 and events_room_left) and not events_rail_strikes_open and events_rail_strikes_choice == 0)"
 
 [var.events_rail_strikes_party_1]
 label = "Party"
@@ -5539,7 +5539,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 28 and not events_pay_claim_open and (events_pay_claim_choice == 0 or events_pay_claim_age + 1 >= 36), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and mod(calendar_month + 1, 12) == 6 and public_pay_level < 1.05 and rand(events_pay_claim_chance) < 0.6 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) < 2 and events_room_left) and not events_pay_claim_open and (events_pay_claim_choice == 0 or events_pay_claim_age + 1 >= 36))"
+expr = "select(events_force > 0, events_force == 28 and not events_pay_claim_open and (events_pay_claim_choice == 0 or events_pay_claim_age + 1 >= 36), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and mod(calendar_month + 1, 12) == 6 and public_pay_level * events_pay_award < 1.05 and rand(events_pay_claim_chance) < 0.6 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) < 2 and events_room_left) and not events_pay_claim_open and (events_pay_claim_choice == 0 or events_pay_claim_age + 1 >= 36))"
 
 [var.events_pay_claim_party_1]
 label = "Party"
@@ -5626,7 +5626,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 29 and not events_nhs_winter_open and (events_nhs_winter_choice == 0 or events_nhs_winter_age + 1 >= 24), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > record_waiting_list and (events_winter_choice == 0 or events_winter_age >= 24) and rand(events_nhs_winter_chance) < 0.35 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) < 2 and events_room_left) and not events_nhs_winter_open and (events_nhs_winter_choice == 0 or events_nhs_winter_age + 1 >= 24))"
+expr = "select(events_force > 0, events_force == 29 and not events_nhs_winter_open and (events_nhs_winter_choice == 0 or events_nhs_winter_age + 1 >= select(events_nhs_winter_choice == 1, 24, select(events_nhs_winter_choice == 2, 36, select(events_nhs_winter_choice == 3, 24, 24)))), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and (mod(calendar_month + 1, 12) >= 11 or mod(calendar_month + 1, 12) <= 1) and waiting_list > record_waiting_list and (events_winter_choice == 0 or events_winter_age >= 24) and rand(events_nhs_winter_chance) < 0.35 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) < 2 and events_room_left) and not events_nhs_winter_open and (events_nhs_winter_choice == 0 or events_nhs_winter_age + 1 >= select(events_nhs_winter_choice == 1, 24, select(events_nhs_winter_choice == 2, 36, select(events_nhs_winter_choice == 3, 24, 24)))))"
 
 [var.events_nhs_winter_party_1]
 label = "Party"
@@ -5713,7 +5713,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 30 and not events_steelworks_open and (events_steelworks_choice == 0 or events_steelworks_age + 1 >= 84), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and rand(events_steelworks_chance) < select(output_growth < 0.01, 0.04, 0.025) * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) < 2 and events_room_left) and not events_steelworks_open and (events_steelworks_choice == 0 or events_steelworks_age + 1 >= 84))"
+expr = "select(events_force > 0, events_force == 30 and not events_steelworks_open and (events_steelworks_choice == 0 or events_steelworks_age + 1 >= 1), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and rand(events_steelworks_chance) < select(output_growth < 0.01, 0.04, 0.025) * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) < 2 and events_room_left) and not events_steelworks_open and events_steelworks_choice == 0)"
 
 [var.events_steelworks_party_1]
 label = "Party"
@@ -5867,7 +5867,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 32 and not events_defence_summit_open and (events_defence_summit_choice == 0 or events_defence_summit_age + 1 >= 36), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and (mod(calendar_month + 1, 12) == 5 or mod(calendar_month + 1, 12) == 6) and rand(events_defence_summit_chance) < 0.45 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) < 2 and events_room_left) and not events_defence_summit_open and (events_defence_summit_choice == 0 or events_defence_summit_age + 1 >= 36))"
+expr = "select(events_force > 0, events_force == 32 and not events_defence_summit_open and (events_defence_summit_choice == 0 or events_defence_summit_age + 1 >= select(events_defence_summit_choice == 1, 48, select(events_defence_summit_choice == 2, 48, select(events_defence_summit_choice == 3, 36, 36)))), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and (mod(calendar_month + 1, 12) == 5 or mod(calendar_month + 1, 12) == 6) and rand(events_defence_summit_chance) < 0.45 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) < 2 and events_room_left) and not events_defence_summit_open and (events_defence_summit_choice == 0 or events_defence_summit_age + 1 >= select(events_defence_summit_choice == 1, 48, select(events_defence_summit_choice == 2, 48, select(events_defence_summit_choice == 3, 36, 36)))))"
 
 [var.events_defence_summit_party_1]
 label = "Party"
@@ -6041,7 +6041,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 34 and not events_universities_open and (events_universities_choice == 0 or events_universities_age + 1 >= 60), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and tuition_fee_cap <= tuition_fee_2024 and rand(events_universities_chance) < 0.05 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) < 2 and events_room_left) and not events_universities_open and (events_universities_choice == 0 or events_universities_age + 1 >= 60))"
+expr = "select(events_force > 0, events_force == 34 and not events_universities_open and (events_universities_choice == 0 or events_universities_age + 1 >= 1), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and tuition_fee_cap <= tuition_fee_2024 and rand(events_universities_chance) < 0.05 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) < 2 and events_room_left) and not events_universities_open and events_universities_choice == 0)"
 
 [var.events_universities_party_1]
 label = "Party"
@@ -6128,7 +6128,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 35 and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= 30), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and mod(calendar_month + 1, 12) >= 5 and mod(calendar_month + 1, 12) <= 8 and rand(events_small_boats_chance) < 0.2 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) < 2 and events_room_left) and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= 30))"
+expr = "select(events_force > 0, events_force == 35 and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= select(events_small_boats_choice == 1, 36, select(events_small_boats_choice == 2, 30, select(events_small_boats_choice == 3, 48, 30)))), player_governs and ((events_month + 1 >= 62 and events_mine_last == 0 and mod(calendar_month + 1, 12) >= 5 and mod(calendar_month + 1, 12) <= 8 and rand(events_small_boats_chance) < 0.2 * (0.5 + events_quiet / 5.0)) and events_firm_others + events_brexit_opening + events_dated_opening + select(events_conference_starts, 1, 0) + select(events_winter_starts, 1, 0) + select(events_rail_strikes_starts, 1, 0) + select(events_pay_claim_starts, 1, 0) + select(events_nhs_winter_starts, 1, 0) + select(events_steelworks_starts, 1, 0) + select(events_water_company_starts, 1, 0) + select(events_defence_summit_starts, 1, 0) + select(events_prisons_full_starts, 1, 0) + select(events_universities_starts, 1, 0) < 2 and events_room_left) and not events_small_boats_open and (events_small_boats_choice == 0 or events_small_boats_age + 1 >= select(events_small_boats_choice == 1, 36, select(events_small_boats_choice == 2, 30, select(events_small_boats_choice == 3, 48, 30)))))"
 
 [var.events_small_boats_party_1]
 label = "Party"
@@ -7251,6 +7251,23 @@ doc = "The parties that keep the government in office are losing patience. They 
 start = "events_partner_trust < events_partner_strained and player_governs and months_elapsed >= 3"
 end = "events_partner_trust >= events_partner_strained + 5.0 or not player_governs"
 
+[var.events_pay_award]
+label = "Pay claims met"
+doc = "How much higher public pay is for the pay claims met so far"
+type = "real"
+unit = "1"
+plain = true
+phase = "income"
+initial = 1.0
+expr = "prev(events_pay_award) * select(events_pay_claim_age == 0, select(events_pay_claim_choice == 1, 1.04, select(events_pay_claim_choice == 2, 1.02, select(events_pay_claim_choice == 3, 1.0, 1.0))), 1.0)"
+
+[var.events_eu_migration_due]
+doc = "How much further net migration from the EU will fall from the end of free movement, whatever the government does"
+type = "real"
+unit = "person/year"
+phase = "politics"
+expr = "events_eu_migration * select(events_brexit_stage == 1 or events_brexit_stage == 2, clamp(events_deal_borders / 3.0, 0.0, 1.0), 0.0) - events_eu_migration_cut"
+
 # ---------------------------------------------------------------- the questions
 
 [dilemma.events_supply_dup]
@@ -7902,19 +7919,19 @@ again_after = 36
 name = "meet"
 label = "Pay the claim"
 doc = "Public pay is 4% higher for good, about £9bn a year. No strikes"
-effect = { public_pay = "round({base} * 1.04)", government_standing = "{base} + select(events_pay_claim_age < 12, 0.02 * group_member[group: public_sector], 0.0)" }
+effect = { government_standing = "{base} + select(events_pay_claim_age < 12, 0.02 * group_member[group: public_sector], 0.0)" }
 
 [[dilemma.events_pay_claim.option]]
 name = "split"
 label = "Offer half"
 doc = "Public pay is 2% higher for good, about £4.5bn a year. Doctors strike for four months and hospitals treat 1.2% fewer patients"
-effect = { public_pay = "round({base} * 1.02)", treatments = "{base} * select(events_pay_claim_age < 4, 0.988, 1.0)" }
+effect = { strike_days_target = "{base} + select(events_pay_claim_age < 4, 750000.0, 0.0)", treatments = "{base} * select(events_pay_claim_age < 4, 0.988, 1.0)" }
 
 [[dilemma.events_pay_claim.option]]
 name = "refuse"
 label = "Keep to the budget"
 doc = "Nothing more is spent. Strikes go on for eight months. Hospitals treat 1.2% fewer patients while they last, about 140,000 in all"
-effect = { treatments = "{base} * select(events_pay_claim_age < 8, 0.988, 1.0)", government_standing = "{base} + select(events_pay_claim_age < 12, -0.03 * group_member[group: public_sector] - 0.005, 0.0)" }
+effect = { treatments = "{base} * select(events_pay_claim_age < 8, 0.988, 1.0)", strike_days_target = "{base} + select(events_pay_claim_age < 8, 1500000.0, 0.0)", government_standing = "{base} + select(events_pay_claim_age < 12, -0.03 * group_member[group: public_sector] - 0.005, 0.0)" }
 
 [dilemma.events_nhs_winter]
 label = "NHS winter crisis"
@@ -7944,7 +7961,7 @@ effect = { treatments = "{base} * select(events_nhs_winter_age < 2, 0.94, 1.0)",
 label = "Steelworks to close"
 doc = "The owner of a large steelworks says it will close within months. It loses money every day. Up to 8,000 jobs depend on it"
 start = "events_steelworks_starts"
-again_after = 84
+again_after = 1
 
 [[dilemma.events_steelworks.option]]
 name = "grant"
@@ -8034,7 +8051,7 @@ effect = { procurement = "round({base} * select(events_prisons_full_age < 12, 1.
 label = "Universities near bankruptcy"
 doc = "Tuition fees have stood still for years while costs rose. Several universities say they cannot pay their staff next year"
 start = "events_universities_starts"
-again_after = 60
+again_after = 1
 
 [[dilemma.events_universities.option]]
 name = "fees"
@@ -8056,7 +8073,7 @@ effect = { exports = "round({base} * 0.9993)", government_standing = "{base} + s
 
 [dilemma.events_small_boats]
 label = "Small boats"
-doc = "More people are crossing the Channel in small boats than ever, thousands in a month. Those who claim asylum wait in hotels for a decision"
+doc = "Tens of thousands of people a year cross the Channel in small boats. Those who claim asylum wait in hotels for a decision"
 start = "events_small_boats_starts"
 again_after = 30
 
@@ -8075,7 +8092,7 @@ effect = { procurement = "round({base} * select(events_small_boats_age < 24, 1.0
 [[dilemma.events_small_boats.option]]
 name = "routes"
 label = "Open safe routes"
-doc = "5,000 refugees a year for four years, about £0.2bn a year. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve"
+doc = "5,000 refugees a year for four years. The cost rises as they come, about £0.7bn over the four years. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve"
 effect = { refugees_supported = "{base} + times_step(events_safe_routes / year) * select(events_small_boats_age < 48, 1.0, 0.0)", policy_migration_factor = "{base} + select(events_small_boats_age < 48, 5.0 * visa_migration_scale / (year * per_step(sum(net_migration, region))), 0.0)", government_standing = "{base} + select(events_small_boats_age < 12, -0.02 * group_member[group: leave] + 0.015 * group_member[group: remain], 0.0)" }
 
 [dilemma.events_fuel_protest]
@@ -8197,6 +8214,12 @@ expr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"
 
 [patch.var.policy_migration_factor]
 expr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"
+
+[patch.var.pledge_net_migration_annual_change]
+expr = "{base} - (1.0 - pledge_net_migration_annual_stride) * events_eu_migration_due"
+
+[patch.flow.public_pay]
+expr = "round({base} * events_pay_award)"
 
 [patch.var.house_price_target]
 expr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"

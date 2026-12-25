@@ -12,7 +12,8 @@ The deck's own `winter` is the first term's NHS winter; `nhs_winter` follows it,
 
 None comes before July 2022, so the first term is as it was. Each is drawn by chance in the months it can come, one
 month at the least after another of the deck, and the chance grows with the months in a row without a question. A
-question comes again only after `again` months.
+question comes again only after `again` months, and not while the last answer still runs (brexit.py, `waits`). One whose
+answer changes a line for good is put once a game (`again` None), or keeps the change in a var of its own (PAY_AWARDS).
 
 Costs. The source gives pounds of the years about 2021 to 2024. Each is a share of a budget line of the game, so it
 grows with that line. The lines about the middle of the second term, £bn a year, with a deal: public pay 226,
@@ -25,6 +26,9 @@ from __future__ import annotations
 
 FROM = 62  # July 2022, counted from May 2017 (0): the election of May 2022 and the month after it are clear of them
 QUIET = 5.0  # a question's chance is half its figure after a month with one, and grows by a fifth of it each quiet month
+# How much higher public pay is after each answer to the pay claim, for good. brexit.py holds the awards so far in
+# `events_pay_award`: as the answer's own effect, an award ended when the next claim was answered.
+PAY_AWARDS = {"meet": 1.04, "split": 1.02, "refuse": 1.0}
 CONFERENCE_AGAIN = 23  # from then on the party conference puts its question every second year
 JUN, JUL, SEP, DEC, FEB = 5, 6, 8, 11, 1  # calendar months, January 0
 
@@ -47,16 +51,19 @@ def later(O, side, standing) -> list[dict]:
         # foundations, 2.5): two to four points more. 4% of the game's pay bill is £9bn; the awards of 2024-25 came to
         # £9.4bn over budget. Strikes from July 2023 to February 2024 added 140,000 to the waiting list (DHSC, NHS
         # England's analysis): 1.2% of eight months of treatments, taken here as people not treated.
-        question("pay_claim", when(0.6, f"{MONTH} == {JUL}", "public_pay_level < 1.05"), 36,
+        # The public sector lost 1.02 million days to strikes in those eight months (ONS, F8XZ), 1.5 million a year; half as
+        # many when half is paid is a judgement.
+        question("pay_claim", when(0.6, f"{MONTH} == {JUL}", "public_pay_level * events_pay_award < 1.05"), 36,
                  "Public sector pay claim",
                  "The pay review bodies have reported. Nurses, teachers and civil servants want 4% more than the budget allows. Their unions are balloting for strikes", [
             O("meet", "Pay the claim", "Public pay is 4% higher for good, about £9bn a year. No strikes",
-              {"public_pay": "round({base} * 1.04)", "government_standing": standing(12, other="0.02 * group_member[group: public_sector]")},
+              {"government_standing": standing(12, other="0.02 * group_member[group: public_sector]")},
               party=side(-6.0, 8.0)),
             O("split", "Offer half", "Public pay is 2% higher for good, about £4.5bn a year. Doctors strike for four months and hospitals treat 1.2% fewer patients",
-              {"public_pay": "round({base} * 1.02)", "treatments": "{base} * select({age} < 4, 0.988, 1.0)"}, capital=3.0, party=side(-2.0, 2.0)),
+              {"strike_days_target": "{base} + select({age} < 4, 750000.0, 0.0)", "treatments": "{base} * select({age} < 4, 0.988, 1.0)"}, capital=3.0, party=side(-2.0, 2.0)),
             O("refuse", "Keep to the budget", "Nothing more is spent. Strikes go on for eight months. Hospitals treat 1.2% fewer patients while they last, about 140,000 in all",
               {"treatments": "{base} * select({age} < 8, 0.988, 1.0)",
+               "strike_days_target": "{base} + select({age} < 8, 1500000.0, 0.0)",
                "government_standing": standing(12, other="-0.03 * group_member[group: public_sector] - 0.005")}, party=side(4.0, -10.0))]),
         # £500m and £200m to move patients out of hospital in the winter of 2022-23; almost 10,500 people went to
         # step-down beds with the second (DHSC, rapid evaluation). Over £8bn in three years for planned care (HM
@@ -77,7 +84,7 @@ def later(O, side, standing) -> list[dict]:
         # Port Talbot: a grant of up to £500m towards £1.25bn, 8,000 jobs of which over 5,000 kept (DBT, September
         # 2023). Scunthorpe: £377m from April 2025 to January 2026 and £642m to June 2026 (NAO, March 2026). Steel exports £4.1bn
         # in 2024 (UK Steel Strategy); that one works makes a third of them is a judgement.
-        question("steelworks", when("select(output_growth < 0.01, 0.04, 0.025)"), 84,
+        question("steelworks", when("select(output_growth < 0.01, 0.04, 0.025)"), None,
                  "Steelworks to close",
                  "The owner of a large steelworks says it will close within months. It loses money every day. Up to 8,000 jobs depend on it", [
             O("grant", "Help pay for electric furnaces", "A grant of £0.5bn over three years. The works stays open with 3,000 fewer jobs. Voters in Wales and Yorkshire are uneasy for a year",
@@ -133,7 +140,7 @@ def later(O, side, standing) -> list[dict]:
         # The fee cap raised by £285, 3.1%, in 2025: about £325m a year more for universities, some £200m of it from
         # students and the rest from the state (Regulatory Policy Committee, December 2024). Fees of overseas students
         # £10.9bn in 2023-24 (Office for Students, 2025); that one in twenty goes elsewhere is a judgement.
-        question("universities", when(0.05, "tuition_fee_cap <= tuition_fee_2024"), 60,
+        question("universities", when(0.05, "tuition_fee_cap <= tuition_fee_2024"), None,
                  "Universities near bankruptcy",
                  "Tuition fees have stood still for years while costs rose. Several universities say they cannot pay their staff next year", [
             O("fees", "Let fees rise by £285 a year", "Universities get about £0.3bn a year more, two thirds of it from students. Voters under 25 think less of the government for two years",
@@ -149,14 +156,14 @@ def later(O, side, standing) -> list[dict]:
         # (new_policies.py). Crossings: rare before 2019, 45,755 in 2022 (Home Office).
         question("small_boats", when(0.2, f"{MONTH} >= {JUN}", f"{MONTH} <= {SEP}"), 30,
                  "Small boats",
-                 "More people are crossing the Channel in small boats than ever, thousands in a month. Those who claim asylum wait in hotels for a decision", [
+                 "Tens of thousands of people a year cross the Channel in small boats. Those who claim asylum wait in hotels for a decision", [
             O("patrols", "Pay for more French patrols", "About £0.2bn a year for three years. Voters of 50 and over approve for a year",
               {"procurement": "round({base} * select({age} < 36, 1.0006, 1.0))",
                "government_standing": standing(12, other="select(type_age >= 3, 0.01, 0.0)")}, capital=2.0, party=1.0),
             O("offshore", "Send claimants abroad", "A treaty and a law to send them to another country, about £0.3bn over two years. The courts may stop the flights. Leave voters approve and Remain voters object",
               {"procurement": "round({base} * select({age} < 24, 1.0006, 1.0))",
                "government_standing": standing(24, leave=0.02, remain=-0.02)}, capital=10.0, party=side(8.0, -14.0)),
-            O("routes", "Open safe routes", "5,000 refugees a year for four years, about £0.2bn a year. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve",
+            O("routes", "Open safe routes", "5,000 refugees a year for four years. The cost rises as they come, about £0.7bn over the four years. Net migration is 5,000 a year higher. Leave voters are angry and Remain voters approve",
               {"refugees_supported": "{base} + times_step(events_safe_routes / year) * select({age} < 48, 1.0, 0.0)",
                "policy_migration_factor": "{base} + select({age} < 48, 5.0 * visa_migration_scale / (year * per_step(sum(net_migration, region))), 0.0)",
                "government_standing": standing(12, leave=-0.02, remain=0.015)}, party=side(-8.0, 5.0))]),

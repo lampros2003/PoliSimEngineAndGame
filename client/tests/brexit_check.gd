@@ -120,6 +120,8 @@ func _initialize() -> void:
 				fault = _brexit_faults(name, answer, promised)
 			if fault == "":
 				fault = await _part_faults(name, answer, promised)
+			if fault == "" and answer == 1 and MOVES_LINE.has(name):
+				fault = await _line_faults(d)
 			if fault != "":
 				return _fail(fault)
 	if chosen.is_empty() and not look and not world:
@@ -140,6 +142,27 @@ func _initialize() -> void:
 		return _fail("only %d answers were given" % answers_given)
 	print("brexit_check: the exit clock's card as the model has it, with the whips' count; %d questions put, each sheet showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, capital, vote, exit day and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
 	quit(0)
+
+
+## Questions whose first answer moves a line of the Budget: the line, and what its card calls the cause
+## where it is not the question.
+const MOVES_LINE := {"events_defence_summit": ["procurement", ""], "events_steelworks": ["subsidies", ""], "events_pay_claim": ["public_pay", "Pay claims met"]}
+
+
+## The card of the line an answer just moved gives the answer as one cause, by the question's name, and leaves
+## nothing over: its months were a cause of their own beside it, each with the whole sum ("" when so).
+func _line_faults(d: Dictionary) -> String:
+	var line: Array = MOVES_LINE[str(d["name"])]
+	main.report.dismiss()
+	main.open_indicator(line[0])
+	await _until(func() -> bool: return main.current_trace() != null and main.current_trace()._bars.size() > 0)
+	var causes: Array = main.current_trace()._rows.find_children("*", "Button", true, false).map(func(b): return b.text)
+	var cause: String = line[1] if line[1] != "" else str(d["label"])
+	await _shot("line-" + str(d["name"]).trim_prefix("events_"))
+	main.close_popup()
+	if causes.count(cause) != 1 or causes.has("Other") or causes.any(func(words): return str(words).begins_with("Events ")):
+		return "%s: the card of %s gives the causes %s" % [d["name"], line[0], causes]
+	return ""
 
 
 ## The country leaves with no deal: the sheet put when exit day is close gives the months to it as the
