@@ -44,7 +44,6 @@ func _initialize() -> void:
 	var card = main.policy_card()
 	if main.add_sheet_open() or card == null or card.key != key or not card.introducing or card.draft.is_empty() or card.put_button.disabled:
 		return _fail("choosing %s: sheet %s, popup %s" % [key, main.add_sheet_open(), main.popup_kind()])
-	var lever: String = card.levers[0]
 	card.put_button.pressed.emit()
 	await _settle()
 	if not board.nodes.get(key, {}).get("ghost", false):

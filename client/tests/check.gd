@@ -102,6 +102,33 @@ func _key(code: Key, shift := false, ctrl := false) -> void:
 		await process_frame
 
 
+## The left button pressed and let go at `at`, a frame after each; the second press of a double click with `double`.
+func _click_at(at: Vector2, double := false) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.double_click = double and pressed
+		event.position = at
+		event.global_position = at
+		root.push_input(event)
+		await process_frame
+
+
+## The same with the pointer moved there first.
+func _point_and_click(at: Vector2, double := false) -> void:
+	_point(at)
+	await process_frame
+	await _click_at(at, double)
+
+
+func _point(at: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move)
+
+
 static func _key_event(code: Key, pressed := true, unicode := 0) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = code
@@ -134,6 +161,23 @@ func _params(values: Dictionary) -> void:
 	if error != "":
 		push_error(_check_name() + ": " + error)
 	main._params_set += 1
+
+
+var _settings: Variant = null  # the player's settings file, null where there was none
+
+
+## Reads the player's settings, for a check that changes them; `_put_back_settings` sets them back.
+func _keep_settings() -> void:
+	_settings = FileAccess.get_file_as_bytes("user://settings.cfg") if FileAccess.file_exists("user://settings.cfg") else null
+
+
+func _put_back_settings() -> void:
+	if _settings != null:
+		var file := FileAccess.open("user://settings.cfg", FileAccess.WRITE)
+		file.store_buffer(_settings)
+		file.close()
+	elif FileAccess.file_exists("user://settings.cfg"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://settings.cfg"))
 
 
 ## Loads the save and waits until the game stands at month `at`; whether it does.

@@ -73,8 +73,9 @@ party's base work for either side. The deck of extra questions of 2025 is not in
 their deck (`[play.events]`), after the cabinet and the party. Its id is `events`, so its
 elements are `events_...` and the client states their figures as it does the 2025 deck's.
 
-- State: `events_talks_stage` (rounds done, 6 a deal ratified), `events_deal_place` (0 a close
-  deal to 4 no deal; 2 at the start), `events_exit_month` (22, March 2019), `events_brexit_stage`
+- The deal has four parts, each a place from 0 (close to the EU) to 4 (apart): trade (`events_deal_place`, 2 at the
+  start), money, borders and laws (`PARTS`; `docs/S51-PLAN.md`). The EU signs at 50 of 100 of its acceptance.
+- State: `events_talks_stage` (rounds done, 6 a deal ratified), `events_exit_month` (22, March 2019), `events_brexit_stage`
   (0 a member, 1 left with a deal, 2 left with no deal, 4 stayed), the timetable of votes,
   elections and a referendum.
 - Stage S43.4: the Brexit aim, `brexit_line` (policies.toml, from `brexit.LINE`: 0 single market
@@ -84,8 +85,8 @@ elements are `events_...` and the client states their figures as it does the 202
 - The deal vote is the whips' count over the dimension `events_whip` (stage S43.4): the
   Conservatives and Labour in three wings each (One Nation 25% at 1.5, Mainstream 50% at 2.5,
   Brexiteers 25% at 3.5; Socialist left 15% at 1.5, Moderates 70% at 0.5, Heartland 15% at
-  2.5) and each other party at its place. A wing or party backs the deal in full while the text
-  is within its room of its place: 0.5 + (room − distance) / 2, clamped to 0 and 1. Your own
+  2.5) and each other party at its place. Each judges the four parts by its own lines (`LINES`), and the distance is
+  their weighted sum. A wing or party backs the deal in full while the text is well within its room. Your own
   wings' room is 1.5, plus 0.05 a point of party standing over 60, less 0.2 a step your aim
   sits from them, plus 0.75 for the largest wing and 0.6 after a promised say; partners 1.0
   (the DUP none with the Irish guarantee unless paid), the main opposition 0.5 at most a tenth,
@@ -136,9 +137,9 @@ elements are `events_...` and the client states their figures as it does the 202
   July 2019 has £30bn, then £34bn to £24bn. It counts tariffs of £6bn to £10bn a year, which the
   game has not, and no saving of the payments to the EU, which the game has.
 - Net payments of £750m a month stop at exit, half of them kept at the close end of the line.
-  A deal pays the settlement, £200m a month for eight years (about £19bn). Free movement ends
-  with any deal past the line's 0 and with no deal; EU net migration then falls by 80,000 a
-  year, and the labour force with it.
+  A deal pays the settlement by its money part: at £35bn, £200m a month for eight years after the transition (about
+  £19bn). Free movement ends by the borders part, wholly from 3 on and with no deal; EU net migration then falls by up
+  to 80,000 a year, and the labour force with it.
 - What each ending does, fifteen years on, against staying in (`tests/test_brexit_economy.py`):
 
   | Ending | GDP | Consumer prices | Business investment | Exports |
@@ -214,8 +215,10 @@ Parliament (`pledge_months_ahead`: 60 in May 2017), and the June 2017 election n
 them nor asks for new ones. An election called early judges them in full (`brexit.toml` patches
 `pledge_weight`).
 
-A pledge renewed for a later term is set from the statistic as it stands then. Net migration asks for a fifth less, and
-the waiting list for 600,000 more at most, not the first term's change.
+A pledge renewed for a later term is set from the statistic as it stands then. Net migration asks for a fifth less,
+emissions for 24% less, and the waiting list for 600,000 more at most, not the first term's change. Homes ask for no more
+than 300,000 a year and the deficit for no less than 1.1% of GDP. Homes, the deficit and emissions are not offered near
+those goals (emissions': 68% below 1990). `tests/test_uk2017_renewed.py` holds this.
 
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|

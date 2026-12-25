@@ -69,9 +69,7 @@ func _initialize() -> void:
 		main.open_node(item.get_slice(":", 0) + ":" + item.get_slice(":", 1))
 		await _settle()
 		main.policy_card().type_value(main.policy_card().levers[0], float(item.get_slice(":", 2)))
-		var until := Time.get_ticks_msec() + 30000
-		while main.policy_card().year_shown.is_empty() and Time.get_ticks_msec() < until:
-			await process_frame
+		await _until(func() -> bool: return not main.policy_card().year_shown.is_empty())
 	# The pointer of whoever runs this must not point at the board for the picture.
 	main.board.input_enabled = false
 	main.board.set_hover("")

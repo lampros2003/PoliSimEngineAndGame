@@ -48,6 +48,10 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pipeline import write_csv  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
 OUT = ROOT / "models" / "uk" / "data" / "elections"
@@ -93,14 +97,6 @@ def bloc_of_2017(row: dict) -> str:
     if row["Country name"] == "Northern Ireland":
         return "northern_ireland" if row["Main party name"] == NI_PARTY else "other"
     return PARTY_BLOC_2017.get(row["Main party name"], "other")
-
-
-def write(path: Path, header: list[str], rows: list[list]) -> None:
-    buffer = io.StringIO()
-    w = csv.writer(buffer, lineterminator="\n")
-    w.writerow(header)
-    w.writerows(rows)
-    path.write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
 
 
 def census(name: str, column_of) -> dict[str, dict[str, int]]:
@@ -203,9 +199,9 @@ def main() -> int:
             problems.append(f"{age[code]['name']}: residents aged 16 and over differ between the census tables")
 
     OUT.mkdir(parents=True, exist_ok=True)
-    write(OUT / "ge2024.csv", SEAT_COLUMNS, seat_rows(seats))
-    write(OUT / "census_pcon.csv", ["code", *AGES, *WORK.values()],
-          [[c, *(age[c][a] for a in AGES), *(work[c].get(k, 0) for k in WORK.values())] for c in sorted(ew)])
+    write_csv(OUT / "ge2024.csv", SEAT_COLUMNS, seat_rows(seats))
+    write_csv(OUT / "census_pcon.csv", ["code", *AGES, *WORK.values()],
+              [[c, *(age[c][a] for a in AGES), *(work[c].get(k, 0) for k in WORK.values())] for c in sorted(ew)])
 
     totals, won, by_bloc = blocs_table(seats, total_valid)
     lines = ["# The 2024 general election and the census by constituency", "",
@@ -253,8 +249,8 @@ def main_2017(cache: Path) -> int:
                                                               bloc_of_2017)
         problems += found
         tables[year] = (seats, total_valid, total_electorate)
-        write(out / f"ge{year}.csv", [*SEAT_COLUMNS, "sinn_fein"],
-              [[*row, int(seats[row[0]]["other_party"] == SINN_FEIN)] for row in seat_rows(seats)])
+        write_csv(out / f"ge{year}.csv", [*SEAT_COLUMNS, "sinn_fein"],
+                  [[*row, int(seats[row[0]]["other_party"] == SINN_FEIN)] for row in seat_rows(seats)])
         for name in (f"ge{year}.csv", f"ge{year}parties.csv"):
             lines.append(f"| {name} | `{hashlib.sha256((cache / name).read_bytes()).hexdigest()[:16]}...` |")
     if set(tables["2015"][0]) != set(tables["2017"][0]):

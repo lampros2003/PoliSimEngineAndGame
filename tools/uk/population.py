@@ -34,13 +34,16 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import io
 import json
 import math
 import sys
 from pathlib import Path
 
 import openpyxl
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pipeline import write_csv  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
@@ -76,14 +79,6 @@ def rows_of(sheet) -> dict[str, tuple]:
         if row and row[0]:
             out[row[0]] = row
     return {"header": header, **out}
-
-
-def write_csv(path: Path, header: list[str], rows: list[list]) -> None:
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(header)
-    writer.writerows(rows)
-    path.write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
 
 
 def source_rows(cache: Path, files: tuple[tuple[str, str], ...]) -> list[str]:

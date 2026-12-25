@@ -30,15 +30,11 @@ extends "res://tests/check.gd"
 
 const Focus := preload("res://scripts/focus.gd")
 
-var _settings: PackedByteArray
-var _had_settings := false
 var _said := PackedStringArray()
 
 
 func _initialize() -> void:
-	_had_settings = FileAccess.file_exists("user://settings.cfg")
-	if _had_settings:
-		_settings = FileAccess.get_file_as_bytes("user://settings.cfg")
+	_keep_settings()
 	await _open_game()
 	root.size = Vector2i(1366, 768)  # after the first frames, as focus_check (a window made headless is 64 across until then)
 	await _frames(6)
@@ -184,7 +180,7 @@ func _initialize() -> void:
 	main.report.dismiss()
 	# A button clicked with the pointer, its sheet shut with Esc: Space is still the month.
 	_release()
-	await _click(budget_button)
+	await _point_and_click(budget_button.get_global_rect().get_center())
 	await _opened()
 	if main.overlay_open() != "budget":
 		return _fail("a click on the Budget button did not open it")
@@ -771,12 +767,7 @@ func _release() -> void:
 
 ## Every question waiting answered (with its first answer), so a run of months goes on.
 func _answer() -> void:
-	for i in 4:
-		var waiting: Array = main.unanswered_dilemmas()
-		if waiting.is_empty():
-			break
-		main.answer_dilemma(str(waiting[0]["name"]), 1)
-		await _settle()
+	await _answer_each()
 	main.report.dismiss()
 
 
@@ -798,24 +789,6 @@ func _who() -> String:
 	return "nothing" if f == null else "%s %s" % [f.get_class(), f.name]
 
 
-## A left click in the middle of `control`, as from the mouse.
-func _click(control: Control) -> void:
-	var at := control.get_global_rect().get_center()
-	var move := InputEventMouseMotion.new()
-	move.position = at
-	move.global_position = at
-	root.push_input(move)
-	await process_frame
-	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = at
-		event.global_position = at
-		event.pressed = pressed
-		root.push_input(event)
-		await process_frame
-
-
 func _ctrl(code: Key) -> void:
 	await _key(code, code == KEY_PLUS, true)
 
@@ -824,12 +797,7 @@ func _ctrl(code: Key) -> void:
 func _tidy() -> void:
 	if main != null and main.save_path != "" and main.save_path.ends_with("keyboard_check.psave") and FileAccess.file_exists(main.save_path):
 		DirAccess.remove_absolute(main.save_path)
-	if _had_settings:
-		var file := FileAccess.open("user://settings.cfg", FileAccess.WRITE)
-		file.store_buffer(_settings)
-		file.close()
-	elif FileAccess.file_exists("user://settings.cfg"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://settings.cfg"))
+	_put_back_settings()
 
 
 func _fail(message: String) -> void:

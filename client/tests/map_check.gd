@@ -105,7 +105,7 @@ func _initialize() -> void:
 			return _fail("at %s the pointer on the North marks out %d on the map, %d in the table" % [size, map.chosen, main.politics.place_chosen])
 		if main.politics._places.is_visible_in_tree():
 			return _fail("the places' table is open before the map is pressed")
-		await _click(spot)
+		await _click_at(spot)
 		await _frames(8)
 		if not main.politics._places.is_visible_in_tree() or main.politics._groups.is_visible_in_tree():
 			return _fail("at %s a press on the map did not open the country by place alone" % [size])
@@ -188,14 +188,3 @@ func _move(to: Vector2) -> void:
 	event.global_position = to
 	root.push_input(event)
 	await _frames(3)
-
-
-func _click(at: Vector2) -> void:
-	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = pressed
-		event.position = at
-		event.global_position = at
-		root.push_input(event)
-		await process_frame

@@ -58,9 +58,7 @@ func _cell(text: String, color := Palette.TEXT, right := true, kind := "body") -
 	return Palette.cell(text, color, right, kind, 130)
 
 
-## A heading, a line and a total all start on the names' column's own left edge,
-## by the layout: a link has no room at its sides now, and the totals are no longer set in
-## from it by two spaces (which put them 3 px off the lines).
+## A heading, a line and a total all start on the names' column's own left edge.
 func _section(title: String) -> void:
 	_grid.add_child(_cell(title, Palette.MUTED, false, "caption"))
 	for i in 4:

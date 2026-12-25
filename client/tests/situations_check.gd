@@ -135,12 +135,7 @@ func _borrowing_warning() -> String:
 
 ## A month, any question it puts answered with its first answer.
 func _month() -> void:
-	for i in 4:
-		var waiting: Array = main.unanswered_dilemmas()
-		if waiting.is_empty():
-			break
-		main.answer_dilemma(str(waiting[0]["name"]), 1)
-		await _settle()
+	await _answer_each()
 	main.advance(1)
 	await _settle()
 

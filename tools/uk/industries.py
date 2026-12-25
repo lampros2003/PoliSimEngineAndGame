@@ -28,9 +28,7 @@ the same dataset) into models/uk2017/data/ by the same rules.
 
 from __future__ import annotations
 
-import csv
 import hashlib
-import io
 import json
 import sys
 from pathlib import Path
@@ -38,7 +36,7 @@ from pathlib import Path
 import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pipeline import year_and_cache  # noqa: E402
+from pipeline import write_csv, year_and_cache  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
@@ -155,23 +153,16 @@ def main(year: str = "2024", cache: Path = CACHE) -> int:
                   f"difference {total_gva - published:,.1f}.")
     problems += abs(total_gva - published) > 1
 
-    def write(path: Path, header: list[str], data: list[list]) -> None:
-        buffer = io.StringIO()
-        w = csv.writer(buffer, lineterminator="\n")
-        w.writerow(header)
-        w.writerows(data)
-        path.write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
-
-    write(out / "industries.csv",
-          ["industry", "label", "output", "domestic_inputs", "imported_inputs", "product_taxes", "compensation",
-           "operating_surplus", "production_taxes", "gva", "households", "government", "investment", "exports"],
-          out_rows)
-    write(out / "io_domestic.csv", ["from", "to", "value"],
-          [[a, b, round(z[a][b], 3)] for a in names for b in names])
+    write_csv(out / "industries.csv",
+              ["industry", "label", "output", "domestic_inputs", "imported_inputs", "product_taxes", "compensation",
+               "operating_surplus", "production_taxes", "gva", "households", "government", "investment", "exports"],
+              out_rows)
+    write_csv(out / "io_domestic.csv", ["from", "to", "value"],
+              [[a, b, round(z[a][b], 3)] for a in names for b in names])
     purchasers = by_code["Total intermediate use at purchaser's prices"]
-    write(out / "io_final_totals.csv", ["use", "total_purchasers_prices", "domestic_basic_prices"],
-          [[k, round(sum(num(purchasers[col_index[c]]) for c in cols), 3), round(sum(final[a][k] for a in names), 3)]
-           for k, cols in FINAL.items()])
+    write_csv(out / "io_final_totals.csv", ["use", "total_purchasers_prices", "domestic_basic_prices"],
+              [[k, round(sum(num(purchasers[col_index[c]]) for c in cols), 3), round(sum(final[a][k] for a in names), 3)]
+               for k, cols in FINAL.items()])
 
     data = (cache / source).read_bytes()
     meta_path = cache / source.replace(".xlsx", ".meta.json")

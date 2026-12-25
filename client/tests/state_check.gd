@@ -79,8 +79,8 @@ func _initialize() -> void:
 func _double_click() -> void:
 	var key: String = main.board.keys_of("indicator")[0]
 	var at: Vector2 = main.board.nodes[key]["pos"] + main.board.global_position
-	await _click(at)
-	await _click(at, true)
+	await _point_and_click(at)
+	await _point_and_click(at, true)
 	await _settle()
 	if not main.popup.is_open():
 		_fail("1. a double click on %s shut the card the first click opened" % key)
@@ -91,8 +91,8 @@ func _double_click() -> void:
 		main.report.set_report("A month", [])
 	main.report.dismiss()
 	var date: Control = main.get("_date")
-	await _click(date.get_global_rect().get_center())
-	await _click(date.get_global_rect().get_center(), true)
+	await _point_and_click(date.get_global_rect().get_center())
+	await _point_and_click(date.get_global_rect().get_center(), true)
 	await _settle()
 	if not main.report.visible:
 		_fail("1. a double click on the date shut the report the first click opened")
@@ -289,7 +289,7 @@ func _press_while_busy() -> void:
 	var busy: bool = main.game.is_busy()
 	main._month_key()  # Space
 	var button: Button = main._advance[0]
-	await _click(button.global_position + button.size / 2.0)
+	await _point_and_click(button.global_position + button.size / 2.0)
 	await _settle()
 	await _frames(10)
 	await _settle()
@@ -577,23 +577,6 @@ func _layout() -> Dictionary:
 		var n: Dictionary = board.nodes[key]
 		out[key] = [(n["pos"] as Vector2).round(), roundf(float(n["r"])), (n.get("label_rect", Rect2()) as Rect2).position.round(), n.get("lines", PackedStringArray())]
 	return out
-
-
-func _click(at: Vector2, double := false) -> void:
-	var move := InputEventMouseMotion.new()
-	move.position = at
-	move.global_position = at
-	root.push_input(move)
-	await process_frame
-	for pressed in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.pressed = pressed
-		e.double_click = double and pressed
-		e.position = at
-		e.global_position = at
-		root.push_input(e)
-		await process_frame
 
 
 func _fail(message: String) -> void:

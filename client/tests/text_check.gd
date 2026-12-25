@@ -20,8 +20,6 @@ const Focus := preload("res://scripts/focus.gd")
 const VIEW := Vector2i(1366, 768)
 
 var _faults := PackedStringArray()
-var _kept_settings := ""
-var _had_settings := false
 var _states := 0
 var _names := PackedStringArray()
 
@@ -30,9 +28,7 @@ func _initialize() -> void:
 	var lint := _lint()
 	for line in lint:
 		_faults.append(line)
-	_had_settings = FileAccess.file_exists("user://settings.cfg")
-	if _had_settings:
-		_kept_settings = FileAccess.get_file_as_string("user://settings.cfg")
+	_keep_settings()
 	await _run()
 	_put_back_settings()
 	if not _faults.is_empty():
@@ -191,9 +187,7 @@ func _states_fit() -> void:
 	if main.answer_figures == null or not is_instance_valid(main.answer_figures):
 		_faults.append("no question was put in a year (month %d)" % main.game.steps_done())
 	else:
-		var until := Time.get_ticks_msec() + 30000
-		while main.answer_figures.measuring and Time.get_ticks_msec() < until:
-			await process_frame
+		await _until(func() -> bool: return not main.answer_figures.measuring)
 		await _open()
 		if main.answer_figures.measuring:
 			_faults.append("the question's figures never came")
@@ -403,15 +397,6 @@ static func _arguments(code: String, from: int) -> PackedStringArray:
 
 
 # ---------------------------------------------------------------------------- waiting
-
-func _put_back_settings() -> void:
-	if _had_settings:
-		var file := FileAccess.open("user://settings.cfg", FileAccess.WRITE)
-		file.store_string(_kept_settings)
-		file.close()
-	elif FileAccess.file_exists("user://settings.cfg"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://settings.cfg"))
-
 
 ## The game's own wait after a resize, in which it holds the size of text to the window.
 func _resized() -> void:

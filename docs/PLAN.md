@@ -224,5 +224,5 @@ The open decisions are in `docs/DECISIONS.md`. These asks are not decisions:
 | Item | From | Plan |
 |---|---|---|
 | Data licences not confirmed | S0 | The owner's check before any release |
-| No benchmark on real hardware | S0 | The owner runs the bundled benchmark. On a four-core server the engine takes 30 to 55 ms a month for the 2017 game |
+| No benchmark on real hardware | S0 | The owner runs the bundled benchmark. On a four-core server the engine takes about 12 ms a month for the 2017 game |
 | The later world shocks of the 2017 game are a skeleton | S43.9 | Switched off, at the owner's word (`models/uk2017/README.md`) |

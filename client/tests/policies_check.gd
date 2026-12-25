@@ -214,9 +214,7 @@ func _initialize() -> void:
 ## Waits for a policy popup's year ahead and returns it as {label: change}.
 func _year(card) -> Dictionary:
 	card.year_shown = []
-	var until := Time.get_ticks_msec() + 30000
-	while card.year_shown.is_empty() and Time.get_ticks_msec() < until:
-		await process_frame
+	await _until(func() -> bool: return not card.year_shown.is_empty())
 	var out := {}
 	for row in card.year_shown:
 		out[row[0]] = row[1]

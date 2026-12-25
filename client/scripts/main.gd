@@ -3932,8 +3932,7 @@ func _month_key_runs() -> bool:
 
 
 ## Space runs a month; Enter never does. Enter presses what holds the keyboard (Next
-## month too, when it holds it) and does nothing when nothing does: one key that both pressed
-## things and spent a month kept costing months by accident (docs/S25-PLAN.md).
+## month too, when it holds it) and does nothing when nothing does, so no month is spent by accident.
 func _is_month_key(event: InputEvent) -> bool:
 	return event is InputEventKey and event.pressed and not event.echo and started \
 		and event.keycode == KEY_SPACE \
@@ -4903,8 +4902,7 @@ func _own_bloc() -> int:
 
 ## Election night. The results, and the end of the game if the player lost.
 ## A run of months ("3 months", "Year") arrives as one event, so an election in any
-## of its months counts, not only one in its last: a year run across an election the player
-## lost used to pass it by, and left the player governing.
+## of its months counts, not only one in its last.
 func _announce_election() -> void:
 	var settings: Dictionary = play.get("politics", {})
 	if settings.is_empty():
