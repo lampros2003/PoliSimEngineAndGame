@@ -377,6 +377,8 @@ func _initialize() -> void:
 	main.close_popup()
 	await _settle()
 	main.hover("policy:income_tax")
+	# A bill put clears the links of the old rate; the policy pointed at is measured first, at the new one.
+	await _until(func() -> bool: return not board._links.is_empty(), 20.0)
 	if board.linked("policy:income_tax").is_empty() or board._links.is_empty():
 		return _fail("pointing at Income tax shows no links")
 	var centre: Dictionary = board.nodes["centre"]

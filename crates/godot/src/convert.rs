@@ -9,7 +9,7 @@ use polisim_core::session::{Forecast, Outlook};
 use polisim_core::{Explanation, Link, Model, Num, RawValue, Ty, Val, triggers};
 
 use crate::pack;
-use crate::worker::EventData;
+use crate::worker::{EventData, Until};
 
 pub(super) fn val(v: Val) -> Variant {
     match v {
@@ -356,7 +356,14 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
             if let Ok(answers) = &result {
                 let (none, given) = answers.runs.split_last().expect("the copy with no answer");
                 for (i, (name, _)) in answers.none.rows.iter().enumerate() {
-                    let at = answers.month_of(i, until.get(name).copied().unwrap_or(answers.months));
+                    let at = answers.month_of(
+                        i,
+                        match until.get(name) {
+                            Some(Until::Month(month)) => *month,
+                            Some(Until::Holds(row)) => answers.first_month_of(row),
+                            None => answers.months,
+                        },
+                    );
                     let of = |run: &Vec<Vec<Val>>| val(run[at as usize - 1][i]);
                     rows.set(name.as_str(), &given.iter().map(of).collect::<VarArray>());
                     whatever.set(name.as_str(), &of(none));

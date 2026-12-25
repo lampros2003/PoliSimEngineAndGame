@@ -42,6 +42,7 @@ import tomllib
 import unittest
 
 from tests.support import MODS_2017 as MODS, SIDES_2017, UK2017, load_scenario, opened, played
+from tests.test_uk2017_choices import play_of
 from engine import Model, Simulation, run_side_by_side
 from brexit import DUP, ECONOMY, EU_SIGNS, LINES, MAR_2019, MONEY_BILL, PARAMS, PARTS, PART_STATE, QUESTIONS, WHIPS
 import voters
@@ -57,7 +58,7 @@ FORCED = range(1, 9)  # The games each answer is put in, and those of the aim's 
 KEPT = ["step", "player_governs", "election_now", "events_brexit_stage", "events_exit_month", "events_month",
         "events_months_left", "events_lost_now", "events_passed_now", "events_referendum_now", "events_remain_won",
         "events_vote_majority", "events_majority_now", "events_whip_counted", "events_remain_share",
-        "events_deal_vote_majority_1", "events_talks_stage"]
+        "events_deal_vote_majority_1", "events_talks_stage", "events_months_to_vote", "months_to_election"]
 
 
 def play(model: Model, scenario, seed: int, months: int = MONTHS) -> dict:
@@ -220,6 +221,18 @@ class Brexit(unittest.TestCase):
         # months after the first (seed 1013, months 22 and 25) now has a clear result at 22. The
         # elections fall in months 22 and 23.
         self.assertGreater(len(elections), 1, elections)  # the 2019 election is not fixed to a month
+
+    def test_the_countdown_to_the_election_counts_one_called_early(self):
+        # The row the board and Parliament read (`months_to_election` in [play.politics]): 1 in the month before any
+        # election, 0 in its month, and the model's own count else.
+        early = 0
+        for side, game in [*self.all_games(), *self.wider]:
+            self.assertEqual(play_of(side)["politics"]["months_to_election"], "events_months_to_vote")
+            for row, after in zip(game["rows"][2:], game["rows"][3:]):
+                early += after["election_now"] and row["months_to_election"] > 1
+                want = 1 if after["election_now"] else 0 if row["election_now"] else row["months_to_election"]
+                self.assertEqual(row["events_months_to_vote"], want, (side, row["step"]))
+        self.assertGreater(early, 5)
 
     def test_the_exit_clock_counts_down(self):
         for side, game in self.all_games():

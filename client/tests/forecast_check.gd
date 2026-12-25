@@ -52,6 +52,21 @@ func _initialize() -> void:
 		var best := float(main.board.effects["basic_rate"].get(row, 0.0))  # Income tax's first lever
 		if signf(best) != float(link["sign"]):
 			return _fail("the link to %s points %s, the table %s" % [row, link["sign"], best])
+	# A bill put while its policy is pointed at: no line, and no figure of a line, is left from the setting before it, and
+	# the lines that come are the new table's, though the pointer goes to another policy meanwhile.
+	while main.effects_running or not main._effects_timer.is_stopped():
+		await process_frame
+	var old_table: Dictionary = main.board.effects["basic_rate"]
+	main.type_lever("basic_rate", 45.0)
+	if main.board.effects.has("basic_rate") or main.board._links.any(func(l): return l["from"] == "policy:income_tax"):
+		return _fail("a bill put, and the board still shows what the setting before it did: %s" % [main.board._links])
+	main.hover("policy:vat")
+	main._hover_first()
+	main.hover("policy:income_tax")
+	while main.effects_running or not main.board.effects.has("basic_rate"):
+		await process_frame
+	if main.board.effects["basic_rate"] == old_table or not main.board._same_links(main.board._links, main.board.links_for("policy:income_tax")) or main.board._links.is_empty():
+		return _fail("the table is whole and Income tax's lines are %s, not %s" % [main.board._links, main.board.links_for("policy:income_tax")])
 	main.hover("")
 	# A value typed while the engine is on an earlier request: the update that request sends
 	# back was made before the change, and must not take it out of what the interface holds.

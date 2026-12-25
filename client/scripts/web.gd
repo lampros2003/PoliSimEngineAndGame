@@ -245,6 +245,7 @@ var _links: Array = []  # {from, to, sign, strength, measured, points, tone, tag
 var _link_tags: Array = []  # the sign tags' boxes on the links shown
 var _linked := {}  # the keys the links shown touch
 var _link_key := ""
+var _links_stale := false  # a lever was changed since the table was whole
 var _draw_in := 1.0
 var _flow := 0.0
 var _dim := false  # the board faded round the node pointed at
@@ -4817,10 +4818,34 @@ func select(key: String) -> void:
 ## The table of effects is whole: the links on screen are drawn with it. Nothing else on the board
 ## shows it.
 func effects_done() -> void:
+	if _links_stale:
+		_links_stale = false
+		_show_fresh_links()
 	if open_area != "":  # opened, or opened again by a load, before its effects were in
 		_light_open()
 		queue_layers()
 	_link_layer.queue_redraw()
+
+
+## What was measured of a lever is from its old setting: it goes, its lines with it, until it is measured
+## again. Lines held under the pointer meanwhile are drawn afresh once the table is whole.
+func forget_effects(lever: String) -> void:
+	if not effects.erase(lever):
+		return
+	_scales.clear()
+	_links_stale = true
+	_show_fresh_links()
+
+
+func _show_fresh_links() -> void:
+	var key := focus_key()
+	if key == "" or key != _link_key or not nodes.has(key):
+		return
+	var fresh := links_for(key)
+	if not _same_links(fresh, _links):
+		_set_links(fresh)
+		link_sets += 1
+		_link_layer.queue_redraw()
 
 
 ## New measured effects arrived. The links on screen stay steady. The same
@@ -5064,13 +5089,7 @@ const STANDING_LEAST := 0.05
 
 func set_standing(table: Dictionary) -> void:
 	_standing = table
-	var key := focus_key()
-	if key != "" and key == _link_key and nodes.has(key):
-		var fresh := links_for(key)
-		if not _same_links(fresh, _links):
-			_set_links(fresh)
-			link_sets += 1
-			_link_layer.queue_redraw()
+	_show_fresh_links()
 
 
 ## Which way a lever stands from `from` to `to`: +1, -1, or 0 where it has not moved.

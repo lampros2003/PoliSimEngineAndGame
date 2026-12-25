@@ -2963,6 +2963,7 @@ func _node_content(key: String) -> Control:
 		card.repeal_pressed.connect(func(name: String) -> void: _lever_typed(name, _typed_off(key)))
 		card.lever_cancelled.connect(func(name: String) -> void:
 			game.cancel_lever(name)
+			_effects_stale(name)
 			Sound.play("withdraw")
 			_refresh()
 			_forecast_timer.start())  # "In a year" kept the figures of the change withdrawn
@@ -4295,6 +4296,8 @@ func can_advance() -> bool:
 func _lever_typed(name: String, raw: String) -> void:
 	var cost: float = game.bill_cost(name, raw)
 	var refused := game.set_lever(name, raw)
+	if refused == "":
+		_effects_stale(name)
 	if refused == "" and cost >= 0.0:
 		_costs[name] = cost
 	else:
@@ -4459,6 +4462,7 @@ var effects_running := false
 ## The levers measured since this month began (or the game was loaded), and how
 ## many times the table was asked for (for the checks: a loaded table is never asked again).
 var _measured := {}
+var _table_asked := false  # the engine was asked for it since then, and makes it again when a lever changes
 var effects_requests := 0
 
 
@@ -4467,6 +4471,16 @@ func _request_effects() -> void:
 		_effects_timer.start()
 		return
 	_ask_effects(_focus_levers())
+
+
+## A lever's change is put or withdrawn: what the table said of it was from its old setting. The engine
+## measures every lever again, this one first, so none counts as measured; a loaded game's table, which the
+## engine did not make, is asked for.
+func _effects_stale(lever: String) -> void:
+	_measured.clear()
+	board.forget_effects(lever)
+	if not _table_asked:
+		_want_effects()
 
 
 ## Asks for the levers not yet measured this month, those of `first` first
@@ -4483,6 +4497,7 @@ func _ask_effects(first: PackedStringArray) -> void:
 	if levers.is_empty():
 		return  # all in (a loaded game's saved table, say): nothing to ask
 	effects_requests += 1
+	_table_asked = true
 	effects_running = game.request_effects_first(first, levers, 12)
 	board.measuring = effects_running
 
@@ -5164,18 +5179,18 @@ func ask_dilemma() -> void:
 ## Asks the engine for a look at a question's answers, once a tag. It runs a year, whatever other questions
 ## come in it (they wait unanswered, the same for every answer), and reads each figure in the month the
 ## answers have done their work on it (the engine's `Answers::month_of`): a year on for what lasts, the month
-## it ends in for what does not. What voters think is read no later than the election, for past it the approval is the
-## new parliament's (it starts again from the vote), and what an answer costs in capital after its first month.
+## it ends in for what does not. What voters think is read no later than the election, one that an
+## answer calls too, for past it the approval is the new parliament's (it starts again from the vote), and what an answer costs in capital after its first month.
 func _ask_answers(name: String, tag: String) -> void:
 	if _look_asked == tag:
 		return
 	_look_asked = tag
 	var until := {_capital_earned(): 1}
-	var left: Variant = _months_left()
-	if left != null and int(left) >= 1 and int(left) < AnswerFigures.MONTHS:
-		until[_approval_key().trim_prefix("-")] = int(left)
+	var election := str(play.get("politics", {}).get("election", ""))
+	if election != "":
+		until[_approval_key().trim_prefix("-")] = election
 		for key in board.keys_of("group"):
-			until[str(board.nodes[key]["row"]).trim_prefix("-")] = int(left)
+			until[str(board.nodes[key]["row"]).trim_prefix("-")] = election
 	game.request_answers(name, AnswerFigures.MONTHS, until, tag)
 
 
@@ -5220,8 +5235,10 @@ func _event_kinds(name: String) -> Array:
 	if game.latest(str(_whips().get("counted", ""))) == false:
 		kinds.erase("majority")
 	# A column that reads the same for every answer tells nothing of the choice (the partners' on a side whose
-	# partners no answer moves, GDP in the end after no deal); how the vote would go and the odds stay as asked.
-	kinds = kinds.filter(func(kind): return kind in ["majority", "chance"] or _event_kind_differs(name, kind))
+	# partners no answer moves, GDP in the end after no deal); how the vote would go and the odds stay as asked,
+	# but odds of nought for every answer (a vote of confidence with a majority) give their room to a figure.
+	kinds = kinds.filter(func(kind): return kind == "majority" or _event_kind_differs(name, kind) \
+		or kind == "chance" and not is_zero_approx(float(game.latest("%s_chance_1" % name))))
 	var room := get_viewport_rect().size.x - 2.0 * 24.0 - 64.0 - WORDS_LEAST
 	var most := floori(room / _column_width()) - FIXED_COLUMNS
 	# The deal's sheet has GDP in the end on its gauge, so prices leave the answers' words room.
@@ -5556,9 +5573,9 @@ func _build_report() -> void:
 		# The month's news goes on the line once the report is closed (the line was
 		# empty after a month whose report opened): `_month_news` waits for it.
 		_month_news = news
-		# A month that ends on election night: its report opens once the night's sheet is
-		# put away.
-		if _is_up(_dialog) and _election_held_at == game.steps_done():
+		# A month that ends on election night, or with your leadership lost: its report opens once
+		# that sheet is put away.
+		if _is_up(_dialog) and (_election_held_at == game.steps_done() or bool(_party.get("out", false))):
 			_dialog.closed.connect(func() -> void: report.reopen(), CONNECT_ONE_SHOT)
 		else:
 			report.reopen()
@@ -6755,6 +6772,7 @@ func _process(_delta: float) -> void:
 				_take_saved(event)
 			"loaded":
 				whole = true
+				_table_asked = false
 				_measured.clear()  # a saved table's effects follow at once
 				if event["error"] != "":
 					_show_message("[b]Could not load[/b]: " + event["error"], true)
@@ -6764,6 +6782,7 @@ func _process(_delta: float) -> void:
 					_stepped_waiting = true
 			"reloaded":
 				whole = true
+				_table_asked = false
 				_measured.clear()
 				if event["error"] != "":
 					_show_message("[b]The game files have a problem.[/b] The game goes on with the old files.\n%s" % event["error"], true)
@@ -6808,6 +6827,7 @@ func _take_stepped() -> void:
 	_pledges_next = []  # a new term's pledges are the model's own from this month
 	if _election_now():
 		_forget_outlook()  # it told of an election to come
+	_table_asked = false
 	_measured.clear()  # the new month's table is to come; the last one's links stay shown
 	effects_running = false
 	_announce_election()
@@ -7284,9 +7304,9 @@ func _party_turns(was: Dictionary, first_change := 0, first_step := -1) -> Array
 	for i in range(first_change, changes.size()):
 		var c: Dictionary = changes[i]
 		if str(c["lever"]) == Party.QUESTION and int(c["value"]) == 2:
-			# The vote's outcome beside the odds it was offered at ("27% chance").
+			# The vote's outcome beside the odds it was offered at ("lost · 27% chance of losing").
 			var gone := bool(_party.get("out", false))
-			var vote := _report_line("Vote on your leadership", "%s chance · %s" % [Party.odds({"odds": _party["faced"]}), "lost" if gone else "won"],
+			var vote := _report_line("Vote on your leadership", "%s · %s chance of losing" % ["lost" if gone else "won", Party.odds({"odds": _party["faced"]})],
 				"bad" if gone else "good", "party", ": ")
 			vote["news"] = true
 			out.append(vote)
@@ -7355,9 +7375,9 @@ const APPROVAL_CAUSES := 3
 
 ## What moved the party's standing over the months from `first` to the last one
 ## run, cause by cause, each the sum of the model's monthly figure for it, rounded to whole points:
-## [[name, total]], the answer to a challenge first, then the PARTY_CAUSES largest of the rest;
+## [[name, total]], the answer to a challenge first, then the `most` largest of the rest;
 ## none that rounds to nought.
-func _party_causes(first: int) -> Array:
+func _party_causes(first: int, most := PARTY_CAUSES) -> Array:
 	var answer := []
 	var rest := []
 	var last := game.steps_done()
@@ -7375,11 +7395,13 @@ func _party_causes(first: int) -> Array:
 		else:
 			rest.append([cause[1], total])
 	rest.sort_custom(func(a, b): return absf(float(a[1])) > absf(float(b[1])))
-	return answer + rest.slice(0, PARTY_CAUSES)
+	return answer + rest.slice(0, most)
 
 
 ## The most causes of a move the report names besides an answer.
 const PARTY_CAUSES := 3
+## And the most the sheet of a leadership lost names.
+const LOST_CAUSES := 6
 
 
 ## The move in the party's standing the month's report names (a smaller one is the
@@ -7387,8 +7409,11 @@ const PARTY_CAUSES := 3
 const PARTY_CLEAR := 3
 
 
+const LOST_WIDTH := 900.0
+
+
 ## A vote on your leadership lost: the game ends as an election lost ends it, on a sheet
-## with the verdict, the chance the vote was offered at and its outcome, and the ways on.
+## with the verdict, the vote's outcome, the chance it was offered at, what moved the party, and the ways on.
 func _announce_leadership() -> void:
 	if lost or game.latest("party_out") != true:
 		return
@@ -7396,7 +7421,7 @@ func _announce_leadership() -> void:
 	lost = true
 	strip.show_line("Out of office", true, 0.0)
 	Sound.play("election")
-	_show_dialog("Leadership lost", "")
+	_show_dialog("Leadership lost", "", null, LOST_WIDTH)
 	var top := Palette.hbox(24, "leadership")
 	var plate := plate_for("election_lost", "vote", "brick")
 	if plate != null:
@@ -7405,16 +7430,32 @@ func _announce_leadership() -> void:
 		top.add_child(plate)
 	var figures := Palette.hbox(32)
 	figures.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# The vote as it was offered and as it fell, "27% chance · lost" (the party's
-	# standing and the chance read "100%" beside the 27% the question had given).
+	# The vote as it fell and the chance as the question gave it ("27%"), in its own words; then
+	# the party's standing with you, from the game's start.
+	var standing: PackedFloat64Array = game.series("party_standing_new")
 	var said := [["Your government", PoliticsPanel.verdict_figure("Out of office", "bad")],
-		["Vote on your leadership", PoliticsPanel.verdict_figure("%s chance · lost" % Party.odds({"odds": _party["faced"]}), "bad")]]
+		["Vote on your leadership", PoliticsPanel.verdict_figure("Lost", "bad")],
+		["Chance of losing", PoliticsPanel.verdict_figure(Party.odds({"odds": _party["faced"]}), "neither")]]
+	if not standing.is_empty():
+		said.append(["Your party", PoliticsPanel.verdict_figure("%d → %d" % [floori(standing[0]), floori(float(_party["standing"]))], "neither")])
 	for pair in said:
 		var column := VBoxContainer.new()
 		column.add_child(Palette.caps(str(pair[0])))
 		column.add_child(pair[1])
 		figures.add_child(column)
-	top.add_child(figures)
+	var words := Palette.vbox(12)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(figures)
+	# What moved it, as election night says what moved the vote.
+	var causes := _party_causes(0, LOST_CAUSES)
+	if not causes.is_empty():
+		words.add_child(Palette.caps("Your party since " + fmt.month_name(0)))
+		var grid := Palette.grid(4, 24, 4, "party_causes")
+		for cause in causes:
+			grid.add_child(_term_cell(str(cause[0]), Palette.TEXT, false))
+			grid.add_child(_term_cell(Format.signed(float(cause[1])), Palette.TEXT, true, "body", "good" if float(cause[1]) > 0.0 else "bad"))
+		words.add_child(grid)
+	top.add_child(words)
 	_dialog.body.add_child(top)
 	_dialog.add_action("New game", new_game, true).name = "new_game"
 	_add_load()
@@ -7460,7 +7501,7 @@ func _event_answers(name: String, count: int) -> Array:
 			d.append(x - float(_deal().get("signs", 0.0)) if kind == "accept" else x)
 			texts.append(_event_figure(kind, x))
 		out.append({"label": _event_label(name, kind), "texts": texts, "d": d, "better": EVENT_BETTER.get(kind, "high"),
-			"chance": kind in ["chance", "remain"], "level": kind == "accept"})
+			"chance": kind in ["chance", "remain"], "level": kind == "accept", "yields": ECONOMY_KINDS.has(kind)})
 	return out
 
 

@@ -31,7 +31,7 @@ pub(super) enum Request {
     /// Entity, condition, count, columns, tag.
     Records(String, String, usize, Vec<String>, String),
     /// A question open now, months, the rows read no later than so many months, tag.
-    Answers(String, u64, BTreeMap<String, u64>, String),
+    Answers(String, u64, BTreeMap<String, Until>, String),
     /// Next month as the game stands, with the changes waiting: tag.
     NextMonth(String),
 }
@@ -58,6 +58,14 @@ fn effect_threads() -> usize {
     let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
     let spare = if cfg!(target_os = "linux") { 0 } else { 1 };
     cores.saturating_sub(spare).clamp(1, 16)
+}
+
+/// The last month a row of a look at the answers may be read in: this one, or the first in which a
+/// true/false row holds in a copy (an election, which one of the answers may call).
+#[derive(Clone, Debug)]
+pub(super) enum Until {
+    Month(u64),
+    Holds(String),
 }
 
 /// The calling thread, and the threads it starts from now on, run at a low
@@ -232,7 +240,7 @@ pub(super) enum EventData {
     Answers {
         tag: String,
         dilemma: String,
-        until: BTreeMap<String, u64>,
+        until: BTreeMap<String, Until>,
         result: Result<Box<Answers>, String>,
     },
     /// The rows of the month that ended with `steps_done` months run, as they
@@ -681,7 +689,7 @@ impl Work {
         session: &Session,
         dilemma: String,
         months: u64,
-        until: BTreeMap<String, u64>,
+        until: BTreeMap<String, Until>,
         tag: String,
     ) -> Option<EventData> {
         let asked = dilemma.clone();

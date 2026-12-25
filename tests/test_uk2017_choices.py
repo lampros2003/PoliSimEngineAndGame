@@ -97,7 +97,7 @@ def sides(q: dict) -> list[str]:
 EVENT_KINDS = ("party", "chance", "majority", "accept", "exit", "remain", "barrier", "partner", "deaths", "budget", "defence", "emissions",
                "services", "rate", "gdp", "prices")
 BETTER = {"chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low", "rate": "low"}
-ALWAYS = ("majority", "chance")  # the stated columns that stand though they read the same for every answer
+ALWAYS = ("majority", "chance")  # the stated columns that stand though they read the same for every answer (odds of nought for all do not)
 KINDS_MOST = 5  # the stated columns a window of 1366x768 has room for
 COLUMNS_MOST = 4  # the columns in all, one more with stated ones
 
@@ -118,7 +118,7 @@ def stated(name: str, row: dict, count: int, deal: bool) -> list[Column]:
         if row.get(f"{name}_{kind}_1") is None or kind == "majority" and not row["events_whip_counted"]:
             continue
         values = [round(float(row[f"{name}_{kind}_{k}"]), places.get(kind, 0)) for k in range(1, count + 1)]
-        if kind in ALWAYS or len(set(values)) > 1:
+        if kind in ALWAYS and any(values + [kind == "majority"]) or len(set(values)) > 1:
             out[kind] = values
     if deal:
         out.pop("prices", None)
@@ -153,11 +153,11 @@ def month_of(runs: list[list[dict]], none_run: list[dict], row: str, most: int) 
 
 def sheet(model, side: str, name: str, now: dict, runs: list[list[dict]], none_run: list[dict]) -> list[Column]:
     """The columns of the sheet of question `name`: `runs` holds each answer's rows month by month, `none_run` those of the
-    game with no answer. What voters think is read no later than the election (main.gd, `_ask_answers`)."""
+    game with no answer. What voters think is read no later than the election, one an answer calls too (main.gd, `_ask_answers`)."""
     play = play_of(side)
     events, web = play["events"], play["web"]
     voters = {"own_support"} | {g["row"] for g in web["groups"]}
-    to_vote = min(now.get("months_to_election") or SHEET, SHEET)
+    to_vote = min((m + 1 for m in range(SHEET) if any(run[m]["election_now"] for run in (*runs, none_run))), default=SHEET)
 
     def read(row: str) -> tuple[list[float], float]:
         """Each answer's figure and the one with no answer, in the month the row is read in."""
