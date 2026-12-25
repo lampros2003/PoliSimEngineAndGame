@@ -3,11 +3,12 @@
 //! of threads: here one, two and eight, on the UK (households, voters, dilemmas) and the
 //! cohort model (dimensions).
 
-use crate::common::{model_of, simulation};
+use crate::common::{model_of, root, simulation};
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use polisim_core::Simulation;
+use polisim_core::{Session, Simulation};
 
 fn hashes(scenario: &str, steps: usize, threads: usize) -> Vec<[u8; 32]> {
     let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
@@ -28,6 +29,22 @@ fn the_uk_is_the_same_on_one_two_and_eight_threads() {
 fn the_cohort_model_is_the_same_on_one_and_eight_threads() {
     let one = hashes("models/cohort/scenarios/base.toml", 24, 1);
     assert_eq!(hashes("models/cohort/scenarios/base.toml", 24, 8), one);
+}
+
+/// Stage S92: a look ahead that may be held back asks `stop` on the thread that runs it, never
+/// on one of the pool's: the effects table waits there while a forecast runs, and as many tables'
+/// threads as the pool has would leave the forecast none.
+#[test]
+fn a_look_ahead_is_not_held_back_on_a_pool_thread() {
+    let session = Session::open(&root().join("models/toy/scenarios/baseline.toml")).unwrap();
+    let asked = AtomicUsize::new(0);
+    let stop = || {
+        assert_eq!(rayon::current_thread_index(), None);
+        asked.fetch_add(1, Ordering::Relaxed);
+        false
+    };
+    session.fork().unwrap().run_until(&[], 2, &stop).unwrap().unwrap();
+    assert!(asked.into_inner() > 2);
 }
 
 /// When several formulas fail in one step, the error is the one plan order meets first,

@@ -28,6 +28,16 @@ pub enum Val {
     B(bool),
 }
 
+impl Val {
+    /// Stage S92: whether both are the same value, bit for bit (0.0 is not -0.0).
+    pub fn same_bits(self, other: Val) -> bool {
+        match (self, other) {
+            (Val::F(a), Val::F(b)) => a.to_bits() == b.to_bits(),
+            (a, b) => a == b,
+        }
+    }
+}
+
 /// One value per record of an entity.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Col {
@@ -37,14 +47,20 @@ pub enum Col {
 }
 
 impl Col {
-    /// Stage S10.8: makes this column a copy of `other`, reusing its buffer when both hold
-    /// the same kind of value (a derived `clone_from` would allocate anew).
-    pub fn copy_from(&mut self, other: &Col) {
+    /// Stage S92: whether both hold the same values, bit for bit.
+    pub fn same_bits(&self, other: &Col) -> bool {
+        fn same<T>(a: &[T], b: &[T], equal: impl Fn(&T, &T) -> bool) -> bool {
+            // Part by part: a column that changed mostly shows it in its first values.
+            a.len() == b.len()
+                && a.chunks(256)
+                    .zip(b.chunks(256))
+                    .all(|(a, b)| a.iter().zip(b).fold(true, |ok, (a, b)| ok & equal(a, b)))
+        }
         match (self, other) {
-            (Col::I(a), Col::I(b)) => a.clone_from(b),
-            (Col::F(a), Col::F(b)) => a.clone_from(b),
-            (Col::B(a), Col::B(b)) => a.clone_from(b),
-            (this, other) => *this = other.clone(),
+            (Col::I(a), Col::I(b)) => same(a, b, |a, b| a == b),
+            (Col::F(a), Col::F(b)) => same(a, b, |a, b| a.to_bits() == b.to_bits()),
+            (Col::B(a), Col::B(b)) => same(a, b, |a, b| a == b),
+            _ => false,
         }
     }
 
@@ -109,7 +125,7 @@ pub enum Op {
     LoadSI(R, Src),
     LoadSF(R, Src),
     LoadSB(R, Src),
-    /// Per-record column.
+    /// Per-record column; stage S92: or a dimensioned element read over its own dimensions.
     LoadCI(R, Src),
     LoadCF(R, Src),
     LoadCB(R, Src),
@@ -331,7 +347,7 @@ pub struct Program {
     pub aggs_by: Vec<AggBy>,
     /// Stage S10.8: for a program over records or cells, its instructions split into those
     /// whose operands are the same for every record or cell and the rest ([`hoist`]); `None`
-    /// when no instruction beyond a load or a constant would be saved.
+    /// when every instruction belongs to the rest.
     pub hoisted: Option<Box<Hoisted>>,
 }
 
@@ -465,7 +481,8 @@ fn reads(op: &Op, prog: &Program) -> (Vec<(Ty, R)>, bool) {
 }
 
 /// Stage S10.8: splits `prog` into what is the same for every record or cell and the rest
-/// (see [`Hoisted`]); `None` when only loads and constants would move.
+/// (see [`Hoisted`]); `None` when nothing would move. Stage S92: a constant or a national
+/// value moves too, so that its register is filled once and not again for every block.
 pub fn hoist(prog: &Program) -> Option<Box<Hoisted>> {
     let mut same = [vec![false; prog.n_i as usize], vec![false; prog.n_f as usize], vec![false; prog.n_b as usize]];
     let file = |ty: Ty| match ty {
@@ -474,19 +491,17 @@ pub fn hoist(prog: &Program) -> Option<Box<Hoisted>> {
         Ty::Bool => 2,
     };
     let (mut once, mut each) = (Vec::new(), Vec::new());
-    let mut saved = 0;
     for op in &prog.ops {
         let (inputs, uniform) = reads(op, prog);
         if uniform && inputs.iter().all(|(ty, r)| same[file(*ty)][*r as usize]) {
             let (ty, d) = writes(op);
             same[file(ty)][d as usize] = true;
-            saved += usize::from(!inputs.is_empty());
             once.push(*op);
         } else {
             each.push(*op);
         }
     }
-    if saved == 0 {
+    if once.is_empty() {
         return None;
     }
     let mut fills: Vec<(Ty, R)> = Vec::new();
@@ -505,6 +520,15 @@ pub fn hoist(prog: &Program) -> Option<Box<Hoisted>> {
 }
 
 impl Program {
+    /// Stage S92: whether this program or one it evaluates on the way passes `test`.
+    pub fn any(&self, test: &dyn Fn(&Program) -> bool) -> bool {
+        let points = self.tables.iter().chain(&self.curves).flat_map(|t| t.lows.iter().chain(&t.rates));
+        let sums = self.aggs.iter().flat_map(|a| [Some(&a.prog), a.share.as_ref(), a.times.as_ref()]).flatten();
+        let subs = self.subs.iter().flat_map(|s| [Some(&s.prog), s.by.as_ref().map(|b| &b.key)]).flatten();
+        let grouped = self.aggs_by.iter().flat_map(|a| [&a.value, &a.key]);
+        test(self) || points.chain(sums).chain(subs).chain(grouped).any(|p| p.any(test))
+    }
+
     /// Instructions in this program and everything it evaluates on the way.
     pub fn op_count(&self) -> usize {
         self.ops.len()

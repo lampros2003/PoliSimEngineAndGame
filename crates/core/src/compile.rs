@@ -375,6 +375,16 @@ impl<'a> Builder<'a> {
                      sum({name}, {missing}) or fix it with {name}[{missing}: ...]"
                 ));
             }
+            if dims == self.scope {
+                // Stage S92: cell for cell the value itself, read in place as a record's is.
+                let d = self.reg(ty);
+                self.ops.push(match ty {
+                    Ty::Int => Op::LoadCI(d, src),
+                    Ty::Real => Op::LoadCF(d, src),
+                    Ty::Bool => Op::LoadCB(d, src),
+                });
+                return Ok(Built { ty, unit: Some(unit), reg: d });
+            }
             let map = self.map_over_domain(&dims, &[]);
             let g = Self::push_table(&mut self.gathers, map)?;
             let d = self.reg(ty);

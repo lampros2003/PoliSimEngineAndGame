@@ -36,6 +36,30 @@ fn resumed_run_equals_uninterrupted_run() {
     }
 }
 
+/// Stage S92: a formula whose inputs have not changed is not worked out again. A run resumed
+/// from a save works out every formula, so resuming before every month must give the same
+/// months: every value, with settings changed on the way and changed back.
+#[test]
+fn a_month_that_works_out_only_what_changed_is_the_whole_month() {
+    let mut scenario = load_scenario(&root().join("models/uk2017/scenarios/2017_labour.toml")).unwrap();
+    for (month, rate) in [(2, 0.22), (4, 0.2), (5, 0.21)] {
+        scenario.commands.push((month, "basic_rate".to_string(), toml::Value::Float(rate)));
+    }
+    let model = Arc::new(scenario.model.clone());
+    let mut straight = Simulation::new(Arc::clone(&model), scenario.config()).unwrap();
+    let mut before = straight.save();
+    for month in 0..8 {
+        let row = straight.step().unwrap();
+        let mut resumed = Simulation::resume(Arc::clone(&model), &before).unwrap();
+        resumed.set_commands(scenario.commands.clone());
+        assert_eq!(resumed.step().unwrap(), row, "month {month}");
+        for d in &model.symbols {
+            assert_eq!(resumed.column(&d.name), straight.column(&d.name), "{} in month {month}", d.name);
+        }
+        before = straight.save();
+    }
+}
+
 #[test]
 fn damaged_or_foreign_saves_are_refused() {
     let (model, config) = scenario("models/toy/scenarios/baseline.toml");
