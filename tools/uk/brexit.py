@@ -527,7 +527,7 @@ QUESTIONS = [
      "doc": "The EU asks for a settlement of £35bn to £39bn over several years, rights for its citizens here, and a guarantee of no hard border in Ireland. Unionists in Northern Ireland oppose any guarantee that sets it apart from the rest of the country",
      "plate": {"icon": "money-stack", "tone": "blue", "beside": ["handshake", "handshake"]},
      "options": [
-         O("all", "Agree all three", "Talks on trade can begin. Business confidence rises for a year. The DUP will not back a deal with the guarantee unless it is bought",
+         O("all", "Agree all three", "Talks on trade can begin. Business confidence rises for a year. The DUP will not back a deal with the guarantee unless you buy their votes",
            {"business_confidence_target": "{base} + select({age} < 12, 3.0, 0.0)",
             "government_standing": standing(12, leave=-0.01, remain=0.005)}, move=-0.5, parts={"money": ("to", 1.5), "laws": -0.25}, party=wing((2.0, 0.0, -6.0), (0.0, 3.0, -4.0)), partner=side(-25.0, 5.0)),
          O("no_border", "Agree the money, not the guarantee", "The talks drag on into the new year. Without the guarantee the EU will want the whole country to stay close",
@@ -600,7 +600,7 @@ QUESTIONS = [
          O("tax", "Cut taxes for middle earners", "Tax receipts are 0.13% lower for two years. Voters on middle incomes think better of the government",
            {"other_receipts": "round({base} * select({age} < 24, 0.99, 1.0))",
             "government_standing": standing(12, other="select(type_quintile >= 1 and type_quintile <= 3, 0.01, 0.0)")}, party=side(6.0, -4.0)),
-         O("bank", "Keep it to cut borrowing", "Borrowing is lower. The party is let down", party=-6.0)]},
+         O("bank", "Keep it to cut borrowing", "Nothing is spent. The party is let down", party=-6.0)]},
     {"name": "final_text", "brexit": True, "month": NOV_2018, "stage": 5,
      "label": "Brexit talks: the final text",
      "doc": "The withdrawal agreement and a declaration on the future are agreed. The Commons will vote on them. Your Chief Whip warns that many of your MPs will vote against",
@@ -1408,7 +1408,7 @@ def write(out_dir: Path) -> tuple[str, str]:
                  f" select({answered} == 1, {exit_after('again', 'events_month')},"
                  f" events_exit_month)))))")
     var("events_exit_next", "int", exit_next,
-        doc="Exit day, after this month's answers")
+        label="Exit day after your answers", doc="Exit day, after this month's answers")
     # Exit day as last agreed with the EU: moved by more time, an election or a
     # referendum, not by a vote again.
     agreed = (f"select(events_brexit_stage != 0, events_exit_agreed,"
@@ -1435,7 +1435,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         "select(events_brexit_stage == 2, 1.0 * (events_month - events_exit_month),"
         " select(events_brexit_stage == 1, 1.0 * (events_month - select(events_transition_choice == 3, events_exit_month,"
         " events_transition_end + select(events_transition_ends_choice == 1, 12, 0))), -1.0))",
-        doc="Months since trade with the EU changed: since exit with no deal (or with no transition), since the end of the transition with a deal")
+        label="Time since trade with the EU changed", doc="Months since trade with the EU changed: since exit with no deal (or with no transition), since the end of the transition with a deal")
     var("events_barrier", "real",
         f"{BARRIER.format(place='events_deal_place')} * clamp(events_out_months / select(events_brexit_stage == 2, 12.0, 36.0), 0.0, 1.0)",
         # A share of prices, shown as a per cent ("0.0"; a plain number hid that it was one).
@@ -1470,7 +1470,7 @@ def write(out_dir: Path) -> tuple[str, str]:
           "events_uncertainty + (events_uncertainty_target - events_uncertainty) / events_uncertainty_months",
           label="Uncertainty over Brexit", doc="How unsure business is of what Brexit brings, from 0 (settled) to 1 (no deal at hand)")
     var("events_investment_factor", "real", "1.0 - events_investment_effect * (events_uncertainty - events_uncertainty_start)",
-        plain=True, initial=1.0, doc="Business investment against mid-2017's, for uncertainty over Brexit")
+        plain=True, initial=1.0, label="Uncertainty over Brexit", doc="Business investment against mid-2017's, for uncertainty over Brexit")
     # How hard a Brexit the markets expect: the barriers the deal's place leads to as a share of the
     # most (no deal 1), nothing once Brexit is stopped. Mid-2017's pound already priced the text's
     # first place (2, a close partnership).
@@ -1486,7 +1486,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     state("events_pound_prices_held", "real", 0.0, "select(events_brexit_stage == 2, events_pound_prices_held, sterling_wedge)",
           doc="What the pound's fall had added to prices when the country left with no deal")
     var("events_spending_kept", "real", "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0) - curve(events_out_months, events_no_deal_spending), 1.0)", plain=True, initial=1.0,
-        doc="What households spend after no deal, against drawing on savings to pay for dearer imports")
+        label="Leaving with no deal", doc="What households spend after no deal, against drawing on savings to pay for dearer imports")
     var("events_productivity_loss", "real", "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra * clamp(events_out_months / events_no_deal_loss_months, 0.0, 1.0), 1.0)", plain=True, initial=0.0,
         doc="How much lower output per job is heading, for the barriers to trade with the EU")
 
@@ -1499,7 +1499,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         points = ", ".join(f"{{ x = {x}, y = {y} }}" for x, y in points)
         lines.append(f'[table.events_no_deal_{name}]\nkind = "curve"\nx_unit = "1"\nunit = "1"\npoints = [{points}]\n')
     var("events_investment_kept", "real", "select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_investment), 1.0)", plain=True, initial=1.0,
-        doc="Business investment after leaving with no deal, beside what uncertainty and lower sales do to it")
+        label="Leaving with no deal", doc="Business investment after leaving with no deal, beside what uncertainty and lower sales do to it")
     var("events_homes_sold", "real",
         f"select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 1.0)", plain=True, initial=1.0,
         doc="Homes, offices and shops sold after leaving with no deal, against those sold with a deal")
@@ -1543,7 +1543,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append("# ---------------------------------------------------------------- what the answers did, together\n")
     var("events_party_now", "real", " + ".join(party_terms) or "0.0", label="Your decisions",
         doc="What the answers given this month did to your party's standing", plain=True)
-    var("events_capital_now", "real", " + ".join(capital_terms) or "0.0",
+    var("events_capital_now", "real", " + ".join(capital_terms) or "0.0", label="Your decisions",
         doc="What the answers given this month added to the political capital earned (a cost is below nought)", plain=True)
     var("events_force_unused", "int", "events_force", doc="The force switch, read so that it is in every run")
     # The support of the parties that keep the government in office: the terms of supply

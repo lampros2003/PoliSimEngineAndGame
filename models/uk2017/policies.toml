@@ -71,6 +71,7 @@ unit = "1"
 points = [{ x = 0.0, y = 1.0 }, { x = 1.33, y = 0.966 }, { x = 2.08, y = 0.962 }]
 
 [var.prison_trend]
+label = "Prisoners, with nothing changed"
 doc = "Prisoners with nothing changed, against 2017, in the month before"
 type = "real"
 unit = "1"
@@ -370,6 +371,7 @@ unit = "1"
 points = [{ x = 0.0, y = 1.0 }, { x = 1.0, y = 0.974 }, { x = 2.0, y = 0.934 }, { x = 5.0, y = 0.834 }, { x = 10.0, y = 0.67 }]
 
 [var.smoking_trend]
+label = "Smoking, with nothing changed"
 doc = "Adults who smoke with nothing changed, against 2017, in the month before"
 type = "real"
 unit = "1"
@@ -1185,6 +1187,7 @@ unit = "1"
 value = 0.059
 
 [var.migration_trend]
+label = "Net migration, with nothing changed"
 doc = "Net migration against 2017's, with policies unchanged: up for two years, and level from mid-2019"
 type = "real"
 unit = "1"

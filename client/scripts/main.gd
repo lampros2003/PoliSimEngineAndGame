@@ -5266,8 +5266,8 @@ func _forget_answer_looks() -> void:
 	_answers_first = {}
 	_year_asked = ""
 	_look_asked = ""
-	_answer_part = {}
-	_answer_part_before = {}
+	_answer_parts = []
+	_answer_parts_before = []
 
 
 ## What a look at a question's answers is asked and known by: the question, the month
@@ -5398,7 +5398,7 @@ func answer_dilemma(name: String, answer: int) -> void:
 	_keep_answer_part(name, answer)  # before the answer joins the changes waiting
 	var refused := game.set_lever(name, answer)
 	if refused != "":
-		_answer_part = _answer_part_before
+		_answer_parts = _answer_parts_before
 		_show_message("[b]The answer was not taken[/b]: " + refused, true)
 	else:
 		_report_answered(name, answer)
@@ -5518,7 +5518,7 @@ func _build_report() -> void:
 	# did and what came of it, then the rest. Political capital stood second and pushed approval
 	# under the fold at 1366x768.
 	var sections := [["Election", elections], ["Approval", _approval_turns(int(from["step"]))], ["Bills", bills],
-		["Your decisions", _with_answer_part(decisions)], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
+		["Your decisions", _with_answer_parts(decisions)], ["Your pledges", pledged], ["Party", party_news], ["Cabinet", cabinet_news],
 		["Situations", sits], ["Political capital", _capital_account(from)], ["Most affected", _with_causes(top, known)], ["Awaiting your decision", stopped]]
 	if cut != "" and not stopped.is_empty():
 		sections.pop_back()
@@ -5763,29 +5763,33 @@ func _report_answered(name: String, answer: int) -> void:
 			_show_bills_doing(_without_bills)
 
 
-## The answer given and what its sheet said of its own part, to be shown by the
-## report of the month the sheet's figures reached: {name, answer, at (steps done then), rows}.
-var _answer_part := {}
-var _answer_part_before := {}
+## The answers given and what each one's sheet said of its own part, to be shown by the report
+## of the month the sheet's figures reached: {name, answer, at (steps done then), rows}. Two may wait
+## for one month: the second took the place of the first, and the first's figures reached no report.
+var _answer_parts := []
+var _answer_parts_before := []
 
 
 func _keep_answer_part(name: String, answer: int) -> void:
-	# An answer with no figures to keep leaves an earlier answer's part waiting for
-	# its month. It used to clear it, and that answer's lines never reached the report.
-	_answer_part_before = _answer_part
-	if not _answer_part.is_empty() and game.steps_done() >= int(_answer_part["at"]):
-		_answer_part = {}
+	_answer_parts_before = _answer_parts
+	_answer_parts = _answer_parts.filter(func(part): return game.steps_done() < int(part["at"]) and str(part["name"]) != name)
 	if not is_instance_valid(answer_figures) or answer_figures.measuring \
 			or str(_answers_kept.get("tag", "")) != _answers_tag(name) or answer_figures.paths.is_empty():
 		return
-	_answer_part = {"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
-		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done(), "changes": game.changes().size()}
+	_answer_parts.append({"name": name, "answer": answer, "at": game.steps_done() + int(answer_figures.months),
+		"rows": answer_figures.paths.duplicate(true), "step": game.steps_done(), "changes": game.changes().size()})
 
 
-## The answers' lines with, under the answer whose sheet's month this is, its own
+## The answers' lines with, under each answer whose sheet's month this is, its own
 ## part (the answer's line is added when it was given in an earlier report).
-func _with_answer_part(decisions: Array) -> Array:
-	var part := answer_part_lines()
+func _with_answer_parts(decisions: Array) -> Array:
+	for part in _answer_parts:
+		decisions = _with_answer_part(decisions, part)
+	return decisions
+
+
+func _with_answer_part(decisions: Array, given: Dictionary) -> Array:
+	var part := answer_part_lines(given)
 	if part.is_empty():
 		return decisions
 	var key := str(part[0]["key"])
@@ -5798,7 +5802,7 @@ func _with_answer_part(decisions: Array) -> Array:
 		if str(decisions[i].get("key", "")) == key:
 			at = i
 	if at < 0:
-		var said := _answer_names(str(_answer_part["name"]), int(_answer_part["answer"]))
+		var said := _answer_names(str(given["name"]), int(given["answer"]))
 		if not said.is_empty():
 			decisions.append(_report_line(said[0], said[1], "plain", key, ": "))
 		at = decisions.size() - 1
@@ -5815,16 +5819,16 @@ func _with_answer_part(decisions: Array) -> Array:
 ## A look ahead never lets a chance go wrong, so the sheet showed the answer when it works.
 ## When it went wrong in play, under a line of its own ("It backfired  33% chance") stands what going
 ## wrong did, the rest of the move, unless something else was done since.
-func answer_part_lines() -> Array:
+func answer_part_lines(given: Dictionary) -> Array:
 	var out := []
-	if _answer_part.is_empty() or game.steps_done() != int(_answer_part["at"]):
+	if game.steps_done() != int(given["at"]):
 		return out
-	var name := str(_answer_part["name"])
-	var answer := int(_answer_part["answer"])
+	var name := str(given["name"])
+	var answer := int(given["answer"])
 	var key := "answer:%s:%d" % [name, answer]
-	var went := _went_wrong(name, int(_answer_part.get("step", -1)))
-	var rows: Dictionary = _answer_part["rows"]
-	var mixed := _others_since(name, int(_answer_part["changes"]))
+	var went := _went_wrong(name, int(given.get("step", -1)))
+	var rows: Dictionary = given["rows"]
+	var mixed := _others_since(name, int(given["changes"]))
 	var wrong := []
 	for row in rows:
 		var r: Dictionary = rows[row]
@@ -7518,7 +7522,7 @@ func _event_outcomes(name: String, answer: int, step: int) -> Array:
 		return values[step] if step >= 0 and step < values.size() and not is_nan(values[step]) else null
 	var key := "answer:%s:%d" % [name, answer]
 	# [what moved, the row that holds by how much]
-	var parts := [["Party", "_party_done"]]
+	var parts := [["Party", "_party_done"], ["Partners", "_partner_done"]]
 	for second in [false, true]:
 		var who := _event_minister(name, second)
 		if who != "":

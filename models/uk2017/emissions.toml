@@ -95,6 +95,7 @@ expr = "industry_emissions[industry: energy_water] * power_share_of_energy * pow
 initial = 5761650.0
 
 [state.months_elapsed]
+label = "Time passing"
 doc = "Months since the game began"
 type = "int"
 unit = "1"

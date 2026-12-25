@@ -198,6 +198,7 @@ unit = "GBP/hour"
 value = 3349.0
 
 [state.productivity_trend]
+label = "Output per hour, with nothing changed"
 doc = "Output per hour from trend growth alone, against the first month"
 type = "real"
 unit = "1"
@@ -606,6 +607,7 @@ initial = 20.0
 next = "select(months_elapsed == 0, business_confidence, business_confidence + (business_confidence_target - business_confidence) / 6.0)"
 
 [var.confidence_factor]
+label = "Business confidence"
 doc = "Business investment, for confidence: 0.2% for each point of the barometer against 2017's (a judgement)"
 type = "real"
 unit = "1"

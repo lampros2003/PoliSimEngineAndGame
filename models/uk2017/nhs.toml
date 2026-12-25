@@ -69,6 +69,7 @@ central = 0.6
 high = 0.9
 
 [var.health_spending_ratio]
+label = "Health spending"
 doc = "Real health spending against the first month, as the service has adjusted to it"
 type = "real"
 unit = "1"

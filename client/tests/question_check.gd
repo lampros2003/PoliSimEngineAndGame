@@ -143,18 +143,14 @@ func _give(d: Dictionary, answer: int, stated: Array, promised: Dictionary) -> S
 			at = j
 	if at < 0:
 		return "%s: the report does not name answer %d: %s" % [name, answer, lines.map(func(l): return str(l["text"]))]
-	under = {}
-	for j in range(at + 1, lines.size()):
-		if str(lines[j]["key"]) != key:
-			break
-		under[str(lines[j]["name"])] = str(lines[j]["figure"])
+	under = _lines_under(lines, at)
 	for column in stated:
 		var label := str(column["label"])
 		var want := str(promised[label])
-		if label == "Party" or label.ends_with("oyalty"):
+		if label in ["Party", "Partners"] or label.ends_with("oyalty"):
 			var found := ""
 			for line_name in under:
-				if (label == "Party" and line_name == "Party") or (label != "Party" and str(line_name).ends_with(" loyalty") \
+				if label == line_name or (label.ends_with("oyalty") and str(line_name).ends_with(" loyalty") \
 						and (label == "Loyalty" or str(line_name).ends_with(label.get_slice(" ", 0) + " loyalty"))):
 					found = under[line_name]
 			if not _same_figure(want, found):
@@ -175,6 +171,16 @@ func _give(d: Dictionary, answer: int, stated: Array, promised: Dictionary) -> S
 	return ""
 
 
+## The report's lines under the answer at `at`: each one's name to its figure.
+static func _lines_under(lines: Array, at: int) -> Dictionary:
+	var out := {}
+	for j in range(at + 1, lines.size()):
+		if str(lines[j]["key"]) != str(lines[at]["key"]):
+			break
+		out[str(lines[j]["name"])] = str(lines[j]["figure"])
+	return out
+
+
 ## Whether the report shows the figure the sheet promised: nought is not shown.
 static func _same_figure(want: String, found: String) -> bool:
 	return found == "" if Format.is_nought(want) else found == want
@@ -183,8 +189,8 @@ static func _same_figure(want: String, found: String) -> bool:
 ## Runs on to the month the sheet's figures reach: the report there shows the answer's own part of
 ## each as the sheet said it, and a chance that went wrong on a line of its own ("" when so).
 func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
-	var part: Dictionary = main._answer_part.duplicate(true)
-	if part.is_empty():
+	var part: Dictionary = {} if main._answer_parts.is_empty() else main._answer_parts[-1].duplicate(true)
+	if str(part.get("name", "")) != name:
 		return "%s, answer %d: the answer's part was not kept for the report" % [name, answer]
 	# A bill of the same months is no part of the answer: every fourth answer has one put after it.
 	var with_bill := parts_checked % 4 == 3 and int(part["at"]) > int(part["step"]) + 1

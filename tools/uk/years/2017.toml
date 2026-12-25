@@ -37,6 +37,19 @@ labour_force_growth_annual = { low = 0.006, central = 0.009, high = 0.012 }
 # in February 2018, down from 4.5% (Inflation Report, May 2018, "Supply"; read).
 natural_unemployment = { low = 0.0375, central = 0.0425, high = 0.0475 }
 
+# ---- Names for values the templates give none, as the cards list them among what moved a figure.
+[labels]
+months_elapsed = "Time passing"
+smoking_trend = "Smoking, with nothing changed"
+prison_trend = "Prisoners, with nothing changed"
+migration_trend = "Net migration, with nothing changed"
+productivity_trend = "Output per hour, with nothing changed"
+confidence_factor = "Business confidence"
+health_spending_ratio = "Health spending"
+income_new = "Rise in disposable income"
+benefits_new = "Rise in benefits"
+spending_room_given = "How easy credit is"
+
 # ---- Edits to the files written. Each `old` must occur exactly once in `file`. The names
 # that end in _2024 keep their names: in this model they hold mid-2017's values.
 
