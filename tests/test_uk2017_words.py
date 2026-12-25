@@ -113,6 +113,20 @@ class Shares(unittest.TestCase):
                     found += 1
         self.assertGreater(found, 25)
 
+    def test_the_tax_cut_of_2018_is_its_share_of_all_receipts(self):
+        """1% off the receipts the model does not break down, asked in October 2018."""
+        def play(model, seed):
+            sim = start(model, "conservative", "middle", seed)
+            for row, _ in played(sim, 17):
+                pass
+            return 100 * 0.01 * row["other_receipts"] / row["public_receipts"]
+
+        cut = next(q for q in QUESTIONS if q["name"] == "budget_2018")["options"][1]
+        self.assertIn("0.99", cut["effect"]["other_receipts"])
+        self.assertIn("Tax receipts are 0.13% lower", cut["doc"])
+        for share in run_side_by_side(CONSERVATIVE, SEEDS, play, mods=MODS_2017["conservative"]):
+            self.assertAlmostEqual(share, 0.13, delta=0.005)
+
     def test_the_settlement_for_the_nhs_gives_its_cost_at_the_purchases_of_the_day(self):
         """Its money comes two years on, past the year the sheet looks to, so a column of its own gives it."""
         def play(model, bought):
