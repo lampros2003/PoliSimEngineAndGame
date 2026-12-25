@@ -21,16 +21,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The slowest first, by the seconds each took with two at a time on four cores:
-# 535, 494, 329, 170, 139, 133, 125, 113, 89 and 55, one of 63 aside; every other module takes under 55.
-SLOWEST = ["test_uk2017_policies", "test_uk2017_choices", "test_uk2017_later", "test_brexit", "test_scandals", "test_wings",
-           "test_events", "test_uk2017_trends", "test_uk2017_balance", "test_uk2017_newcomer"]
+# The slowest first, by the months of the games each plays, which its time follows. In thousands:
+# 16.6, 9.5, 7.1, 5.0, 4.5, 4.5, 4.3, 3.6, 2.9, 2.7 and 2.5; every other module plays 1.5 or fewer.
+SLOWEST = ["test_uk2017_policies", "test_uk2017_later", "test_uk2017_choices", "test_brexit", "test_wings", "test_uk2017_balance",
+           "test_events", "test_deck_balance", "test_uk2017_newcomer", "test_scandals", "test_uk2017_long_run"]
 
 
 def slowest_first(modules: list[str], part: int = 1, parts: int = 1) -> list[str]:
-    """The modules of one part of `parts`, which share the slow modules and the rest out in turn."""
+    """The modules of one part of `parts`, dealt out in turn and back
+    again (1, 2, 2, 1, ...), so that no part gets the slower module every time."""
     order = [m for m in SLOWEST if m in modules] + [m for m in modules if m not in SLOWEST]
-    return order[part - 1::parts]
+    return [m for i, m in enumerate(order) if i % (2 * parts) in (part - 1, 2 * parts - part)]
 
 
 def part_of(text: str) -> tuple[int, int]:
