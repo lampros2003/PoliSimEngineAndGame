@@ -17,10 +17,10 @@ answer changes a line for good is put once a game (`again` None), or keeps the c
 
 Costs. The source gives pounds of the years about 2021 to 2024. Each is a share of a budget line of the game, so it
 grows with that line. The lines about the middle of the second term, £bn a year, with a deal: public pay 226,
-purchases 262, public investment 119, subsidies 23.4, exports 790. The words give the
-share and no pounds, for the pounds grow and the sheet works them out; tests/test_uk2017_later.py holds what an answer
-costs to its source. Sources are in sources.toml, all read. What voters and
-the party think of an answer is a judgement, on the scale of the deck's other questions.
+purchases 262, public investment 119, subsidies 23.4, exports 790. The words give the share and no pounds, for the pounds
+grow and the sheet works them out; tests/test_uk2017_later.py holds what an answer costs to its source. Sources are in
+sources.toml, all read. What voters and the party think of an answer is a judgement, on the scale of the deck's other
+questions.
 """
 
 from __future__ import annotations
