@@ -52,6 +52,7 @@ import re
 import tomllib
 from pathlib import Path
 
+from brexit import WINGS
 from mod_text import add_table, by_member, run
 
 # The player's party (the model's first bloc, whose voting intention is own_support).
@@ -199,7 +200,6 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
     # Moderates, Leave voters for the Brexiteers and the Heartland, the young for the Socialist left.
     wings = {}
     if year == "2017":
-        from brexit import WINGS
         wings = {bloc: [w[3] for w in rows] for bloc, rows in WINGS.items()}
         for names in wings.values():
             for g in names:

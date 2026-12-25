@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import argparse
 import csv
-import re
 import math
+import re
+import sys
 import tomllib
 from fractions import Fraction
 from pathlib import Path
@@ -27,6 +28,30 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(ROOT / "tools")]
+
+import beliefs
+import brexit
+import cabinet
+import emissions
+import events
+import functions
+import group_laws
+import issues
+import jobs
+import make_rules
+import new_policies
+import nhs
+import party_base
+import pledges
+import scandals
+import taboo
+import trade
+import voters
+import weights
+from engine import Simulation, load_model  # the engine, built with cargo build --release
+from mod_text import write_mod
+
 DEFAULT_BASE = "2024"
 STOCKS_YEAR = "2024"  # the year the opening stocks and money amounts in assumptions.toml describe
 MONTHS = 12
@@ -41,6 +66,17 @@ PEOPLE_YEARS = {"2024": "uk", "2017": "uk2017"}
 
 def model_dir(year: str) -> Path:
     return ROOT / "models" / PEOPLE_YEARS[year]
+
+
+def save(path: Path, text: str) -> None:
+    """A file as the model holds it, the same on every system."""
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def add(path: Path, text: str) -> None:
+    """`text` after what a file already holds."""
+    with open(path, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
 
 
 def year_table(year: str) -> dict:
@@ -58,7 +94,7 @@ def apply_edits(year: str, out_dir: Path, files: list[str]) -> None:
         found = text.count(edit["old"])
         if found != 1:
             raise SystemExit(f"tools/uk/years/{year}.toml: in {edit['file']}, {edit['old']!r} occurs {found} times, not once")
-        path.write_text(text.replace(edit["old"], edit["new"]), encoding="utf-8", newline="\n")
+        save(path, text.replace(edit["old"], edit["new"]))
 
 
 def apply_labels(year: str, out_dir: Path) -> None:
@@ -73,7 +109,7 @@ def apply_labels(year: str, out_dir: Path) -> None:
             raise SystemExit(f"tools/uk/years/{year}.toml: [labels] {name}: {len(found)} files hold it without a label, not one")
         texts[found[0]] = head.sub(lambda m: f'{m[0]}label = "{label}"\n', texts[found[0]])
     for path in paths:
-        path.write_text(texts[path], encoding="utf-8", newline="\n")
+        save(path, texts[path])
 
 
 # The lines a year's rewording may touch: the words a player reads, never expressions
@@ -102,7 +138,7 @@ def apply_rewording(year: str, out_dir: Path) -> None:
     for path, lines in texts.items():
         text = "\n".join(lines)
         if text != path.read_text(encoding="utf-8"):
-            path.write_text(text, encoding="utf-8", newline="\n")
+            save(path, text)
 
 
 def money(pounds_million: Fraction | float | int) -> int:
@@ -263,18 +299,18 @@ def growth(annual: float) -> float:
     return round((1 + annual) ** (1 / 12) - 1, 12)
 
 
+def data_table(year: str, name: str) -> list[dict]:
+    """The rows of a table in the year's own data folder."""
+    return list(csv.DictReader((model_dir(year) / "data" / name).read_text(encoding="utf-8").splitlines()))
+
+
 def write_population(out_dir: Path, a: dict, year: str = STOCKS_YEAR) -> dict[str, str]:
     """Format 1: the people block's rates, derived from ONS's mid-year population (mid-2024 for
     the 2024 model), its components of change and the life table of the three years to it.
     Returns the template's fills."""
-    data_dir = model_dir(year) / "data"
-
-    def table(name):
-        return list(csv.DictReader((data_dir / name).read_text(encoding="utf-8").splitlines()))
-
-    pop = {(r["region"], r["sex"], int(r["age"])): float(r["people"]) for r in table("population.csv")}
-    change = {r["region"]: r for r in table("population_change.csv")}
-    qx = {(r["sex"], int(r["age"])): float(r["qx"]) for r in table("life_table.csv")}
+    pop = {(r["region"], r["sex"], int(r["age"])): float(r["people"]) for r in data_table(year, "population.csv")}
+    change = {r["region"]: r for r in data_table(year, "population_change.csv")}
+    qx = {(r["sex"], int(r["age"])): float(r["qx"]) for r in data_table(year, "life_table.csv")}
     p = a["population"]
     ages = range(0, 91)
     lo, hi = p["fertility_ages"]
@@ -289,9 +325,9 @@ def write_population(out_dir: Path, a: dict, year: str = STOCKS_YEAR) -> dict[st
     for sex in ("female", "male"):
         for age in ages:
             rows.append(f"{sex},{age},{r12(monthly[(sex, age)])},{r12(migration[age] / migration_total)}")
-    (folder / "by_age.csv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    save(folder / "by_age.csv", "\n".join(rows) + "\n")
     rows = ["age,fertility_profile"] + [f"{age},{r12(fertility[age])}" for age in ages]
-    (folder / "by_age_women.csv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    save(folder / "by_age_women.csv", "\n".join(rows) + "\n")
     rows = ["region,death_factor,fertility_scale,net_migration"]
     for region, c in change.items():
         # A month's deaths at the life table's rates, times twelve, against the year's deaths.
@@ -300,11 +336,12 @@ def write_population(out_dir: Path, a: dict, year: str = STOCKS_YEAR) -> dict[st
         women = sum(pop[(region, "female", age)] * fertility[age] for age in ages)
         net = (int(c["internal_net"]) + int(c["international_net"]) + int(c["other"])) / MONTHS
         rows.append(f"{region},{r12(int(c['deaths']) / expected_deaths)},{r12(int(c['births']) / MONTHS / women)},{r12(net)}")
-    (folder / "by_region.csv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    save(folder / "by_region.csv", "\n".join(rows) + "\n")
     # The population starts from the pipeline's own file.
     (out_dir / "data").mkdir(parents=True, exist_ok=True)
-    if (out_dir / "data").resolve() != data_dir.resolve():
-        (out_dir / "data" / "population.csv").write_bytes((data_dir / "population.csv").read_bytes())
+    data = model_dir(year) / "data"
+    if (out_dir / "data").resolve() != data.resolve():
+        (out_dir / "data" / "population.csv").write_bytes((data / "population.csv").read_bytes())
     return {"boy_share": r12(p["boy_share"])}
 
 
@@ -327,16 +364,11 @@ def invert(matrix: list[list[float]]) -> list[list[float]]:
 def write_industries(out_dir: Path, year: str = STOCKS_YEAR) -> dict[str, str]:
     """Format 1: the industries block's coefficients from the 2023 input-output tables (the 2017 tables for the
     2017 model). Returns the template's fills."""
-    data_dir = model_dir(year) / "data"
-
-    def table(name):
-        return list(csv.DictReader((data_dir / name).read_text(encoding="utf-8").splitlines()))
-
-    industries = table("industries.csv")
+    industries = data_table(year, "industries.csv")
     names = [r["industry"] for r in industries]
     output = {r["industry"]: float(r["output"]) for r in industries}
-    z = {(r["from"], r["to"]): float(r["value"]) for r in table("io_domestic.csv")}
-    totals = {r["use"]: float(r["total_purchasers_prices"]) for r in table("io_final_totals.csv")}
+    z = {(r["from"], r["to"]): float(r["value"]) for r in data_table(year, "io_domestic.csv")}
+    totals = {r["use"]: float(r["total_purchasers_prices"]) for r in data_table(year, "io_final_totals.csv")}
     # A[i][j]: domestic input from industry i per pound of industry j's output; L = (I - A)^-1.
     ident = [[(1.0 if i == j else 0.0) - z[(a, b)] / output[b] for j, b in enumerate(names)] for i, a in enumerate(names)]
     leontief = invert(ident)
@@ -344,16 +376,16 @@ def write_industries(out_dir: Path, year: str = STOCKS_YEAR) -> dict[str, str]:
     folder.mkdir(parents=True, exist_ok=True)
     rows = ["industry,product,value"] + [f"{a},{b},{r12(leontief[i][j])}" for i, a in enumerate(names)
                                          for j, b in enumerate(names)]
-    (folder / "leontief.csv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    save(folder / "leontief.csv", "\n".join(rows) + "\n")
     uses = ("households", "government", "investment", "exports")
     rows = ["product," + ",".join(uses)]
     for r in industries:
         rows.append(r["industry"] + "," + ",".join(r12(float(r[u]) / totals[u]) for u in uses))
-    (folder / "shares.csv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    save(folder / "shares.csv", "\n".join(rows) + "\n")
     rows = ["industry,gva,compensation"] + [
         f"{r['industry']},{r12(float(r['gva']) / float(r['output']))},{r12(float(r['compensation']) / float(r['output']))}"
         for r in industries]
-    (folder / "ratios.csv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    save(folder / "ratios.csv", "\n".join(rows) + "\n")
     labels = {r["industry"]: r["label"] for r in industries}
     return {"industry_members": "[" + ", ".join(f'"{n}"' for n in names) + "]",
             "industry_labels": "[" + ", ".join(f'"{labels[n]}"' for n in names) + "]"}
@@ -363,9 +395,6 @@ def household_base(year: str = STOCKS_YEAR) -> dict[str, float]:
     """The households' taxes and benefits in the base month (pence a month), from the
     standalone households model (models/uk/households/, or the year's, written by
     tools/uk/make_rules.py)."""
-    import sys
-    sys.path.insert(0, str(ROOT / "tools"))
-    from engine import Simulation, load_model  # the engine, built with cargo build --release
     row = Simulation(load_model(model_dir(year) / "households"), seed=1).step()
     return {"income_tax": row["income_tax_total"], "ni": row["employee_ni_total"] + row["employer_ni_total"],
             # The 2017 records' working-age Housing Benefit and disability benefits too.
@@ -399,21 +428,11 @@ def pick(a: dict, preset: str) -> dict:
     return out
 
 
-def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | None = None,
-                households: Path | None = None) -> SimpleNamespace:
-    """Writes the UK model for a base year into `out_dir`. `households` is the folder whose
-    households.csv the model uses (default models/uk/households)."""
-    ranges = a if a is not None else load_assumptions(year)
-    a = pick(ranges, "central")
-    v = derive(year, data, a)
-    # Each preset derives its own share of income spent, so that every preset
-    # reproduces the base month.
-    by_preset = {p: derive(year, data, pick(ranges, p)) for p in PRESETS}
-    # The people, industries and households start from a year's own data, so only a base year
-    # with a tree of its own has them (2024 and 2017).
-    people = year in PEOPLE_YEARS
-    base = household_base(year) if people else None
-    be = a["behaviour"]
+def calibration(year: str, v: SimpleNamespace, by_preset: dict, ranges: dict, base: dict | None) -> tuple[str, dict]:
+    """calibration.toml (every parameter and lever setting) and the opening values the templates take.
+    `base` is what household_base gives, or None for a year without households."""
+    people = base is not None
+    be = pick(ranges, "central")["behaviour"]
     out = [
         f"# Generated by tools/uk/calibrate.py from models/uk/data/annual.csv ({year}) and",
         "# tools/uk/assumptions.toml. Do not edit: change the inputs and run the script again.",
@@ -586,51 +605,41 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     }
     for k, val in opening.items():
         out.append(f"# opening.{k} = {val}")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "calibration.toml").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
-    detail = (("population.toml", "industries.toml", "households.toml", "politics.toml", "trade.toml",
-               "functions.toml", "emissions.toml", "nhs.toml", "prices.toml", "situations.toml", "dilemmas.toml", "capital.toml", "policies.toml",
-               "finances.toml", "labour.toml", "statistics.toml", "beliefs.toml", "scandals.toml", "group_laws.toml",
-               "pledges.toml")
-              if people else ())
-    files = ["calibration.toml", "economy.toml", *detail]
-    fills = {**write_population(out_dir, a, year), **write_industries(out_dir, year)} if people else {}
-    if people:
-        sys_path_tools = str(HERE)
-        import sys
-        if sys_path_tools not in sys.path:
-            sys.path.insert(0, sys_path_tools)
-        import jobs
-        # Jobs by industry, at their 2024 numbers in the base month: per person in
-        # work as the model counts them there (public employment from the rounded pay bill).
-        in_work = float(r12(v.private_employment)) + monthly(v.public_pay) / money(v.pay_per_worker / MONTHS)
-        fills.update(jobs.write(out_dir, in_work, year))
-        import make_rules
-        source = (households or model_dir(year) / "households") / "households.csv"
-        alignment = make_rules.write_alignment(out_dir / "households",
-                                               float(v.private_employment + v.public_employment), source,
-                                               model_dir(year) / "data" / "population.csv")
-        (out_dir / "households.toml").write_text(
-            make_rules.build(True, opening["private_pay_per_worker"], alignment, year)[1], encoding="utf-8", newline="\n")
-        if (out_dir / "households" / "households.csv").resolve() != source.resolve():
-            (out_dir / "households" / "households.csv").write_bytes(source.read_bytes())
-        import voters
-        politics, fit = voters.write(out_dir, source, year)
-        if fit > 1e-9:
-            raise SystemExit(f"the voters' intercepts do not reproduce the 2024 election: error {fit}")
-        (out_dir / "politics.toml").write_text(politics, encoding="utf-8", newline="\n")
-        import trade
-        (out_dir / "trade.toml").write_text(trade.write(out_dir, year), encoding="utf-8", newline="\n")
-        import functions
-        with open(out_dir / "industries" / "shares.csv", newline="", encoding="utf-8") as handle:
-            government = {r["product"]: float(r["government"]) for r in csv.DictReader(handle)}
-        (out_dir / "functions.toml").write_text(
-            functions.write(out_dir, monthly(v.public_pay), monthly(v.procurement), government, year),
-            encoding="utf-8", newline="\n")
-        import emissions
-        (out_dir / "emissions.toml").write_text(emissions.write(out_dir, year), encoding="utf-8", newline="\n")
-        import nhs
-        (out_dir / "nhs.toml").write_text(nhs.write(int(year)), encoding="utf-8", newline="\n")
+    return "\n".join(out) + "\n", opening
+
+
+def write_people(out_dir: Path, year: str, a: dict, v: SimpleNamespace, opening: dict, source: Path) -> dict:
+    """The people, their work, homes and votes, and what the state and the world do for them: each block's
+    file and tables. Returns the templates' fills."""
+    fills = {**write_population(out_dir, a, year), **write_industries(out_dir, year)}
+    # Jobs by industry, at their 2024 numbers in the base month: per person in
+    # work as the model counts them there (public employment from the rounded pay bill).
+    in_work = float(r12(v.private_employment)) + monthly(v.public_pay) / money(v.pay_per_worker / MONTHS)
+    fills.update(jobs.write(out_dir, in_work, year))
+    alignment = make_rules.write_alignment(out_dir / "households",
+                                           float(v.private_employment + v.public_employment), source,
+                                           model_dir(year) / "data" / "population.csv")
+    save(out_dir / "households.toml", make_rules.build(True, opening["private_pay_per_worker"], alignment, year)[1])
+    if (out_dir / "households" / "households.csv").resolve() != source.resolve():
+        (out_dir / "households" / "households.csv").write_bytes(source.read_bytes())
+    politics, fit = voters.write(out_dir, source, year)
+    if fit > 1e-9:
+        raise SystemExit(f"the voters' intercepts do not reproduce the 2024 election: error {fit}")
+    save(out_dir / "politics.toml", politics)
+    save(out_dir / "trade.toml", trade.write(out_dir, year))
+    with open(out_dir / "industries" / "shares.csv", newline="", encoding="utf-8") as handle:
+        government = {r["product"]: float(r["government"]) for r in csv.DictReader(handle)}
+    save(out_dir / "functions.toml",
+         functions.write(out_dir, monthly(v.public_pay), monthly(v.procurement), government, year))
+    save(out_dir / "emissions.toml", emissions.write(out_dir, year))
+    save(out_dir / "nhs.toml", nhs.write(int(year)))
+    return fills
+
+
+def expressions(v: SimpleNamespace, people: bool, year: str) -> dict:
+    """The formulas and figures the templates leave open: with people, industries and households they read
+    those blocks; the hindcast's model has none, and keeps the plain ones."""
+    fills: dict = {}
     fills["income_tax_expr"] = ("round(income_tax_total + other_income_tax_rate * other_income) + policy_household_taxes" if people
                                 else "round(income_tax_rate * (wages + public_pay + benefits + other_income))")
     fills["nics_expr"] = ("round(ni_scale * (employee_ni_total + employer_ni_total))" if people
@@ -639,6 +648,8 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
                               if people else "round((benefits_bill + benefit_per_unemployed * unemployed) * trend_index)")
     if year == "2017":  # The benefits the 2017 records hold besides
         fills["benefits_expr"] += " + housing_benefit_total + disability_benefits_total"
+    if people:
+        fills["benefits_expr"] += " + policy_benefits"
     # With the 2024 base, trade is by partner (trade.toml).
     fills["exports_expr"] = ("round(sum(exports_by_partner, partner) * productivity / 100.0)" if people
                              else "round(exports_base * world_index * export_demand)")
@@ -684,20 +695,26 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
     fills["public_investment_2024"] = monthly(v.public_investment)
     # Public sector pay policy (policies.toml) and roads and railways' 2024 setting.
     fills["public_pay_policy"] = " * public_pay_level" if people else ""
-    if people:
-        functions_toml = tomllib.loads((out_dir / "functions.toml").read_text(encoding="utf-8"))
-        fills["spending_transport_2024"] = str(functions_toml["lever"]["spending_transport"]["default"])
     fills["wage_gap"] = ("curve(natural_unemployment_now - unemployment_rate, wage_shape)" if people
                          else "(natural_unemployment - unemployment_rate)")
-    if people:
-        fills["mortgage_per_income"] = r12(mortgage_per_income(source, float(year_table(year).get("mortgage_stock", 1.65e12))))
-    if people:
-        fills["benefits_expr"] += " + policy_benefits"
-    for name in ("model.toml", "economy.toml",
-                 *(d for d in detail if d not in ("households.toml", "politics.toml", "trade.toml", "functions.toml",
-                                                  "emissions.toml", "nhs.toml", "beliefs.toml", "scandals.toml",
-                                                  "group_laws.toml", "pledges.toml"))):
-        text = (HERE / "template" / name).read_text(encoding="utf-8")
+    return fills
+
+
+# The files a model with people has besides model.toml, calibration.toml and economy.toml. One with a template
+# in tools/uk/template/ is filled from it; a generator writes each of the others whole.
+DETAIL = ("population.toml", "industries.toml", "households.toml", "politics.toml", "trade.toml", "functions.toml",
+          "emissions.toml", "nhs.toml", "prices.toml", "situations.toml", "dilemmas.toml", "capital.toml", "policies.toml",
+          "finances.toml", "labour.toml", "statistics.toml", "beliefs.toml", "scandals.toml", "group_laws.toml",
+          "pledges.toml")
+
+
+def fill_templates(out_dir: Path, year: str, files: list[str], opening: dict, fills: dict) -> None:
+    """Writes model.toml, and each of its `files` that has a template, with the placeholders filled."""
+    for name in ["model.toml", *files]:
+        template = HERE / "template" / name
+        if not template.exists():
+            continue
+        text = template.read_text(encoding="utf-8")
         for k, val in opening.items():
             text = text.replace("{{opening.%s}}" % k, str(val))
         for k, val in fills.items():
@@ -706,75 +723,79 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         text = text.replace("{{base_year}}", year)
         if "{{" in text.replace("{{double braces}}", ""):
             raise SystemExit(f"{name}: a placeholder was not filled")
-        (out_dir / name).write_text(text, encoding="utf-8", newline="\n")
-    if people and year != STOCKS_YEAR:
+        save(out_dir / name, text)
+
+
+def write_game(out_dir: Path, year: str, v: SimpleNamespace, files: list[str]) -> None:
+    """What the game adds to the model, in the order each reads what is written before it: a year's own edits
+    and policies, scandals, pledges, stances and the groups' laws, then the mods, then the year's words."""
+    own_year = year != STOCKS_YEAR
+    if own_year:
         # The year's edits go in before the stances, the groups' laws and the scandals
         # read the policies, so that their zero is the year's own settings.
         apply_edits(year, out_dir, ["model.toml", *files])
-    if people and year == "2017":
-        # The first batch of new policies (tools/uk/new_policies.py), after the edits that hook
-        # them into the accounts and before the stances and the groups' laws read the policies.
-        import new_policies
-        with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(new_policies.section(out_dir))
-    if people and year == "2017":
-        # The National Taboos, after the edits, so that a line sits at the year's own
-        # setting of its policy (tools/uk/taboo.py).
-        import issues
-        import taboo
-        with open(out_dir / "politics.toml", "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(taboo.section(out_dir, {k: span for k, _, _, _, _, span, _, _ in issues.ISSUES}))
-    if people:  # Scandals, a chance each month that a party is hit (tools/uk/scandals.py)
-        import scandals
-        (out_dir / "scandals.toml").write_text(scandals.write(year), encoding="utf-8", newline="\n")
-    if people:  # Pledges, the player's own aims for a term (tools/uk/pledges.py)
-        import pledges
-        (out_dir / "pledges.toml").write_text(pledges.write(year), encoding="utf-8", newline="\n")  # By year
-    if people:  # the stances and the new groups' reactions, from every lever written above
-        import beliefs
-        (out_dir / "beliefs.toml").write_text(beliefs.write(out_dir, year).replace("{{public_pay_2024}}", str(monthly(v.public_pay))),
-                                              encoding="utf-8", newline="\n")
-    if people:  # What each law does to each group now (tools/uk/group_laws.py)
-        import group_laws
-        (out_dir / "group_laws.toml").write_text(group_laws.write(out_dir, year), encoding="utf-8", newline="\n")
-    # 2017 has the cabinet and the party, for either side (player_bloc); the deck of
-    # questions is 2025's alone for now (docs/S43-PLAN.md, S43.5). 2017 has Brexit instead.
-    mods = people and year in (STOCKS_YEAR, "2017")
-    if mods and year == "2017":
+    if year == "2017":
+        # The new policies come after the edits that hook them into the accounts and before the stances and the
+        # groups' laws read the policies. The National Taboos come after the edits, so that a line sits at the
+        # year's own setting of its policy.
+        add(out_dir / "policies.toml", new_policies.section(out_dir))
+        add(out_dir / "politics.toml", taboo.section(out_dir, {k: span for k, _, _, _, _, span, _, _ in issues.ISSUES}))
+    save(out_dir / "scandals.toml", scandals.write(year))
+    save(out_dir / "pledges.toml", pledges.write(year))
+    save(out_dir / "beliefs.toml", beliefs.write(out_dir, year).replace("{{public_pay_2024}}", str(monthly(v.public_pay))))
+    save(out_dir / "group_laws.toml", group_laws.write(out_dir, year))
+    if year == "2017":
         # The Brexit aim is a policy of the model itself, so that a scenario can set where
         # it starts. It goes in after the stances and the groups' laws read the policies, and before the
         # cabinet, whose Brexit Secretary answers for it.
-        import brexit
-        with open(out_dir / "policies.toml", "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(brexit.LINE)
+        add(out_dir / "policies.toml", brexit.LINE)
         # What each policy weighs in political capital: its money and what the groups think of it.
-        import weights
         weights.apply(out_dir)
-    if mods:
-        from mod_text import write_mod
-    if mods:  # The cabinet, a mod the game adds (tools/uk/cabinet.py). 2017 has a cast for each side.
-        import cabinet
-        for side in (("conservative", "labour") if year == "2017" else ("",)):
-            write_mod(out_dir / (f"cabinet_{side}" if side else "cabinet"), "cabinet", cabinet.write(out_dir, year, side))
-    if mods:  # The party's base, a mod the game adds after the cabinet (tools/uk/party_base.py)
-        import party_base
-        write_mod(out_dir / "party", "party", party_base.write(out_dir, year))
-    if mods and year == STOCKS_YEAR:  # More questions at a steady pace, a mod the game adds after the party (tools/uk/events.py)
-        import events
-        write_mod(out_dir / "events", "events", events.write(out_dir))
-    if mods and year == "2017":  # Brexit as a deck of dated questions (tools/uk/brexit.py)
-        import brexit
+    # The mods the game adds: the cabinet (2017 has a cast for each side), the party's base, then the questions
+    # (2017 has Brexit as a deck of dated ones).
+    for side in (("conservative", "labour") if year == "2017" else ("",)):
+        write_mod(out_dir / (f"cabinet_{side}" if side else "cabinet"), "cabinet", cabinet.write(out_dir, year, side))
+    write_mod(out_dir / "party", "party", party_base.write(out_dir, year))
+    if year == "2017":
         write_mod(out_dir / "brexit", "brexit", brexit.write(out_dir))
-    if people and year != STOCKS_YEAR:
+    else:
+        write_mod(out_dir / "events", "events", events.write(out_dir))
+    if own_year:
         # The calendar month, for questions and events dated in the year.
-        with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(CALENDAR)
-    if people and year != STOCKS_YEAR:
+        add(out_dir / "emissions.toml", CALENDAR)
         apply_labels(year, out_dir)
         # The words that still name 2024 or 2025 name the year's own figures and dates.
         apply_rewording(year, out_dir)
-    if people and year == "2017":
         fill_first_month(out_dir)
+
+
+def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | None = None,
+                households: Path | None = None) -> SimpleNamespace:
+    """Writes the UK model for a base year into `out_dir`. `households` is the folder whose
+    households.csv the model uses (default models/uk/households)."""
+    ranges = a if a is not None else load_assumptions(year)
+    a = pick(ranges, "central")
+    v = derive(year, data, a)
+    # Each preset derives its own share of income spent, so that every preset
+    # reproduces the base month.
+    by_preset = {p: derive(year, data, pick(ranges, p)) for p in PRESETS}
+    # The people, industries and households start from a year's own data, so only a base year
+    # with a tree of its own has them (2024 and 2017).
+    people = year in PEOPLE_YEARS
+    source = (households or model_dir(year) / "households") / "households.csv" if people else None
+    text, opening = calibration(year, v, by_preset, ranges, household_base(year) if people else None)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    save(out_dir / "calibration.toml", text)
+    files = ["calibration.toml", "economy.toml", *(DETAIL if people else ())]
+    fills = write_people(out_dir, year, a, v, opening, source) if people else {}
+    fills.update(expressions(v, people, year))
+    if people:
+        functions_toml = tomllib.loads((out_dir / "functions.toml").read_text(encoding="utf-8"))
+        fills["spending_transport_2024"] = str(functions_toml["lever"]["spending_transport"]["default"])
+        fills["mortgage_per_income"] = r12(mortgage_per_income(source, float(year_table(year).get("mortgage_stock", 1.65e12))))
+    fill_templates(out_dir, year, files, opening, fills)
+    if people:
+        write_game(out_dir, year, v, files)
     return v
 
 
@@ -782,7 +803,6 @@ def fill_first_month(out_dir: Path) -> None:
     """The first month's own figures, read from the model itself. The year's edits write
     them as "1.0  # first month: name", or a near figure where 1.0 will not run. Output reads the
     others, so the model is read twice."""
-    from engine import Simulation, load_model
     texts = {out_dir / name: (out_dir / name).read_text(encoding="utf-8") for name in ("model.toml", "economy.toml")}
     states = tomllib.loads(texts[out_dir / "model.toml"])["state"]
     for _ in range(2):
@@ -794,7 +814,7 @@ def fill_first_month(out_dir: Path) -> None:
         first["public_employment"] = repr(row["public_employment"])
         first["private_pay_per_worker"] = repr(states["private_pay_per_worker"]["initial"])
         for path, text in texts.items():
-            path.write_text(re.sub(r"[\d.]+  # first month: (\w+)", lambda m: first[m.group(1)], text), encoding="utf-8", newline="\n")
+            save(path, re.sub(r"[\d.]+  # first month: (\w+)", lambda m: first[m.group(1)], text))
 
 
 # The month of the year each month of a run falls in, 0 for January. 2025's

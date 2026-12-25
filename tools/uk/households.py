@@ -36,6 +36,10 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pipeline import write_csv  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
 DATA = ROOT / "models" / "uk" / "data"
@@ -862,8 +866,6 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---- write
     OUT.mkdir(parents=True, exist_ok=True)
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
     columns = ["id", "weight", "region_code", "type", "adults", "children", "youngest_child"]
     columns += [f"{f}{i}" for i in range(1, 5) for f in ("age", "sex")]
     columns += [f"{f}{i}" for f in ("earnings", "self_employed", "pension") for i in range(1, 5)]
@@ -875,7 +877,7 @@ def main(argv: list[str] | None = None) -> int:
         columns += [f"{f}{i}" for f in ("savings", "dividends") for i in range(1, 5)]
         columns += ["housing_benefit", "disability_benefits", "council_tax_net", "disability_order"]
     deciles = income_deciles(records, whole)
-    writer.writerow(columns)
+    rows = []
     for r, w in zip(records, whole):
         adults = [p for p in r["people"]][: r["adults"]]
         kids = [p["age"] for p in r["people"][r["adults"]:]]
@@ -905,8 +907,8 @@ def main(argv: list[str] | None = None) -> int:
                       for i in range(4)]
             cells += ["{:.2f}".format(r[f]) for f in ("housing_benefit", "disability_benefits", "council_tax")]
             cells.append("{:.4f}".format(r["disability_order"]))
-        writer.writerow(cells)
-    (OUT / "households.csv").write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
+        rows.append(cells)
+    write_csv(OUT / "households.csv", columns, rows)
 
     # ---- report: every target against the whole-number weights
     achieved = [0.0] * len(targets)

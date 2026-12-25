@@ -57,8 +57,8 @@ func _play() -> void:
 	await _shot_in(1, "board-first", main.started)
 	_log_month(1, false, 0, [])
 	# The first look round: the Cabinet sheet and Parliament.
-	await _open_cabinet("cabinet-sheet")
-	await _open_parliament("parliament")
+	await _open_sheet("cabinet", "cabinet-sheet")
+	await _open_sheet("parliament", "parliament")
 	var guard := 0
 	while main.started and not main.lost and guard < 70:
 		guard += 1
@@ -108,7 +108,7 @@ func _moves(m: int) -> void:
 			await _bill("additional_rate", 40.0, 0.0, true)
 			await _bill("trade_union_law", 2.0, 0.0, true)
 			await _board_waiting(m)
-			await _open_parliament("parliament-after-market-move")
+			await _open_sheet("parliament", "parliament-after-market-move")
 		10:
 			await _reshuffle()
 		13:
@@ -125,8 +125,8 @@ func _moves(m: int) -> void:
 			await _bill("spending_health", 0.0, 1.05, false)
 			await _bill("benefits_bill", 0.0, 1.03, true)
 		30:
-			await _open_cabinet("cabinet-sheet")
-			await _open_parliament("parliament")
+			await _open_sheet("cabinet", "cabinet-sheet")
+			await _open_sheet("parliament", "parliament")
 		37:
 			await _bill("vat_rate", 19.0, 0.0, true)
 		44:
@@ -222,20 +222,12 @@ func _reshuffle(post_key := "") -> void:
 	await _settle()
 
 
-func _open_cabinet(what: String) -> void:
-	main._cabinet_button.pressed.emit()
+## The `overlay` ("cabinet" or "parliament") opened from the bar, photographed and shut.
+func _open_sheet(overlay: String, what: String) -> void:
+	(main._cabinet_button if overlay == "cabinet" else main._parliament_button).pressed.emit()
 	await _open()
 	await _frames(10)
-	await _shot_in(main.game.steps_done(), what, main.overlay_open() == "cabinet")
-	main.close_overlay()
-	await _settle()
-
-
-func _open_parliament(what: String) -> void:
-	main._parliament_button.pressed.emit()
-	await _open()
-	await _frames(10)
-	await _shot_in(main.game.steps_done(), what, main.overlay_open() == "parliament")
+	await _shot_in(main.game.steps_done(), what, main.overlay_open() == overlay)
 	main.close_overlay()
 	await _settle()
 
@@ -283,7 +275,6 @@ func _questions() -> void:
 		await _frames(10)
 		var title: String = main.dilemma_title()
 		var m: int = main.game.steps_done()
-		var report_open: bool = main.report.visible
 		await _shot_in(m, "question-" + _slug(title), title != "")
 		_month_questions += 1
 		var buttons: Array = main.answer_buttons.filter(func(b): return is_instance_valid(b) and not (b as Button).disabled)
@@ -537,24 +528,6 @@ func _write_log() -> void:
 
 
 # ---------------------------------------------------------------------------- helpers
-
-func _click_node(key: String) -> void:
-	var rect: Rect2 = main._node_rect(key)
-	if rect.size.x > 0.0:
-		var at := rect.get_center()
-		if DisplayServer.get_name() != "headless":
-			Input.warp_mouse(at)
-		for pressed in [true, false]:
-			var click := InputEventMouseButton.new()
-			click.button_index = MOUSE_BUTTON_LEFT
-			click.pressed = pressed
-			click.position = at
-			click.global_position = at
-			root.push_input(click)
-		await _frames(4)
-	if main.policy_card() == null or main.policy_card().key != key:
-		main.open_node(key)
-
 
 ## A picture, numbered and named for the month (months run) and the step.
 func _shot_in(month: int, name: String, reached := true) -> void:

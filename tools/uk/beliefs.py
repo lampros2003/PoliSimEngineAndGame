@@ -15,6 +15,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+import new_policies
+
 # lever: (step, {stance: weight}). A step of ("x", f) is f times the lever's 2024 setting.
 TEN = ("x", 0.1)
 STANCES = {
@@ -78,7 +80,6 @@ def stances(year: str = "2024") -> dict:
     (tools/uk/new_policies.py), for 2017 only."""
     if year != "2017":
         return STANCES
-    import new_policies
     return {**STANCES, **new_policies.STANCES_2017}
 
 

@@ -311,11 +311,7 @@ func _price(item: Dictionary, row: Button) -> PanelContainer:
 	verb.add_theme_color_override("font_color", ink)
 	line.add_child(verb)
 	if price >= 0.0:
-		var coin := Palette.picture(Palette.icon("capital", 20), 20)
-		coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		coin.self_modulate = ink
-		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(coin)
+		line.add_child(Palette.coin(20, ink))
 	var figure := Label.new()
 	figure.name = "figure"
 	figure.text = "%.1f" % price if price >= 0.0 else ""  # a model without political capital has no price

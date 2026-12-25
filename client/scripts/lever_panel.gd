@@ -266,9 +266,7 @@ class BillMarks extends HBoxContainer:
 		var price := Palette.hbox(4)
 		price.visible = false
 		add_child(price)
-		_coin = Palette.picture(Palette.icon("capital", 16), 16)
-		_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_coin = Palette.coin(16)
 		price.add_child(_coin)
 		# A minister's part of the price reads as a discount: the full price struck
 		# through, then the price paid, then the minister's roundel with the saving.
@@ -697,9 +695,7 @@ func _build_put_price() -> void:
 	_put_box = Palette.hbox(4, "put_price")
 	_put_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_put_box.visible = false
-	_put_coin = Palette.picture(Palette.icon("capital", 18), 18)
-	_put_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_put_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put_coin = Palette.coin(18)
 	_put_box.add_child(_put_coin)
 	put_price = Label.new()
 	put_price.name = "price"
@@ -1398,7 +1394,6 @@ func show_year(rows: Dictionary, shown: Array, working := false, _heading := "")
 		# The last figures stay, greyed, under a small "measuring" mark, until the
 		# new ones replace them; nothing jumps or goes blank while the engine works.
 		measuring = true
-		var any := _year_rows.get_child_count() > 0
 		_year_title.text = "IN A YEAR  ·  MEASURING…"
 		_year_note.visible = false  # the heading says it is being measured
 		for part in parts:
@@ -1408,12 +1403,7 @@ func show_year(rows: Dictionary, shown: Array, working := false, _heading := "")
 	for part in parts:
 		part.modulate.a = 1.0
 	_year_note.visible = false
-	for grid in [_year_rows, _group_rows]:
-		for child in grid.get_children():
-			grid.remove_child(child)  # at once, so the popup fits itself to what is left
-			child.queue_free()
-	_group_title.visible = false
-	_figure_title.visible = false
+	_clear_year()
 	# One heading, "In a year", whatever the change: the marks above it show what is
 	# waiting. The
 	# `heading` the screen passes is not used.
@@ -1659,14 +1649,16 @@ func show_groups_now(rows: Array, entry: Dictionary) -> void:
 	_fill(_now_rows, [items])
 
 
-func hide_year() -> void:
-	_show_year_part(false)
-	for grid in [_year_rows, _group_rows]:
-		for child in grid.get_children():
-			grid.remove_child(child)  # at once, so the popup fits itself to what is left
-			child.queue_free()
+func _clear_year() -> void:
+	Palette.clear(_year_rows)
+	Palette.clear(_group_rows)
 	_group_title.visible = false
 	_figure_title.visible = false
+
+
+func hide_year() -> void:
+	_show_year_part(false)
+	_clear_year()
 	_year_title.text = "IN A YEAR"
 
 

@@ -38,13 +38,7 @@ static func order(root: Node) -> Array:
 ## Moves the keyboard to the next (`by` 1) or the one before (`by` -1) under `root`, round
 ## from the last to the first; from outside them, to the first or the last. Returns it.
 static func step(root: Control, by: int) -> Control:
-	var list := order(root)
-	if list.is_empty():
-		return null
-	var at := list.find(root.get_viewport().gui_get_focus_owner())
-	var next: Control = list[posmod(at + by, list.size())] if at >= 0 else (list[0] if by > 0 else list[-1])
-	next.grab_focus()
-	return next
+	return step_in(order(root), root.get_viewport(), by)
 
 
 ## Moves the keyboard to the next (`by` 1) or the one before (-1) in `list`, round

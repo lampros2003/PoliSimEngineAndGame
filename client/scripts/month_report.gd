@@ -33,6 +33,8 @@ var lines_shown: PackedStringArray = []
 var title := ""
 ## Where it stands: below the top bar and the strip, under the date.
 var top_margin := 0.0
+## The verdict a line's figure wears for its tone ("nothing" for a nought in its column, muted).
+const VERDICTS := {"good": "good", "bad": "bad", "notice": "bad", "nothing": "nothing"}
 var _sections: Array = []  # [heading, [{text, tone, key, name, figure}], note]
 var _box: VBoxContainer
 var _head: Label
@@ -81,10 +83,8 @@ func _ready() -> void:
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(dismiss)
 	bar.add_child(close)
-	_scroll = ScrollContainer.new()
+	_scroll = Palette.scroll()
 	_scroll.name = "lines"
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true  # what the keyboard reaches is scrolled into view
 	column.add_child(_scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -312,8 +312,7 @@ func _line(item: Dictionary) -> Button:
 	keep.content_margin_left = mark
 	label.add_theme_stylebox_override("normal", keep)
 	# The colour with the verdict's mark (Palette.verdict), after the alignment.
-	# "nothing" for a nought in its column (an account's line that is nought), muted.
-	Palette.verdict(label, {"good": "good", "bad": "bad", "notice": "bad", "nothing": "nothing"}.get(tone, "neither"))
+	Palette.verdict(label, VERDICTS.get(tone, "neither"))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if natural > room:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -410,7 +409,7 @@ func _bill_line(button: Button, item: Dictionary, figure: String, tone: String, 
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Palette.verdict(label, {"good": "good", "bad": "bad", "notice": "bad", "nothing": "nothing"}.get(tone, "neither"))
+	Palette.verdict(label, VERDICTS.get(tone, "neither"))
 	var mark := Palette.mark_room(body_px)
 	var named := ceilf(Palette.text(500).get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 16.0, body_px).y)
 	var figured := ceilf(font.get_multiline_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, status_w - mark, body_px).y)
@@ -457,9 +456,6 @@ func _aside_line() -> HBoxContainer:
 
 ## The capital's small coin, before a price.
 func _coin() -> TextureRect:
-	var coin := Palette.picture(Palette.icon("capital", 14), 14)
+	var coin := Palette.coin(14, Palette.MUTED)
 	coin.name = "coin"
-	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	coin.self_modulate = Palette.MUTED
-	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return coin

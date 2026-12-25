@@ -27,19 +27,15 @@ its 2017-18 outturn, into models/uk2017/data/functions.csv, by the same rules.
 
 from __future__ import annotations
 
-import csv
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-CACHE = ROOT / ".cache" / "uk"
-OUT = ROOT / "models" / "uk" / "data" / "functions.csv"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pipeline import CACHE, read_year, save_year, year_and_cache  # noqa: E402
+
+FILE = "functions.csv"  # in the data folder of each base year's model
 # Each base year's PESA edition and its financial year.
 EDITIONS = {"2024": ("pesa2025_ch5.xlsx", "2024-25"), "2017": ("pesa2019_ch5.ods", "2017-18")}
-
-
-def out_file(year: str = "2024") -> Path:
-    """Each base year's split, in its own model's data folder."""
-    return OUT if year == "2024" else ROOT / "models" / f"uk{year}" / "data" / "functions.csv"
 
 
 def read_ods(path: Path) -> dict[str, list[tuple]]:
@@ -192,13 +188,12 @@ def extract(year: str = "2024", cache: Path = CACHE) -> dict[str, tuple[float, f
     if abs(total_proc - sub(procurement, "Total public sector gross current procurement")) > 1.0:
         raise SystemExit(f"PESA: the functions' procurement adds to {total_proc}")
     lines = ["function,pay,procurement"] + [f"{n},{p!r},{q!r}" for n, (p, q) in out.items()]
-    out_file(year).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    save_year(FILE, year, lines)
     return out
 
 
 def table(year: str = "2024") -> dict[str, tuple[float, float]]:
-    with open(out_file(year), newline="", encoding="utf-8") as handle:
-        return {r["function"]: (float(r["pay"]), float(r["procurement"])) for r in csv.DictReader(handle)}
+    return {r["function"]: (float(r["pay"]), float(r["procurement"])) for r in read_year(FILE, year)}
 
 
 def split(total: int, weights: list[float]) -> list[int]:
@@ -478,7 +473,6 @@ expr = "sum(service_level * function_spending, function) / sum(function_spending
 
 
 if __name__ == "__main__":
-    from pipeline import year_and_cache
     args = year_and_cache(__doc__)
     values = extract(args.year, args.cache)
     for name, (pay, proc) in values.items():

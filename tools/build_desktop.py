@@ -54,32 +54,12 @@ HOST_PLATFORM = {"win32": "windows", "linux": "linux"}.get(sys.platform, "")
 MONTHS = 12  # of each UK game, in --check
 COPYRIGHT_URL = f"https://raw.githubusercontent.com/godotengine/godot/{release_files.VERSION}/COPYRIGHT.txt"
 
-PRESET = """[preset.0]
-
-name="{name}"
-platform="{name}"
-runnable=true
-dedicated_server=false
-custom_features=""
-export_filter="all_resources"
-include_filter=""
-exclude_filter=""
-export_path=""
-encryption_include_filters=""
-encryption_exclude_filters=""
-encrypt_pck=false
-encrypt_directory=false
-
-[preset.0.options]
-
-custom_template/debug=""
-custom_template/release=""
-debug/export_console_wrapper=0
+OPTIONS = """debug/export_console_wrapper=0
 binary_format/embed_pck=false
 binary_format/architecture="x86_64"
 texture_format/s3tc_bptc=true
 texture_format/etc2_astc=false
-{extra}"""
+"""
 
 WINDOWS_OPTIONS = """codesign/enable=false
 application/modify_resources=true
@@ -96,11 +76,6 @@ application/trademarks=""
 # What a release must not carry, by part of a path in it (the pack's or the folder's).
 FORBIDDEN = ("tests/", "golden", "hindcast", "Godot_v", "editor", ".md", "docs/", "tools/", "mods/")
 ALLOWED = ("THIRD-PARTY-NOTICES.md",)
-
-
-def run(command: list[str], **kw) -> subprocess.CompletedProcess:
-    print("+", " ".join(command), flush=True)
-    return subprocess.run(command, check=True, **kw)
 
 
 def godot_copyright() -> Path:
@@ -128,8 +103,8 @@ def stage(project: Path, platform: str, library: Path) -> None:
     host = ROOT / "client" / "bin" / HOST_LIBRARY
     if host.exists() and not (project / "bin" / HOST_LIBRARY).exists():
         shutil.copy2(host, project / "bin" / HOST_LIBRARY)
-    extra = WINDOWS_OPTIONS if platform == "windows" else ""
-    (project / "export_presets.cfg").write_text(PRESET.format(name=PLATFORMS[platform][0], extra=extra))
+    options = OPTIONS + (WINDOWS_OPTIONS if platform == "windows" else "")
+    (project / "export_presets.cfg").write_text(release_files.preset(PLATFORMS[platform][0], options))
 
 
 def export(godot: str, project: Path, platform: str, folder: Path) -> None:
@@ -144,12 +119,12 @@ def export(godot: str, project: Path, platform: str, folder: Path) -> None:
         except subprocess.TimeoutExpired:
             pass
     else:
-        run(command, timeout=900, stdout=subprocess.DEVNULL)
+        release_files.run(command, timeout=900, stdout=subprocess.DEVNULL)
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     name, exe, lib = PLATFORMS[platform]
-    run([godot, "--headless", "--path", str(project), "--export-release", name, str(folder / exe)], timeout=900)
+    release_files.run([godot, "--headless", "--path", str(project), "--export-release", name, str(folder / exe)], timeout=900)
     for wanted in (exe, "PoliSim.pck", lib):
         if not (folder / wanted).exists():
             sys.exit(f"the export lacks {wanted}: " + ", ".join(sorted(p.name for p in folder.iterdir())))

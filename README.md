@@ -114,8 +114,7 @@ release runner, `target/release/polisim`, so build it first with
 python tools/run_tests.py
 ```
 
-`python -m unittest discover -s tests` runs the same tests in one process. There are 648 tests in
-53 files.
+`python -m unittest discover -s tests` runs the same tests in one process.
 
 The recorded state hashes and the UK hindcast, checked against the committed files (also on
 the release runner):
@@ -172,7 +171,7 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S83 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
+Stages S0 to S93 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
 and `docs/PLAN.md` list them. The later world shocks of the 2017 game (S43.9) are a skeleton that is
 switched off. The tests play the 2017 game over ten years with nothing changed, and through a second
 term with its questions (`tests/README.md`). The tables below are the first stages' exit criteria.
@@ -212,7 +211,7 @@ posting, the identity checks and a SHA-256 hash of the state. These timings are 
 S1, before any optimisation. Stage S10 (`docs/S10-PLAN.md`) added threads, register reuse
 and shared work computed once, with every result unchanged. The full UK model (20,000
 households, 600 voter types, 650 seats) took 17 to 20 ms a month on four threads after it. The 2017
-game, with more policies and Brexit, takes 30 to 55 ms a month (stage S72).
+game, with more policies and Brexit, takes 17 ms a month on one core and 12 on four (stage S92).
 
 **Stage S2 (the playable shell)**
 

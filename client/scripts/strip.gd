@@ -260,13 +260,9 @@ func _whole_items() -> void:
 	if not _news:
 		return
 	var items := _full.split(", ")
-	while items.size() > 1 and _wide(", ".join(items)) > _line.size.x:
+	while items.size() > 1 and Palette.words_width(_line, ", ".join(items)) > _line.size.x:
 		items.remove_at(items.size() - 1)
 	_line.text = ", ".join(items)
-
-
-func _wide(words: String) -> float:
-	return ceilf(_line.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, _line.get_theme_font_size("font_size")).x)
 
 
 ## The room the line needs for its words as far as their first figure (to the first
@@ -274,7 +270,7 @@ func _wide(words: String) -> float:
 func _line_need() -> float:
 	if not _line.visible or _line.text == "":
 		return 0.0
-	return _wide(_line.text.get_slice(", ", 0) + " …") + 44.0
+	return Palette.words_width(_line, _line.text.get_slice(", ", 0) + " …") + 44.0
 
 
 static func _plain(bbcode: String) -> String:

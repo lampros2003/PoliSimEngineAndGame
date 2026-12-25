@@ -32,8 +32,6 @@ signal follow(target: String)
 signal household_opened(record: Dictionary)
 
 var fmt: RefCounted
-## True for two columns (set before build).
-var wide := false
 var key := ""  # the board's group key
 var row := ""  # its approval row
 var share_row := ""
@@ -45,11 +43,9 @@ var approval_text := ""
 var drivers_shown: Array = []  # every driver, [plain name, value], in the model's order
 var drivers_listed: Array = []  # those on the card (not nought), the strongest first
 ## Every row on the card, folded or not, the strongest first: [label, points as a
-## fraction, the figure as said]; the laws among them, [policy key, label, points as a fraction];
-## the answers' row's points (null while it is not shown).
+## fraction, the figure as said]; the laws among them, [policy key, label, points as a fraction].
 var rows_listed: Array = []
 var laws_listed: Array = []
-var answers_listed: Variant = null
 ## The row for the answers to questions, and how many laws show before the rest fold.
 const ANSWERS := "Your decisions"
 const LAWS_SHOWN := 4
@@ -618,7 +614,6 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 	drivers_listed.clear()
 	rows_listed.clear()
 	laws_listed.clear()
-	answers_listed = null
 	for place in pulling.size():
 		var r: Dictionary = pulling[place]
 		shown[r["id"]] = true
@@ -633,9 +628,7 @@ func refresh(value_of: Callable, before_of: Callable, cells_of: Callable, driver
 		rows_listed.append([str(r["label"]), float(r["d"]), str(r["said"])])
 		if r.has("law"):
 			laws_listed.append([str(r["law"]), str(r["label"]), float(r["d"])])
-		elif r["id"] == "answers":
-			answers_listed = float(r["d"])
-		else:
+		elif r["id"] != "answers":
 			drivers_listed.append([str(r["label"]), float(r["d"])])
 	var gone := []
 	for id in _lines:

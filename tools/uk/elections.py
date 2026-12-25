@@ -45,7 +45,12 @@ import hashlib
 import io
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pipeline import write_csv  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache" / "uk"
@@ -94,14 +99,6 @@ def bloc_of_2017(row: dict) -> str:
     return PARTY_BLOC_2017.get(row["Main party name"], "other")
 
 
-def write(path: Path, header: list[str], rows: list[list]) -> None:
-    buffer = io.StringIO()
-    w = csv.writer(buffer, lineterminator="\n")
-    w.writerow(header)
-    w.writerows(rows)
-    path.write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
-
-
 def census(name: str, column_of) -> dict[str, dict[str, int]]:
     data = json.loads((CACHE / f"{name}.json").read_text(encoding="utf-8"))
     out: dict[str, dict[str, int]] = {}
@@ -114,110 +111,9 @@ def census(name: str, column_of) -> dict[str, dict[str, int]]:
     return out
 
 
-def main() -> int:
-    text = (CACHE / "ge2024.csv").read_text(encoding="utf-8-sig")
-    rows = list(csv.DictReader(io.StringIO(text)))
-    problems: list[str] = []
-    seats: dict[str, dict] = {}
-    by_party_votes: dict[str, int] = {}
-    by_party_won: dict[str, int] = {}
-    for r in rows:
-        code = r["Constituency geographic code"]
-        region = REGIONS[r["English region name"] or r["Country name"]]
-        seat = seats.setdefault(code, {"name": r["Constituency name"], "region": region,
-                                       "electorate": int(r["Electorate"]), "valid": int(r["Election valid vote count"]),
-                                       "votes": dict.fromkeys(BLOCS, 0), "winner": None, "other_best": 0})
-        votes = int(r["Candidate vote count"])
-        b = bloc_of(r)
-        seat["votes"][b] += votes
-        if b == "other":
-            seat["other_best"] = max(seat["other_best"], votes)
-        party = r["Main party name"] or "(independent)"
-        by_party_votes[party] = by_party_votes.get(party, 0) + votes
-        if r["Candidate result position"] == "1":
-            seat["winner"] = b
-            by_party_won[party] = by_party_won.get(party, 0) + 1
-    # Checks against the totals by party and for the election.
-    published = list(csv.DictReader(io.StringIO((CACHE / "ge2024parties.csv").read_text(encoding="utf-8-sig"))))
-    for p in published:
-        name = p["Party name"]
-        if by_party_votes.get(name, 0) != int(p["Votes"]):
-            problems.append(f"votes for {name}: {by_party_votes.get(name, 0)} against {p['Votes']} published")
-        if by_party_won.get(name, 0) != int(p["Constituencies won"]):
-            problems.append(f"seats for {name}: {by_party_won.get(name, 0)} against {p['Constituencies won']} published")
-    total_valid = int(rows[0]["Total valid votes in general election"])
-    total_electorate = int(rows[0]["Total electorate in general election"])
-    if sum(s["valid"] for s in seats.values()) != total_valid:
-        problems.append("valid votes by constituency do not add up to the election's total")
-    if sum(sum(s["votes"].values()) for s in seats.values()) != total_valid:
-        problems.append("votes by candidate do not add up to the election's valid votes")
-    if sum(s["electorate"] for s in seats.values()) != total_electorate:
-        problems.append("electorates do not add up to the election's total")
-    if len(seats) != 650 or any(s["winner"] is None for s in seats.values()):
-        problems.append(f"{len(seats)} constituencies, some without a winner")
-    for code, s in seats.items():
-        contest = dict(s["votes"], other=s["other_best"])
-        if max(contest, key=contest.get) != s["winner"]:
-            problems.append(f"{s['name']}: the largest bloc, counting the best other candidate, is not the winner")
-        if sum(s["votes"].values()) != s["valid"]:
-            problems.append(f"{s['name']}: votes by candidate {sum(s['votes'].values())} against {s['valid']} valid")
-
-    age = census("census_age_pcon", lambda option: AGES[int(option) - 1])
-    work = census("census_work_pcon", lambda option: WORK.get(option))
-    ew = {c for c in seats if c[0] in "EW"}
-    if set(age) != ew or set(work) != ew:
-        problems.append(f"census constituencies {len(age)} and {len(work)} against {len(ew)} in England and Wales")
-    for code in ew & set(age) & set(work):
-        # ONS perturbs census cells slightly to protect confidentiality, so two tables of
-        # the same people differ by a few; more than ten would be a different population.
-        adults = sum(age[code][a] for a in AGES[1:])
-        if abs(adults - sum(work[code].get(k, 0) for k in WORK.values())) > 10:
-            problems.append(f"{age[code]['name']}: residents aged 16 and over differ between the census tables")
-
-    OUT.mkdir(parents=True, exist_ok=True)
-    order = sorted(seats, key=lambda c: (list(REGIONS.values()).index(seats[c]["region"]), c))
-    write(OUT / "ge2024.csv", ["code", "name", "region", "electorate", "valid_votes", *BLOCS, "other_best", "winner"],
-          [[c, seats[c]["name"], seats[c]["region"], seats[c]["electorate"], seats[c]["valid"],
-            *(seats[c]["votes"][b] for b in BLOCS), seats[c]["other_best"], seats[c]["winner"]] for c in order])
-    write(OUT / "census_pcon.csv", ["code", *AGES, *WORK.values()],
-          [[c, *(age[c][a] for a in AGES), *(work[c].get(k, 0) for k in WORK.values())] for c in sorted(ew)])
-
-    totals = {b: sum(s["votes"][b] for s in seats.values()) for b in BLOCS}
-    won = {b: sum(1 for s in seats.values() if s["winner"] == b) for b in BLOCS}
-    lines = ["# The 2024 general election and the census by constituency", "",
-             "Generated by `python tools/uk/elections.py`; do not edit.", "",
-             "Contains Parliamentary information licensed under the Open Parliament Licence v3.0 (results:",
-             "UK Parliament, Election Results, general election of 4 July 2024). Source: Office for National",
-             "Statistics licensed under the Open Government Licence v3.0 (Census 2021 by 2024 constituency).",
-             "Candidates' names are not kept.", "", "| Cached file | Retrieved | SHA-256 |", "|---|---|---|"]
-    for name in ("ge2024", "ge2024parties", "census_age_pcon", "census_work_pcon"):
-        meta_path = CACHE / f"{name}.meta.json"
-        meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-        lines.append(f"| {name} | {meta.get('retrieved', 'unknown')} | `{meta.get('sha256', '')[:16]}...` |")
-    lines += ["", "## Parties to blocs", "", "Every candidate in Northern Ireland is in the Northern Ireland bloc. Elsewhere:", "",
-              "| Party | Bloc |", "|---|---|", *[f"| {p} | {b} |" for p, b in PARTY_BLOC.items()],
-              "| any other party, independents, the Speaker | other |", "",
-              "## The election by bloc", "", "| Bloc | Votes | Share | Seats |", "|---|---:|---:|---:|",
-              *[f"| {b} | {totals[b]:,} | {totals[b] / total_valid * 100:.2f}% | {won[b]} |" for b in BLOCS],
-              f"| all | {total_valid:,} | 100% | {sum(won.values())} |", "",
-              f"Electorate {total_electorate:,}; turnout {total_valid / total_electorate * 100:.2f}% of the electorate (valid votes).", "",
-              "## Checks", "",
-              f"Votes and seats of every party against the published totals by party, the election's valid votes and "
-              f"electorate, every constituency's votes against its valid vote count, and the census tables against "
-              f"each other ({len(ew)} constituencies in England and Wales; ONS perturbs census cells to protect "
-              f"confidentiality, so the tables may differ by up to ten people): "
-              + ("all pass." if not problems else f"{len(problems)} failed:"), *problems, ""]
-    (OUT / "ELECTIONS.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
-    print(f"ge2024.csv: {len(seats)} constituencies; census_pcon.csv: {len(ew)}; {len(problems)} check(s) failed")
-    for b in BLOCS:
-        print(f"  {b:22} {totals[b] / total_valid * 100:6.2f}%  {won[b]:3} seats")
-    return 1 if problems else 0
-
-
-def results(path: Path, parties_path: Path, bloc: object) -> tuple[dict, list[str], int, int]:
-    """One election's seats by constituency, as main() reads 2024's, with the checks
-    against the published totals by party. Returns the seats, the problems, the valid votes and
-    the electorate."""
+def results(path: Path, parties_path: Path, bloc: Callable[[dict], str]) -> tuple[dict, list[str], int, int]:
+    """One election's seats by constituency, with the checks against the published totals by
+    party. Returns the seats, the problems, the valid votes and the electorate."""
     rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8-sig"))))
     problems: list[str] = []
     seats: dict[str, dict] = {}
@@ -265,6 +161,77 @@ def results(path: Path, parties_path: Path, bloc: object) -> tuple[dict, list[st
     return seats, problems, total_valid, total_electorate
 
 
+SEAT_COLUMNS = ["code", "name", "region", "electorate", "valid_votes", *BLOCS, "other_best", "winner"]
+
+
+def seat_rows(seats: dict) -> list[list]:
+    """A row of SEAT_COLUMNS for each constituency, by region and code."""
+    order = sorted(seats, key=lambda c: (list(REGIONS.values()).index(seats[c]["region"]), c))
+    return [[c, *(seats[c][k] for k in ("name", "region", "electorate", "valid")),
+             *(seats[c]["votes"][b] for b in BLOCS), seats[c]["other_best"], seats[c]["winner"]] for c in order]
+
+
+def blocs_table(seats: dict, valid: int) -> tuple[dict, dict, list[str]]:
+    """The votes and the seats of each bloc, and the lines of the report's table of them."""
+    totals = {b: sum(s["votes"][b] for s in seats.values()) for b in BLOCS}
+    won = {b: sum(1 for s in seats.values() if s["winner"] == b) for b in BLOCS}
+    return totals, won, ["| Bloc | Votes | Share | Seats |", "|---|---:|---:|---:|",
+                         *[f"| {b} | {totals[b]:,} | {totals[b] / valid * 100:.2f}% | {won[b]} |" for b in BLOCS],
+                         f"| all | {valid:,} | 100% | {sum(won.values())} |"]
+
+
+def main() -> int:
+    seats, problems, total_valid, total_electorate = results(CACHE / "ge2024.csv", CACHE / "ge2024parties.csv", bloc_of)
+    for s in seats.values():
+        if sum(s["votes"].values()) != s["valid"]:
+            problems.append(f"{s['name']}: votes by candidate {sum(s['votes'].values())} against {s['valid']} valid")
+
+    age = census("census_age_pcon", lambda option: AGES[int(option) - 1])
+    work = census("census_work_pcon", lambda option: WORK.get(option))
+    ew = {c for c in seats if c[0] in "EW"}
+    if set(age) != ew or set(work) != ew:
+        problems.append(f"census constituencies {len(age)} and {len(work)} against {len(ew)} in England and Wales")
+    for code in ew & set(age) & set(work):
+        # ONS perturbs census cells slightly to protect confidentiality, so two tables of
+        # the same people differ by a few; more than ten would be a different population.
+        adults = sum(age[code][a] for a in AGES[1:])
+        if abs(adults - sum(work[code].get(k, 0) for k in WORK.values())) > 10:
+            problems.append(f"{age[code]['name']}: residents aged 16 and over differ between the census tables")
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    write_csv(OUT / "ge2024.csv", SEAT_COLUMNS, seat_rows(seats))
+    write_csv(OUT / "census_pcon.csv", ["code", *AGES, *WORK.values()],
+              [[c, *(age[c][a] for a in AGES), *(work[c].get(k, 0) for k in WORK.values())] for c in sorted(ew)])
+
+    totals, won, by_bloc = blocs_table(seats, total_valid)
+    lines = ["# The 2024 general election and the census by constituency", "",
+             "Generated by `python tools/uk/elections.py`; do not edit.", "",
+             "Contains Parliamentary information licensed under the Open Parliament Licence v3.0 (results:",
+             "UK Parliament, Election Results, general election of 4 July 2024). Source: Office for National",
+             "Statistics licensed under the Open Government Licence v3.0 (Census 2021 by 2024 constituency).",
+             "Candidates' names are not kept.", "", "| Cached file | Retrieved | SHA-256 |", "|---|---|---|"]
+    for name in ("ge2024", "ge2024parties", "census_age_pcon", "census_work_pcon"):
+        meta_path = CACHE / f"{name}.meta.json"
+        meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+        lines.append(f"| {name} | {meta.get('retrieved', 'unknown')} | `{meta.get('sha256', '')[:16]}...` |")
+    lines += ["", "## Parties to blocs", "", "Every candidate in Northern Ireland is in the Northern Ireland bloc. Elsewhere:", "",
+              "| Party | Bloc |", "|---|---|", *[f"| {p} | {b} |" for p, b in PARTY_BLOC.items()],
+              "| any other party, independents, the Speaker | other |", "",
+              "## The election by bloc", "", *by_bloc, "",
+              f"Electorate {total_electorate:,}; turnout {total_valid / total_electorate * 100:.2f}% of the electorate (valid votes).", "",
+              "## Checks", "",
+              f"Votes and seats of every party against the published totals by party, the election's valid votes and "
+              f"electorate, every constituency's votes against its valid vote count, and the census tables against "
+              f"each other ({len(ew)} constituencies in England and Wales; ONS perturbs census cells to protect "
+              f"confidentiality, so the tables may differ by up to ten people): "
+              + ("all pass." if not problems else f"{len(problems)} failed:"), *problems, ""]
+    (OUT / "ELECTIONS.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    print(f"ge2024.csv: {len(seats)} constituencies; census_pcon.csv: {len(ew)}; {len(problems)} check(s) failed")
+    for b in BLOCS:
+        print(f"  {b:22} {totals[b] / total_valid * 100:6.2f}%  {won[b]:3} seats")
+    return 1 if problems else 0
+
+
 def main_2017(cache: Path) -> int:
     """The 2017 model's elections: 2017's result and 2015's Parliament."""
     out = ROOT / "models" / "uk2017" / "data" / "elections"
@@ -282,12 +249,8 @@ def main_2017(cache: Path) -> int:
                                                               bloc_of_2017)
         problems += found
         tables[year] = (seats, total_valid, total_electorate)
-        order = sorted(seats, key=lambda c: (list(REGIONS.values()).index(seats[c]["region"]), c))
-        write(out / f"ge{year}.csv", ["code", "name", "region", "electorate", "valid_votes", *BLOCS, "other_best", "winner",
-                                      "sinn_fein"],
-              [[c, seats[c]["name"], seats[c]["region"], seats[c]["electorate"], seats[c]["valid"],
-                *(seats[c]["votes"][b] for b in BLOCS), seats[c]["other_best"], seats[c]["winner"],
-                int(seats[c]["other_party"] == SINN_FEIN)] for c in order])
+        write_csv(out / f"ge{year}.csv", [*SEAT_COLUMNS, "sinn_fein"],
+                  [[*row, int(seats[row[0]]["other_party"] == SINN_FEIN)] for row in seat_rows(seats)])
         for name in (f"ge{year}.csv", f"ge{year}parties.csv"):
             lines.append(f"| {name} | `{hashlib.sha256((cache / name).read_bytes()).hexdigest()[:16]}...` |")
     if set(tables["2015"][0]) != set(tables["2017"][0]):
@@ -299,12 +262,9 @@ def main_2017(cache: Path) -> int:
               f"`sinn_fein` is 1 where the best other candidate stood for {SINN_FEIN}, whose members do not take their seats."]
     for year in ("2017", "2015"):
         seats, total_valid, total_electorate = tables[year]
-        totals = {b: sum(s["votes"][b] for s in seats.values()) for b in BLOCS}
-        won = {b: sum(1 for s in seats.values() if s["winner"] == b) for b in BLOCS}
+        _, won, by_bloc = blocs_table(seats, total_valid)
         absent = sum(1 for s in seats.values() if s["winner_party"] == SINN_FEIN)
-        lines += ["", f"## {year} by bloc", "", "| Bloc | Votes | Share | Seats |", "|---|---:|---:|---:|",
-                  *[f"| {b} | {totals[b]:,} | {totals[b] / total_valid * 100:.2f}% | {won[b]} |" for b in BLOCS],
-                  f"| all | {total_valid:,} | 100% | {sum(won.values())} |", "",
+        lines += ["", f"## {year} by bloc", "", *by_bloc, "",
                   f"{SINN_FEIN} won {absent} of the other seats. Turnout {total_valid / total_electorate * 100:.2f}% of the electorate."]
         print(f"ge{year}.csv: " + ", ".join(f"{b} {won[b]}" for b in BLOCS) + f"; {SINN_FEIN} {absent}")
     lines += ["", "## Checks", "",

@@ -109,9 +109,7 @@ func _uk_figures() -> String:
 	if main.dilemma_title() != "Public sector pay claim":
 		return "the UK's first question was not put: '%s' after %d months" % [main.dilemma_title(), main.game.steps_done()]
 	var figures: Control = main.answer_figures
-	var until := Time.get_ticks_msec() + 30000
-	while figures.measuring and Time.get_ticks_msec() < until:
-		await process_frame
+	await _until(func() -> bool: return not figures.measuring)
 	await _frames(4)
 	if figures.measuring or not figures.visible:
 		return "the pay claim's figures never came"
@@ -319,13 +317,9 @@ func _scandal_capital() -> String:
 
 
 func _figures_came() -> Control:
-	var until := Time.get_ticks_msec() + 30000
-	while (main.answer_figures == null or main.answer_figures.measuring) and Time.get_ticks_msec() < until:
-		await process_frame
+	var came := await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring)
 	await _frames(4)
-	if main.answer_figures == null or main.answer_figures.measuring:
-		return null
-	return main.answer_figures
+	return main.answer_figures if came else null
 
 
 ## The words of the first visible control on the screen that says `words`, or "".

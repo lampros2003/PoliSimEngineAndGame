@@ -59,7 +59,7 @@ func _initialize() -> void:
 	var tories: Label = bases.find_child("base_1", true, false)
 	if tories == null or tories.text.split(" · ").size() != 3:
 		return _fail("the centre-right's base reads %s" % (tories.text if tories != null else "nothing"))
-	await _shot("parliament-parties")
+	await _shot("p2-parliament-parties")
 	main.politics.open_section(main.politics.STANCES_TITLE)
 	await _settle()
 	if (main.politics.party.get("places", {}) as Dictionary).size() != 4:
@@ -67,7 +67,7 @@ func _initialize() -> void:
 	var faults := await _fits(main._parliament_sheet.card, "the Parliament sheet", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
-	await _shot("parliament")
+	await _shot("p2-parliament")
 	# The keyboard reaches a base group; Enter opens its card, with its party's tag.
 	var reached := false
 	for i in 120:
@@ -86,7 +86,7 @@ func _initialize() -> void:
 	var tag: Control = main.popup.find_child("base_tag", true, false)  # the card's head stands over the popup's scroll
 	if tag == null or (tag.get_child(1) as Label).text != "Centre-left core constituency":
 		return _fail("the trade unionists' card has no tag of its party's base")
-	await _shot("group-card")
+	await _shot("p2-group-card")
 	main.close_popup()
 	main.close_overlay()
 	await _settle()
@@ -123,14 +123,14 @@ func _initialize() -> void:
 	var ministers := loyalty.find_children("minister_*", "Label", false, false)
 	if not ministers.is_empty() and (loyalty.get_child(1).name != "cabinet_head" or (loyalty.get_child(1) as Label).text != "CABINET"):
 		return _fail("the ministers' moves have no Cabinet heading")
-	await _shot("policy-rebels")
+	await _shot("p2-policy-rebels")
 	main.open_overlay("parliament")
 	await _settle()
 	var next: Label = main.politics.party_block.find_child("next", true, false)
 	var ahead := floori(float(main._next_rows["party_standing_new"]))
 	if next == null or next.text != "→ %d" % ahead or main.politics.party_block.find_child("gauge", true, false).next < 0.0:
 		return _fail("next month's standing reads %s, not → %d" % [next.text if next != null else "nothing", ahead])
-	await _shot("parliament-waiting")
+	await _shot("p2-parliament-waiting")
 	main.close_overlay()
 	main.game.cancel_lever(lever)
 	main.close_popup()
@@ -156,9 +156,9 @@ func _initialize() -> void:
 		or str(l.get("name", "")) in ["Your poll rating", "Drift to the party's level", "Ministers resigned"])
 	if causes.is_empty() or causes.any(func(l): return str(l["figure"]) == "" or str(l["figure"]) == "0"):
 		return _fail("the report names no cause of the fall: %s" % [texts])
-	await _shot("report-warning")
+	await _shot("p2-report-warning")
 	main.report.dismiss()
-	await _shot("strip-warning")
+	await _shot("p2-strip-warning")
 	main.open_overlay("parliament")
 	await _settle()
 	var warn: Label = main.politics.party_block.find_child("warning", true, false)
@@ -167,7 +167,7 @@ func _initialize() -> void:
 	faults = await _fits(main._parliament_sheet.card, "the Parliament sheet with a warning", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
-	await _shot("parliament-warning")
+	await _shot("p2-parliament-warning")
 	main.close_overlay()
 	await _settle()
 	# Saved in the middle of the warning, and loaded a month on: the warning as it was.
@@ -212,7 +212,7 @@ func _initialize() -> void:
 	said = _vote(failing["preview"])
 	if not await _until(func() -> bool: return policy != null and _vote_text(policy, str(failing["lever"])) == said, 5.0):
 		return _fail("the failing bill's vote reads \"%s\", not \"%s\"" % [_vote_text(policy, str(failing["lever"])), said])
-	await _shot("policy-fails")
+	await _shot("p2-policy-fails")
 	main.close_popup()
 	main.advance(1)
 	await _settle()
@@ -253,7 +253,7 @@ func _initialize() -> void:
 	faults = await _fits(main.dilemma_dialog.card, "the challenge", true)
 	if not faults.is_empty():
 		return _fail("\n".join(faults))
-	await _shot("question")
+	await _shot("p2-question")
 	var asked := int(main.game.steps_done())
 	main.save_game()
 	await _settle()
@@ -291,7 +291,7 @@ func _initialize() -> void:
 		if _is_up(main.dilemma_dialog):
 			main.dilemma_dialog.close()
 			await _settle()
-		await _shot("answer-%d" % answer)
+		await _shot("p2-answer-%d" % answer)
 		main.report.dismiss()
 		await _settle()
 	DirAccess.remove_absolute(main.save_path)
@@ -322,7 +322,7 @@ func _initialize() -> void:
 		return _fail("the end sheet reads %s, the question offered %s" % [verdicts, offered])
 	if main._report_args.is_empty() or str(main._report_args[1][0][0]) != "Leadership lost":
 		return _fail("the report of the lost vote does not lead with it: %s" % [main._report_args])
-	await _shot("answer-vote-lost")
+	await _shot("p2-answer-vote-lost")
 	print("party_check: the party's block, base groups and places on the Parliament sheet at 1366x768 and by the keyboard, a base group's tag, a bill's rebels on its vote line and the party's move first on the loyalty line, next month's standing; by a New Labour course, each month within its cap, the warning on the strip, the sheet and in the report with its causes, kept through a save, a bill voted down on rebels capped at a third, the challenge's figures, and each answer as promised: the pay rise, buying off, a vote won and, with another seed, a vote lost at the odds offered")
 	quit(0)
 
@@ -426,13 +426,3 @@ func _vote_text(card: Object, lever: String) -> String:
 		return ""
 	var label: Label = card._rows[lever]["vote"]
 	return label.text if label.visible else ""
-
-
-## With --shots, the whole screen as it stands.
-func _shot(name: String) -> void:
-	if shots == "" or DisplayServer.get_name() == "headless":
-		return
-	for i in 12:
-		await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_viewport().get_texture().get_image().save_png(shots.path_join("p2-%s.png" % name))

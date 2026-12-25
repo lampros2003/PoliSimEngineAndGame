@@ -925,7 +925,7 @@ func _other() -> void:
 	await _shot("other-start-screen", screen != null and screen.visible)
 	if screen == null:
 		return
-	_choose(screen, "United Kingdom")
+	await _choose_uk(screen)
 	var ticked: bool = screen.tick("dog_licence")
 	await _frames(6)
 	await _shot("other-start-mod-ticked", ticked)
@@ -1021,16 +1021,6 @@ func _other() -> void:
 	await _settle()
 
 
-## Picks the start screen's scenario whose title has `words`, as a player would.
-func _choose(screen, words: String) -> bool:
-	for i in screen.scenarios.size():
-		if str(screen.scenarios[i].get("title", "")).contains(words):
-			screen._choice.select(i)
-			screen._choice.item_selected.emit(i)
-			return true
-	return false
-
-
 ## 20. The smallest window the project allows, and a large one.
 func _sizes() -> void:
 	await _begin("models/uk/scenarios/2025.toml")
@@ -1095,32 +1085,6 @@ func _point_node(key: String, name: String) -> void:
 	# the hover is checked above).
 	await create_timer(1.4).timeout
 	await _shot(name, main.board.hover == key)
-
-
-func _click_node(key: String) -> void:
-	var rect: Rect2 = main._node_rect(key)
-	if rect.size.x > 0.0:
-		var at := rect.get_center()
-		_pointer(at)
-		for pressed in [true, false]:
-			var click := InputEventMouseButton.new()
-			click.button_index = MOUSE_BUTTON_LEFT
-			click.pressed = pressed
-			click.position = at
-			click.global_position = at
-			root.push_input(click)
-		await _frames(4)
-	if not main.popup.is_open():
-		main.open_node(key)
-
-
-func _pointer(at: Vector2) -> void:
-	if DisplayServer.get_name() != "headless":
-		Input.warp_mouse(at)
-	var move := InputEventMouseMotion.new()
-	move.position = at
-	move.global_position = at
-	root.push_input(move)
 
 
 # ---------------------------------------------------------------------------- finding things

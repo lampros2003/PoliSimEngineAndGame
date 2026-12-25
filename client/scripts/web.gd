@@ -35,6 +35,7 @@ extends Control
 
 const Palette := preload("res://scripts/palette.gd")
 const Format := preload("res://scripts/format.gd")  # a figure counted as it moves
+const Bar := preload("res://scripts/bar.gd")  # the verdict on a move
 const Focus := preload("res://scripts/focus.gd")  # whether a key brought the keyboard
 const Pledges := preload("res://scripts/pledges.gd")  # the mark a pledged statistic wears
 const Taboo := preload("res://scripts/taboo.gd")  # the National Taboo's mark
@@ -144,8 +145,6 @@ var approval_good := 0.38
 ## from PoliticsPanel.approval_word(): "Approval", or "Coalition" where more than one party
 ## governs. For a group's tag and its spoken name, and the key's rows.
 static var group_word := "Approval"
-## The scenario's [play.web], for the screens that read presentation keys from it.
-var play_web := {}
 var approval_bad := 0.28
 ## [play.web] `rings = "plain"`: every statistic's ring in one neutral ink, green and
 ## red left to the badge of how it moved last month.
@@ -446,7 +445,6 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 	hidden_levers = PackedStringArray(web.get("hide", []))
 	groups = web.get("groups", [])
 	budget_row = str(web.get("balance", "budget_balance"))
-	play_web = web
 	_web_hash = web.hash()
 	approval_good = float(web.get("approval_good", 0.38))
 	approval_bad = float(web.get("approval_bad", 0.28))
@@ -1125,35 +1123,8 @@ func _lay() -> void:
 	_plain = true
 	_name_forms = {}
 	var lit_was := key_lit
-	# Every policy that can be brought in has its slot kept in its area: the rim is
-	# laid out with all of them, and those not on the board are then taken off, leaving their
-	# slots free. A policy brought in takes its own slot, so nothing else moves, whatever the
-	# board holds.
-	# A rim that would hold more than RESERVE_MOST policies so keeps no slots (it is laid out again
-	# when one is brought in).
-	var present: Array = []
-	var spare: Array = []
-	var on_rim := 0
-	for a in areas:
-		present.append(a["policies"])
-		on_rim += (a["policies"] as Array).size()
-		if not a.has("all"):
-			continue
-		for key in a["all"]:
-			if not nodes.has(key) and available.has(key):
-				spare.append(key)
-	if on_rim + spare.size() > RESERVE_MOST:
-		spare.clear()
-	for a in areas:
-		if a.has("all") and not spare.is_empty():
-			a["policies"] = (a["all"] as Array).filter(func(k): return nodes.has(k) or available.has(k))
-	for key in spare:
-		nodes[key] = available[key]
-	# A statistic that is over keeps its place too, so nothing else moves when it goes.
-	for key in _backwards(_over.keys()):
-		_put_back(key)
-	if not spare.is_empty() or not _over.is_empty():
-		_order_nodes()
+	var present: Array = areas.map(func(a: Dictionary) -> Array: return a["policies"])
+	var spare := _keep_slots()
 	# The same board at the same size is laid out once; laid out again, the places
 	# found are set back (a policy brought in or taken off, a check that lays it out again).
 	var sig := _layout_sig()
@@ -1163,40 +1134,9 @@ func _lay() -> void:
 		_take_kept()
 		_laid_sig = sig
 	else:
-		_hidden = {}
-		_gone = {}
-		layouts += 1
-		_widths.clear()
-		_shaped.clear()
-		_wraps.clear()
-		await _lay_out()
-		await _breathe()
-		_give_way()
-		_hold_order()
-		if _draft:
-			_draft = false
-			_set_rim()
-			for key in keys_of_unordered("group"):
-				_shape_group(nodes[key])
-		_laid_sig = sig
-		_laid_places = _places_now()
-		_laid_quiet = _quiet.duplicate()
-		_laid_hidden = _hidden.duplicate()
-		_laid_gone = _gone.duplicate()
-		_laid_faults = _label_faults
-		_keep(sig)
+		await _lay_new(sig)
 	if not spare.is_empty() or not _over.is_empty():
-		# Their names go with them; every other name stays where the layout set it.
-		for key in spare + _over.keys():
-			nodes.erase(key)
-			_named.erase(key)
-		for key in _over:
-			(_over[key][1]["indicators"] as Array).erase(key)
-		for i in areas.size():
-			areas[i]["policies"] = present[i]
-		_order_nodes()
-		if _link_key != "":
-			_tessellate()
+		_free_slots(spare, present)
 	if lit_was != "" and nodes.has(lit_was) and key_lit != lit_was:
 		key_lit = lit_was
 		_speak()
@@ -1215,6 +1155,77 @@ func _lay() -> void:
 		_finish_names()
 	_reopen(reopen)
 	queue_layers()
+
+
+## Every policy that can be brought in has its slot kept in its area: the rim is
+## laid out with all of them, and those not on the board are then taken off (`_free_slots`), leaving their
+## slots free. A policy brought in takes its own slot, so nothing else moves, whatever the
+## board holds.
+## A rim that would hold more than RESERVE_MOST policies so keeps no slots (it is laid out again
+## when one is brought in).
+## A statistic that is over keeps its place too, so nothing else moves when it goes. Returns the policies added.
+func _keep_slots() -> Array:
+	var spare: Array = []
+	var on_rim := 0
+	for a in areas:
+		on_rim += (a["policies"] as Array).size()
+		if not a.has("all"):
+			continue
+		for key in a["all"]:
+			if not nodes.has(key) and available.has(key):
+				spare.append(key)
+	if on_rim + spare.size() > RESERVE_MOST:
+		spare.clear()
+	for a in areas:
+		if a.has("all") and not spare.is_empty():
+			a["policies"] = (a["all"] as Array).filter(func(k): return nodes.has(k) or available.has(k))
+	for key in spare:
+		nodes[key] = available[key]
+	for key in _backwards(_over.keys()):
+		_put_back(key)
+	if not spare.is_empty() or not _over.is_empty():
+		_order_nodes()
+	return spare
+
+
+## The board laid out afresh, and kept under `sig`.
+func _lay_new(sig: String) -> void:
+	_hidden = {}
+	_gone = {}
+	layouts += 1
+	_widths.clear()
+	_shaped.clear()
+	_wraps.clear()
+	await _lay_out()
+	await _breathe()
+	_give_way()
+	_hold_order()
+	if _draft:
+		_draft = false
+		_set_rim()
+		for key in keys_of_unordered("group"):
+			_shape_group(nodes[key])
+	_laid_sig = sig
+	_laid_places = _places_now()
+	_laid_quiet = _quiet.duplicate()
+	_laid_hidden = _hidden.duplicate()
+	_laid_gone = _gone.duplicate()
+	_laid_faults = _label_faults
+	_keep(sig)
+
+
+## What `_keep_slots` added taken off again. Their names go with them; every other name stays where the layout set it.
+func _free_slots(spare: Array, present: Array) -> void:
+	for key in spare + _over.keys():
+		nodes.erase(key)
+		_named.erase(key)
+	for key in _over:
+		(_over[key][1]["indicators"] as Array).erase(key)
+	for i in areas.size():
+		areas[i]["policies"] = present[i]
+	_order_nodes()
+	if _link_key != "":
+		_tessellate()
 
 
 ## The names placed again for the figures and the flags now shown, from where the
@@ -2186,23 +2197,18 @@ func _lay_full() -> bool:
 			_hidden = {}
 			_cut_names(want)
 			_fit_all()
-			var starts: Array = []
-			for i in FULL_STARTS:
-				var at := float(i) / FULL_STARTS
-				starts.append([-_fit.room(at), i, at])
-			starts.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 			var here: Array = []
-			for start in starts.slice(0, CUT_TRIES if want > 0.0 or wants.size() == CUTS.size() + 1 else FULL_TRIES):
+			for start in _full_starts(CUT_TRIES if want > 0.0 or wants.size() == CUTS.size() + 1 else FULL_TRIES):
 				await _breathe()
-				_place_full(start[2], -start[0])
+				_place_full(start[0], start[1])
 				var score := float(_label_faults) + (1000.0 if _crowded else 0.0) + COVERED * _covered_names()
 				if score == 0.0:
 					await _name_more()
 					return true
 				if here.is_empty() or score < float(here[0]):
-					here = [score, start[2], _unplaced()]
+					here = [score, start[0], _unplaced()]
 				if best.is_empty() or score + _gone.size() * 0.5 < float(best[0]):
-					best = [score + _gone.size() * 0.5, start[2], -start[0], _gone.duplicate(), {}]
+					best = [score + _gone.size() * 0.5, start[0], start[1], _gone.duplicate(), {}]
 			# The best of them once more, with more of the rim for each name that found no place.
 			if float(here[0]) >= 1000.0:
 				crowded = best
@@ -2238,6 +2244,16 @@ func _lay_full() -> bool:
 		_fit_all()
 	await _finish_full(crowded)
 	return false
+
+
+## The `most` beginnings of a full rim with the most room, the roomiest first: [the beginning, its room].
+func _full_starts(most: int) -> Array:
+	var starts: Array = []
+	for i in FULL_STARTS:
+		var at := float(i) / FULL_STARTS
+		starts.append([at, _fit.room(at)])
+	starts.sort_custom(func(a, b): return a[1] > b[1] or (a[1] == b[1] and a[0] < b[0]))
+	return starts.slice(0, most)
 
 
 ## A full rim laid out as `find` has it, its statistics moved to free their names and the names
@@ -2692,12 +2708,7 @@ func _place_groups(keys: Array) -> void:
 	var band := RING_BAND * u
 	_group_band = band
 	var reach := ring_reach()  # from the middle line to the approval arc's outer edge
-	var families: Array = []  # [name, [keys]]
-	for key in keys:
-		var family := str(nodes[key]["family"])
-		if families.is_empty() or families[-1][0] != family:
-			families.append([family, []])
-		families[-1][1].append(key)
+	var families := _by_family(keys)
 	var gaps := families.size() * FAMILY_GAP * u + (keys.size() - families.size()) * SEGMENT_GAP * u
 	var free := INF  # the radius the indicators leave, to the ring's outer edge
 	for key in keys_of_unordered("indicator"):
@@ -2747,6 +2758,17 @@ func _place_groups(keys: Array) -> void:
 		names.append([text, text_ring.fraction(_group_ring.angle(mid)), name_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_px).x / text_ring.length()])
 		f += FAMILY_GAP * u / length
 	_name_families(names, text_ring, name_px)
+
+
+## The groups in their families, in order: [name, [keys]].
+func _by_family(keys: Array) -> Array:
+	var out: Array = []
+	for key in keys:
+		var family := str(nodes[key]["family"])
+		if out.is_empty() or out[-1][0] != family:
+			out.append([family, []])
+		out[-1][1].append(key)
+	return out
 
 
 ## The families' names inside the ring (`names`: [text, centre, width], as fractions of `ring`),
@@ -6794,7 +6816,7 @@ func _badge(n: Dictionary, c: Vector2, r: float, a: float) -> void:
 	_pen.draw_circle(m, s, Color(Palette.CARD, a), true, -1.0, true)
 	# Moved a little the way it points, so the triangle, heavier at its base, sits in the middle
 	# of the disc.
-	Palette.draw_arrow(_pen, m - Vector2(0, s * 0.08 * trend), s * BADGE_ARROW, trend, badge_tone(str(n["better"]), trend), a)
+	Palette.draw_arrow(_pen, m - Vector2(0, s * 0.08 * trend), s * BADGE_ARROW, trend, Bar.verdict(str(n["better"]), trend), a)
 
 
 ## The square a statistic's trend arrow is drawn in at rest (as `_badge` draws it): for
@@ -6901,14 +6923,6 @@ func badge_arrow_box(n: Dictionary) -> Rect2:
 	var arrow := float(disc[1]) * BADGE_ARROW
 	var half := Vector2(arrow * 0.45, arrow * 0.39 + float(disc[1]) * 0.08) + Vector2.ONE
 	return Rect2((disc[0] as Vector2) - half, half * 2.0)
-
-
-## The verdict a statistic's badge carries: "good", "bad" or "neither" (no way is better,
-## or it did not move). For the drawing and the checks (contrast.gd `sign_faults`).
-static func badge_tone(better: String, trend: int) -> String:
-	if better == "" or trend == 0:
-		return "neither"
-	return "bad" if (trend > 0) != (better == "high") else "good"
 
 
 ## The centre: approval, the election and the seats on a disc, the term gone round its edge.
@@ -7222,7 +7236,7 @@ static func tag_tone(n: Dictionary) -> String:
 	var trend := int(n.get("trend", 0))
 	if trend == 0 or not n["kind"] in ["indicator", "group"]:
 		return "nothing"
-	return badge_tone(str(n.get("better", "")), trend)
+	return Bar.verdict(str(n.get("better", "")), trend)
 
 
 ## The width of the tag's line of figures, its change's mark included.

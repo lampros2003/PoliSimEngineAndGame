@@ -23,6 +23,8 @@ Each file says at its top what it holds. By subject:
 | `test_uk2017_record`, `test_uk2017_trends` | The 2017 game with nothing done, against what was published for 2017 to 2019 |
 | `test_uk2017_long_run` | Ten years of the 2017 game with no policy changed, on both sides and with each ending of Brexit: unemployment, inflation and Bank Rate stay near what was published |
 | `test_uk2017_later` | A second term of the 2017 game: as many questions as the first, and each answer costs the pounds its source gives (`tools/uk/later.py`) |
+| `test_uk2017_choices` | No answer to a 2017 question is as good as another or better in all its sheet shows, on either side |
+| `test_uk2017_renewed` | A pledge made again for a later term is not kept by doing nothing, and can be kept with care |
 | `test_uk2017_words` | A sum written in a 2017 question or answer is what it costs, at the first and the last date it is asked; a share written there is the share its effect has |
 | `test_uk2017_balance`, `test_uk2017_newcomer` | Who wins the 2017 game: careful, careless and first-time play, over many seeds |
 | `test_brexit`, `test_brexit_economy`, `test_world` | Brexit's questions and endings, and the shocks after 2019 |

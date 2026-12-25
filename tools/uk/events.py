@@ -46,7 +46,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from mod_text import ROOT, add_table, chain, number, other_questions, run
+import cabinet as cab
+from mod_text import ROOT, add_table, chain, dilemma_head, dilemma_option, number, run, watch_others
 
 # The cabinet's posts, in the order of cabinet_post (tools/uk/cabinet.py).
 POSTS = ["chancellor", "foreign_secretary", "home_secretary", "health_secretary", "education_secretary",
@@ -441,14 +442,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     lines.append("# ---------------------------------------------------------------- the other questions\n")
     lines.append("# Whether each of the game's other questions opens this month, as the loader writes it\n"
                  "# (docs/spec/06-model-format-1.md, Dilemmas): the deck puts none in such a month.")
-    terms, rooms = [], []
-    for name, start, again, room in other_questions(out_dir):
-        guard = f"{name}_choice == 0" if again is None else f"({name}_choice == 0 or {name}_age + 1 >= {again})"
-        var(f"events_opens_{name}", "int", f"select(select({name}_open, {name} == 0, ({start}) and {guard}), 1, 0)",
-            doc="Whether this question is put next month (1) or not (0)")
-        if room:
-            rooms.append((name, " + ".join(terms) or "0"))
-        terms.append(f"events_opens_{name}")
+    terms, rooms = watch_others(var, out_dir)
     var("events_others", "int", " + ".join(terms), doc="How many of the game's other questions are put next month")
     # The cabinet and the party ask too: an empty post, a minister who may resign, a
     # challenge to come. The deck puts no question in a month that starts with two of them, so it
@@ -479,7 +473,6 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_bill_factor", "real", "1.0", dims=["cabinet_post"], doc="What a bill in each post's areas costs, times its cost with the minister")
     # The ablest minister on the back benches who has not left: by ability, then the cabinet's order.
     keys = []
-    import cabinet as cab  # noqa: E402  (tools/uk is on the path when run from calibrate)
     ranked = sorted(range(len(cab.MINISTERS)), key=lambda i: (-cab.MINISTERS[i][2], i))
     pick = "0"
     for i in reversed(ranked):
@@ -651,26 +644,12 @@ def write(out_dir: Path) -> tuple[str, str]:
                 seat_terms.append(f"select({n}_lost, select(coord(bloc) == 0, 0 - seat_each, select(events_taker, seat_each, 0)), 0)")
 
         # The dilemma.
-        start = f"{n}_starts"
-        dilemma = [f"[dilemma.{n}]", f'label = "{q["label"]}"', f'doc = "{q["doc"]}"', f'start = "{start}"']
-        if q.get("again") is not None:
-            dilemma.append(f"again_after = {q['again']}")
-        dilemma.append("")
+        dilemmas += dilemma_head(n, q, q.get("again"))
         for o in opts:
-            dilemma += [f"[[dilemma.{n}.option]]", f'name = "{o["name"]}"', f'label = "{o["label"]}"', f'doc = "{o["doc"]}"']
-            if o["months"]:
-                dilemma.append(f"months = {o['months']}")
             effect = dict(o["effect"])
             if o["bills"] is not None:
                 effect["events_bill_factor"] = f"select(coord(cabinet_post) + 1 == {n}_post and {{age}} < {o['months'] or 1000}, {{base}} * {number(o['bills'])}, {{base}})"
-            if effect:
-                parts = []
-                for target, formula in effect.items():
-                    formula = formula.replace("{age}", f"{n}_age")
-                    parts.append(f'{target} = "{formula}"')
-                dilemma.append("effect = { " + ", ".join(parts) + " }")
-            dilemma.append("")
-        dilemmas += dilemma
+            dilemmas += [*dilemma_option(n, o, effect), ""]
 
     lines.append("# ---------------------------------------------------------------- what the answers did, together\n")
     var("events_party_now", "real", " + ".join(party_terms) or "0.0", label="Your decisions",

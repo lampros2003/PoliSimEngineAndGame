@@ -50,6 +50,25 @@ func _election_open() -> bool:
 	return _is_up(main._dialog) and str(main._dialog.title).begins_with("Election night")
 
 
+## A node of the board clicked, or opened by its key where the click did not reach it.
+func _click_node(key: String) -> void:
+	var rect: Rect2 = main._node_rect(key)
+	if rect.size.x > 0.0:
+		_pointer(rect.get_center())
+		await _click_at(rect.get_center())
+		await _frames(2)
+	var card = main.policy_card()
+	if card == null or card.key != key:
+		main.open_node(key)
+
+
+## The pointer moved, the system's own too where there is a window.
+func _pointer(at: Vector2) -> void:
+	if DisplayServer.get_name() != "headless":
+		Input.warp_mouse(at)
+	_point(at)
+
+
 ## Until the open policy popup's year ahead is in (or 30 seconds).
 func _year() -> void:
 	var card = main.policy_card()

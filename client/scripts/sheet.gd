@@ -96,9 +96,7 @@ func _ready() -> void:
 	rules.draw.connect(func() -> void:
 		rules.draw_line(Vector2(32, 4), Vector2(rules.size.x - 32, 4), Palette.RULE, 1.0))
 	column.add_child(rules)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true  # what the keyboard reaches is scrolled into view
+	_scroll = Palette.scroll()
 	column.add_child(_scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -240,11 +238,7 @@ func _place() -> void:
 		if not plate.visible:
 			with_plate += plate.custom_minimum_size.y + float(body.get_theme_constant("separation"))
 		plate.visible = with_plate <= room
-	# A body taller than the room ends in a gap between rows, the scroll bar shown.
-	var tall := body.get_combined_minimum_size().y + 44.0
-	var over := tall > room
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if over else ScrollContainer.SCROLL_MODE_AUTO
-	_scroll.custom_minimum_size = Vector2(wide, PopupCard.cut_at_row(_scroll, room) if over else tall)
+	PopupCard.fit_scroll(_scroll, wide, body.get_combined_minimum_size().y + 44.0, room)
 	card.reset_size()
 	var box := card.get_combined_minimum_size()
 	card.size = box

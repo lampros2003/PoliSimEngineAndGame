@@ -38,6 +38,8 @@ extends "res://tests/check.gd"
 ## statistics no name stands under a flag; mini's automatic board names no area of its own on
 ## the rim and heads no statistic "Policy".
 
+const Bar := preload("res://scripts/bar.gd")
+
 ## The sizes at which every name must belong visibly to its own node.
 const LABEL_SIZES := [Vector2(1366, 768), Vector2(1440, 900), Vector2(1920, 1080)]
 ## A policy brought in moves no more than this many other nodes by more than this
@@ -471,7 +473,7 @@ func _marks_wrong(board) -> String:
 		var px := Palette.arrow_size(nominal)
 		if Vector2(px) != box.size or px.x % 2 == 0 or float(px.y) / px.x < 0.85 or float(px.y) / px.x > 1.0:
 			return "!%s's trend arrow is %s in a box %s: not an odd width, 0.85 to 1 of it high" % [key, px, box.size]
-		var tone := str(board.badge_tone(str(n["better"]), int(n["trend"])))
+		var tone := Bar.verdict(str(n["better"]), int(n["trend"]))
 		var picture := Palette.mark_texture(int(n["trend"]), Palette.arrow_kind(tone), px, Palette.arrow_edge(nominal))
 		if Vector2(picture.get_size()) != box.size:
 			return "!%s's trend arrow is made at %s px and drawn at %s" % [key, picture.get_size(), box.size]

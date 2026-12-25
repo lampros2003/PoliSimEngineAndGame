@@ -26,12 +26,12 @@ from __future__ import annotations
 import csv
 import math
 import sys
+import tomllib
 from pathlib import Path
 
-# The 2017 model's issues (tools/uk/issues.py), beside this file.
-if str(Path(__file__).resolve().parent) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-import issues  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import history  # noqa: E402
+import issues  # noqa: E402  (the 2017 model's issues)
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -314,11 +314,6 @@ def _with_history() -> None:
     """The income and unemployment effects above are the judgements; each is
     combined with its fit to the general elections of 2010 to 2024 (tools/uk/history.py,
     models/uk/data/elections/HISTORY.md), weighted by precision, and the result is used."""
-    import sys
-    here = str(Path(__file__).resolve().parent)
-    if here not in sys.path:
-        sys.path.insert(0, here)
-    import history
     fitted = history.results()
     for key, name in (("income_effect", "income"), ("unemployment_effect", "unemployment")):
         if ASSUMPTIONS[key] != history.PRIOR[name]:
@@ -436,7 +431,6 @@ REFERENDUM_TURNOUT_AGE = [0.64, 0.65, 0.70, 0.78, 0.90]
 
 def referendum_members(voters: list[float]) -> dict[str, list[float]]:
     """The share of each voter type's adults who voted Leave and Remain in 2016."""
-    import math
     types = voter_types()
     logit = lambda p: math.log(p / (1.0 - p))  # noqa: E731
     age = [logit(p) - logit(0.5) for p in REFERENDUM_AGE]
@@ -548,7 +542,6 @@ def segment_members(voters: list[float], rounds: int = 200) -> dict[str, list[fl
     raked so that they add to one in every voter type and each segment's national share is its
     published size. A group is its stated mix of segments; patriots then follow YouGov's age
     gradient, scaled back to the mix's national share. Capped at 0.98."""
-    import tomllib
     table = tomllib.loads((HERE / "segments.toml").read_text(encoding="utf-8"))
     segs, types = table["segments"], voter_types()
     total = sum(voters)
@@ -577,7 +570,6 @@ def segment_members(voters: list[float], rounds: int = 200) -> dict[str, list[fl
 def segment_shares() -> dict[str, float]:
     """Each belief group's national share by the mapping's arithmetic: the sum of its segments'
     published sizes times their stated weights."""
-    import tomllib
     table = tomllib.loads((HERE / "segments.toml").read_text(encoding="utf-8"))
     return {g: sum(w * table["segments"][k]["size"] for k, w in mix.items() if k in table["segments"])
             for g, mix in table["groups"].items()}
@@ -1904,7 +1896,6 @@ def for_2017(text: str) -> str:
 
 
 if __name__ == "__main__":
-    import sys
     text, worst = write(ROOT / "models" / "uk", ROOT / "models" / "uk" / "households" / "households.csv")
     (ROOT / "models" / "uk" / "politics.toml").write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote models/uk/politics.toml and politics/; base month fit: largest error {worst:.2e}")
