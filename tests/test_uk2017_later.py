@@ -4,7 +4,7 @@ Games of ten years on both sides, with each ending of Brexit forced and every qu
 player's party is held in office (`side_swing`), so each game has a whole second term, June 2022 to May 2027.
 
 The first term asks 11 to 18 questions beside those on Brexit; the second should ask about as many. Then, from the
-first month of the second term, each answer's cost is held to the pounds its words give.
+first month of the second term, each answer's cost is held to the pounds its source gives.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ FEWEST, MOST = 11, 22  # questions a second term, not on Brexit
 SHARE = 0.34  # the most one question may be of them
 
 BILLION = 1e11  # pence
-# Each cost the words give: the question, the answer, the line, the months it is added up over, and the pounds, £bn.
+# Each cost its source gives (later.py): the question, the answer, the line, the months it is added up over, and the pounds, £bn.
 COSTS = [
     ("pay_claim", 1, "public_pay", 12, 9.0), ("pay_claim", 2, "public_pay", 12, 4.5),
     ("nhs_winter", 1, "procurement", 5, 0.7), ("nhs_winter", 2, "procurement", 12, 2.7),
@@ -218,7 +218,7 @@ class PutAgain(unittest.TestCase):
 
 
 class Costs(unittest.TestCase):
-    """What an answer costs is what its words say."""
+    """What an answer costs is what its source has. The words give shares (test_uk2017_words.py)."""
 
     @classmethod
     def setUpClass(cls):
@@ -242,16 +242,12 @@ class Costs(unittest.TestCase):
 
         cls.rows = run_side_by_side(CONSERVATIVE, [3, 4], play, mods=MODS_2017["conservative"])
 
-    def test_the_pounds_in_the_words(self):
-        words = {q["name"]: q["options"] for q in QUESTIONS}
+    def test_the_pounds_of_the_sources(self):
         for name, k, line, months, stated in COSTS:
             for rows in self.rows:
                 with self.subTest(question=name, answer=k, line=line):
                     cost = sum(a[line] - b[line] for a, b in zip(rows[name, k][:months], rows[None][:months])) / BILLION
                     self.assertAlmostEqual(cost, stated, delta=max(0.06, 0.15 * abs(stated)))
-            if stated:
-                with self.subTest(question=name, answer=k):
-                    self.assertIn(f"£{abs(stated):g}bn", words[name][k - 1]["doc"])
 
     def test_the_strikes_keep_as_many_from_treatment_as_the_words_say(self):
         for rows in self.rows:

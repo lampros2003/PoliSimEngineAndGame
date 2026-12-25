@@ -227,6 +227,7 @@ var keep_clear: Array = []:
 		if not _unplaceable():
 			_clear_boxes()
 
+var _built: Array = []  # every node of the board, on it or not, in the order it was built in
 var _entries := {}
 var _consumers := {}
 var _unit := 1.0
@@ -487,6 +488,7 @@ func build(entries: Dictionary, play: Dictionary, levers: Array, label_of: Calla
 			nodes["indicator:" + row]["better"] = "high"
 	selected = ""
 	hover = ""
+	_built = nodes.keys()
 	if lever_of.is_valid():
 		_sync(lever_of, pending)
 	_order_nodes()  # also for a board with no size yet (no display)
@@ -3024,18 +3026,18 @@ func _curved_text(text: String, ring: Ring, f_mid: float, room: float, size_px: 
 func _order_nodes() -> void:
 	order = PackedStringArray()
 	var counts := {}
-	# The statistics in their areas' order, so that one put back on the board (_put_back) stands
-	# where it stood and the same board is laid out the same way.
-	var placed := {}
-	for a in areas:
-		for key in a["indicators"]:
-			placed[key] = true
+	# The nodes in the order the board was built in, the policies brought in since the start last, so that
+	# the same board is laid out the same way whatever came and went before.
+	var held := nodes
+	nodes = {}
+	for since in [false, true]:
+		for key: String in _built:
+			if held.has(key) and since == (not _start_set.is_empty() and held[key]["kind"] == "policy" and not _start_set.has(key)):
+				nodes[key] = held[key]
+	nodes.merge(held)  # and any put on it since it was built
 	for kind in ["centre", "group", "indicator", "policy"]:
-		var keys: Array = nodes.keys()
-		if kind == "indicator":
-			keys = placed.keys() + keys.filter(func(k): return not placed.has(k))
-		for key in keys:
-			if nodes.has(key) and nodes[key]["kind"] == kind:
+		for key in nodes:
+			if nodes[key]["kind"] == kind:
 				order.append(key)
 				counts[kind] = int(counts.get(kind, 0)) + 1
 	# What the board is, for a screen reader, said again only when its nodes change.
@@ -5340,6 +5342,10 @@ func refresh(value_of: Callable, before_of: Callable, lever_of: Callable, start_
 				refigured = _read_indicator(n, value_of, start_of) or refigured
 			else:
 				regroup = _read_group(n, value_of, start_of) or regroup
+	# A statistic that is over before the board has shown it (a game loaded late) keeps its place too, with the
+	# room its first figure takes.
+	for key in _over:
+		refigured = _read_indicator(_over[key][0], value_of, start_of) or refigured
 	if motion:
 		_move_from(before)
 	if not _pulses.is_empty():
@@ -5533,6 +5539,7 @@ func _take_start(lever_of: Callable, start_of: Callable) -> bool:
 		return false
 	var unlaid := _start_set.is_empty()
 	_start_set = base
+	_order_nodes()
 	return not unlaid or areas.any(func(a): return a.get("all", []).any(func(key): return base.has(key) != _laid.has(key)))
 
 

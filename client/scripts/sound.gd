@@ -76,12 +76,7 @@ static func update_music() -> void:
 		return
 	var level := linear_to_db(volume * MUSIC_LEVEL)
 	if _music == null or not is_instance_valid(_music):
-		_music = AudioStreamPlayer.new()
-		_music.name = "music"
-		var stream: AudioStream = load(MUSIC_FILE)
-		if stream is AudioStreamOggVorbis:
-			(stream as AudioStreamOggVorbis).loop = true
-		_music.stream = stream
+		_music = music_player()
 		tree.root.add_child.call_deferred(_music)
 	if _music.playing:
 		if _fade != null and _fade.is_valid():
@@ -97,6 +92,19 @@ static func update_music() -> void:
 		fade.call()
 	else:
 		_music.tree_entered.connect(fade, CONNECT_ONE_SHOT)
+
+
+static func music_player() -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.name = "music"
+	var stream: AudioStream = load(MUSIC_FILE)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	player.stream = stream
+	# Decoded as it plays. A browser otherwise decodes the whole piece before the game's first frame,
+	# with the page stood still for 0.4 s.
+	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	return player
 
 
 ## True when a sound would be heard: a display, the sound on and some volume.

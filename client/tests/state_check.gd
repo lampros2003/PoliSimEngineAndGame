@@ -31,7 +31,10 @@ extends "res://tests/check.gd"
 ## 17. a game built over several frames, as on a player's screen, has its board, its nodes and
 ##     their names where a game built at once has them, and so has one loaded over several frames;
 ## 18. the 2017 game's save, with its whole table of effects, is under SAVE_MOST and loads with it;
-## 19. an area open while that game is loaded lights the statistics it lit before.
+## 19. an area open while that game is loaded lights the statistics it lit before;
+## 20. a 2017 game loaded once exit day has passed, with a policy the player brought in, has every node, name,
+##    area and line where they stood before the save (the statistics on Brexit, off the board by then, kept no
+##    room for their figures, and the rest was laid out otherwise).
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 const SAVE_MOST := 2000000  # bytes; it is about 1.65 million in the second month
@@ -64,11 +67,12 @@ func _initialize() -> void:
 	await _seeds()
 	await _in_steps()
 	await _save_size()
+	await _loaded_late()
 	DirAccess.remove_absolute(main.save_path)
 	if _failed:
 		quit(1)
 		return
-	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved; a board laid out over several frames, for a new game or a load, stands as one laid out at once; the 2017 game's save is small, and an area open over a load lights what it lit")
+	print("state: a press of Next month while the engine is busy is kept, and runs no month past the end of the term; the board is laid out the same after a load; a double click keeps a card and the report open; the wheel over a slider changes nothing; a card stays in a shrunk window; a sheet closes after its keyboard owner is freed; the end of the term waits for election night; Parliament keeps no freed scale; a load closes the question and the report of the game left; Undo takes the year ahead away; the end of the term asks before a game not saved is left; a card from a Budget line starts below the strip; a node pointed at says nothing of measuring; two seeds give two games and the same seed the same; a loaded game goes on as the game saved; a board laid out over several frames, for a new game or a load, stands as one laid out at once; the 2017 game's save is small, an area open over a load lights what it lit, and a game loaded after exit day has the board it was saved with")
 	quit(0)
 
 
@@ -515,6 +519,54 @@ func _months(n: int) -> Dictionary:
 		main.advance(1)
 		await _settle()
 	return asked
+
+
+## 20. The board of a game loaded after exit day, taken as it was and laid out afresh (as a page just opened does).
+func _loaded_late() -> void:
+	for seed in [1, 2, 3]:
+		main.start_from_screen(main.find_file(GAME_2017), PackedStringArray(), false, "", seed, {"events_force_ending": 1, "side_swing": -0.4})
+		await _settle()
+		await _months(2)
+		if main.introduce_policy("policy:ev_grant", 2500.0) == "":
+			_fail("20. the grant for electric cars could not be introduced")
+			return
+		main.close_popup()
+		main.board.close_area()
+		await _months(23)
+		main.report.dismiss()
+		var gone: Array = main.board._over.keys()
+		if gone.is_empty() or not main.board.nodes.has("policy:ev_grant"):
+			_fail("20. at month %d no statistic is over, or the grant is not on the board" % main.game.steps_done())
+			return
+		var before := await _whole_board()
+		main.save_game()
+		await _settle()
+		for afresh in [false, true]:
+			if afresh:
+				main.board._kept_for = ""
+			var game: int = main._game_serial
+			main.load_game()
+			await _until(func() -> bool: return main._game_serial != game and not main.game.is_busy())
+			await _settle()
+			var after := await _whole_board()
+			var other: Array = before.keys().filter(func(key: String) -> bool: return before[key] != after.get(key))
+			if not other.is_empty() or before.size() != after.size():
+				_fail("20. seed %d, loaded%s, %d of the board's parts stand elsewhere: %s" % [seed, " afresh" if afresh else "", other.size(), other.slice(0, 5)])
+
+
+## Every node and name (_layout), the areas' names along the rim, and the lines a tax and a statistic show.
+func _whole_board() -> Dictionary:
+	var out := _layout()
+	var board = main.board
+	for a in board.areas:
+		out["area " + str(a["name"])] = board._rim.slice(int(a["rim_from"]), int(a["rim_to"])).map(func(letter): return (letter[1] as Vector2).round())
+	for key in ["policy:income_tax", "indicator:gdp"]:
+		board.select(key)
+		await _frames(4)
+		for link in board._links:
+			out["line %s to %s" % [link["from"], link["to"]]] = Array(link["points"]).map(func(at: Vector2) -> Vector2: return at.round())
+		board.select("")
+	return out
 
 
 ## Each node's place and size, and where its name stands, to the pixel.

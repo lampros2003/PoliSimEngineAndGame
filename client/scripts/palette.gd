@@ -691,7 +691,7 @@ static func paper() -> ColorRect:
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var grain := TextureRect.new()
 	grain.name = "grain"
-	grain.texture = paper_grain()
+	grain.texture = PAPER_GRAIN
 	grain.stretch_mode = TextureRect.STRETCH_TILE
 	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -702,52 +702,9 @@ static func paper() -> ColorRect:
 ## How dark the grain is at its darkest, as ink over the paper: faint enough that the
 ## ground stays one light grey to the eye and every word on it reads as before.
 const GRAIN := 0.04
-## The tile's side. At 256 px a soft mottle in it read as a blotch repeating across the
-## start screen; the tile is larger now and holds fine grain only, so no shape in it is large
-## enough to be seen again.
-const GRAIN_TILE := 512
-static var _grain: Texture2D = null
-static var _grain_image: Image = null
-
-
-## The paper's grain, a tile that repeats without a seam: fine fibre (noise a few pixels
-## across) with a little texture a little larger, in ink at no more than GRAIN.
-static func paper_grain() -> Texture2D:
-	if _grain != null:
-		return _grain
-	var fibre := FastNoiseLite.new()
-	fibre.noise_type = FastNoiseLite.TYPE_VALUE_CUBIC
-	fibre.frequency = 0.4
-	fibre.fractal_type = FastNoiseLite.FRACTAL_NONE
-	fibre.seed = 7
-	var tooth := FastNoiseLite.new()
-	tooth.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	tooth.frequency = 0.08
-	tooth.fractal_type = FastNoiseLite.FRACTAL_NONE
-	tooth.seed = 11
-	var fine := fibre.get_seamless_image(GRAIN_TILE, GRAIN_TILE).get_data()
-	var mid := tooth.get_seamless_image(GRAIN_TILE, GRAIN_TILE).get_data()
-	# Ink in every pixel, its alpha from the noise; written as bytes, once.
-	var ink := [roundi(INK.r * 255.0), roundi(INK.g * 255.0), roundi(INK.b * 255.0)]
-	var data := PackedByteArray()
-	data.resize(GRAIN_TILE * GRAIN_TILE * 4)
-	var top := GRAIN * 255.0
-	for i in GRAIN_TILE * GRAIN_TILE:
-		var v := (0.75 * fine[i] + 0.25 * mid[i]) / 255.0
-		data[i * 4] = ink[0]
-		data[i * 4 + 1] = ink[1]
-		data[i * 4 + 2] = ink[2]
-		data[i * 4 + 3] = roundi(top * clampf((v - 0.35) / 0.65, 0.0, 1.0))
-	var image := Image.create_from_data(GRAIN_TILE, GRAIN_TILE, false, Image.FORMAT_RGBA8, data)
-	_grain_image = image
-	_grain = ImageTexture.create_from_image(image)
-	return _grain
-
-
-## The grain's tile as an image (for the checks: how dark it is).
-static func paper_grain_image() -> Image:
-	paper_grain()
-	return _grain_image
+## The paper's grain, a tile that repeats without a seam. A picture, made once by tests/make_art.gd:
+## worked out at each start it took a sixth of a second in a browser.
+const PAPER_GRAIN := preload("res://grain.png")
 
 
 ## An icon from client/icons by name (game-icons.net silhouettes, drawn white so a colour

@@ -1229,23 +1229,20 @@ new = "its May 2017 level (about 83%)"
 [[reword]]
 old = " (a 5% squeeze nearly triples them, as in 2022-23)"
 new = " (a 5% squeeze nearly triples them)"
-# Money on the base model's questions and the party's, at 2017's sizes: subsidies about £19bn a
-# year, public purchases £211bn, public investment £97bn, public pay £185bn.
+# The base model's questions and the party's give no pounds here: they are of 2024's sizes, and the question's sheet
+# works out what each answer costs.
 [[reword]]
 old = "Subsidies double for six months, about £19bn in all"
-new = "Subsidies double for six months, about £10bn in all"
-[[reword]]
-old = "Subsidies rise by half for six months, about £9bn."
-new = "Subsidies rise by half for six months, about £5bn."
+new = "Subsidies double for six months"
 [[reword]]
 old = "Public investment is 2% higher for a year, about £2.8bn."
-new = "Public investment is 2% higher for a year, about £2bn."
+new = "Public investment is 2% higher for a year."
 [[reword]]
 old = "public investment 10% lower, about £20bn a year"
-new = "public investment 10% lower, about £18bn a year"
+new = "public investment 10% lower"
 [[reword]]
 old = "Public sector pay rises 3% for good, about £9bn a year."
-new = "Public sector pay rises 3% for good, about £5.5bn a year."
+new = "Public sector pay rises 3% for good."
 # The year the model starts from, wherever the words still say 2024 or 2025 for it.
 [[reword]]
 old = "since 2024"

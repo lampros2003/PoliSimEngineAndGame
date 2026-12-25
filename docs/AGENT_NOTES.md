@@ -66,6 +66,8 @@ Do not set one thing against another for effect.
 - `tests/test_uk2017_long_run.py` holds the economy over ten years with nothing changed.
   `tests/test_uk2017_later.py` holds a second term's questions and their costs (`tools/uk/later.py`). Run both after a
   change to the 2017 model.
+- A 2017 question's words give shares ("1% higher"), not pounds: its sheet works the pounds out. A sum that is a name
+  ("£1bn for Northern Ireland") goes in the table of `tests/test_uk2017_words.py`, which holds it to the cost.
 - CI runs on a pull request and on main, not on a bare branch push.
 - CI is the full gate. Run the fast checks (format, lints, Rust tests, Python tests, goldens) and
   only the client checks your change touches (`check_client.py --only NAME`).

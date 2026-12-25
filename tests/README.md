@@ -22,7 +22,8 @@ Each file says at its top what it holds. By subject:
 | `test_uk2017`, `test_uk2017_politics`, `test_uk2017_economy`, `test_uk2017_policies`, `test_uk2017_issues`, `test_uk2017_taboo`, `test_uk2017_capital`, `test_wings` | The 2017 game: its first month, its Parliament, its policies and what they cost |
 | `test_uk2017_record`, `test_uk2017_trends` | The 2017 game with nothing done, against what was published for 2017 to 2019 |
 | `test_uk2017_long_run` | Ten years of the 2017 game with no policy changed, on both sides and with each ending of Brexit: unemployment, inflation and Bank Rate stay near what was published |
-| `test_uk2017_later` | A second term of the 2017 game: as many questions as the first, and each answer costs the pounds its words give (`tools/uk/later.py`) |
+| `test_uk2017_later` | A second term of the 2017 game: as many questions as the first, and each answer costs the pounds its source gives (`tools/uk/later.py`) |
+| `test_uk2017_words` | A sum written in a 2017 question or answer is what it costs, at the first and the last date it is asked; a share written there is the share its effect has |
 | `test_uk2017_balance`, `test_uk2017_newcomer` | Who wins the 2017 game: careful, careless and first-time play, over many seeds |
 | `test_brexit`, `test_brexit_economy`, `test_world` | Brexit's questions and endings, and the shocks after 2019 |
 | `test_words`, `test_plain`, `test_uk2017_figures`, `test_uk2017_terms`, `test_sounds` | What the player reads and hears: words, units, figures and sound files |

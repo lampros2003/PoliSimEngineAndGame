@@ -207,8 +207,8 @@ approval figure and the centre's rim move from their old values to the new ones 
 (`COUNT_TIME`). Nothing waits for it, and a month that comes mid-move starts from what is on
 screen. A run without a display skips it. At rest the board redraws nothing.
 
-**The paper.** A faint grain lies over the ground (`Palette.paper_grain`: a 512 px tile made
-once at the start from the engine's own noise, in ink at no more than 4%). Cards stay white.
+**The paper.** A faint grain lies over the ground (`Palette.PAPER_GRAIN`: a 512 px tile,
+`client/grain.png`, made by `tests/make_art.gd` from the engine's own noise, in ink at no more than 4%). Cards stay white.
 
 **Rings.** Concentric ellipses, wider than tall, fitted to the window, and a circle for the
 groups.
@@ -1049,7 +1049,7 @@ this section says what each is for.
 | A group's middling approval on the gauge | `MIXED` #8597bb (slate blue) |
 | A group with no approval figure | `NO_FIGURE` #d3d9d5 |
 
-- The ground is one pale green-grey with a faint grain (`Palette.paper_grain`). A card is white with a hairline edge (`RULE`) and a soft
+- The ground is one pale green-grey with a faint grain (`Palette.PAPER_GRAIN`). A card is white with a hairline edge (`RULE`) and a soft
   shadow (`SHADOW`). Nothing casts a hard offset shadow.
 - Every plate is the main green ([Plates](#plates-stage-s183)).
 - The main green and the green of the better are held apart by hue (166 against 137 degrees in
@@ -1869,7 +1869,7 @@ run only those).
 | `tests/keyboard_check.gd` | Stage S24, with real key events on the UK: the start screen by the keyboard; Space runs a month and Enter never does; Esc, Tab, the Menu, the size of the screen, "Letter keys" and Ctrl with plus, minus and nought; a question closed with Esc comes back; the board by the arrows (every node reached from every other, lit, ringed and opened by Enter); a chart's and the map's months and places by the arrows; the Tab order follows the screen |
 | `tests/reader_check.gd` | Stage S24, with real key events on the UK: every control that takes the keyboard has a name that can be spoken, a fold says if it is open, a tooltip is also the control's description and shows beside the control a Tab gave the keyboard to, a card or sheet has a name when it opens, the live lines are read out, and each headline chip and Budget line carries its figure and change |
 | `tests/text_check.gd` | Stage S29: the Menu's "Size of the text" offers each size the window holds and applies it at once; at the largest size on a 1366x768 window a chosen few cards and sheets still fit; the size composes with the size of the screen; and no script sets a size of type but `palette.gd`'s one function |
-| `tests/state_check.gd` | Stage S31 and S32: sixteen cases of input that came at an awkward time, each a bug found and fixed: a double click on a node or the date leaves its card open; the mouse wheel over a policy's slider scrolls the card and puts no bill; a card is placed inside the window again when the window shrinks; a sheet whose keyboard owner was freed still closes; the end of the term waits for election night; Parliament's tables built again after a game of another model keep no freed scale; a load closes the open question and the old report; Undo takes away the year ahead; New game on the end-of-term sheet asks first; Next month pressed while the engine is busy runs once it is free; the board after a load is laid out as the played game had it (the layout depends only on the game's start and the policies brought in since); a press of Next month while the engine is busy is kept and run after the month in hand, and queued months do not run while a sheet is open or under election night Also: a card never covers the strip row under the top bar; a node pointed at while the effects table comes in shows its name and detail only. Stage S32: two new games with other seeds meet their chances in other months and the same seed gives the same game again; a saved game, loaded, goes on month for month as the game it was saved from. |
+| `tests/state_check.gd` | Stage S31 and S32: sixteen cases of input that came at an awkward time, each a bug found and fixed: a double click on a node or the date leaves its card open; the mouse wheel over a policy's slider scrolls the card and puts no bill; a card is placed inside the window again when the window shrinks; a sheet whose keyboard owner was freed still closes; the end of the term waits for election night; Parliament's tables built again after a game of another model keep no freed scale; a load closes the open question and the old report; Undo takes away the year ahead; New game on the end-of-term sheet asks first; Next month pressed while the engine is busy runs once it is free; the board after a load is laid out as the played game had it (the layout depends only on the game's start and the policies brought in since); a press of Next month while the engine is busy is kept and run after the month in hand, and queued months do not run while a sheet is open or under election night Also: a card never covers the strip row under the top bar; a node pointed at while the effects table comes in shows its name and detail only. Stage S32: two new games with other seeds meet their chances in other months and the same seed gives the same game again; a saved game, loaded, goes on month for month as the game it was saved from. A 2017 game loaded after exit day, with a policy brought in, has every node, name, area and line where they were. |
 
 **The web build in a browser.** `node tools/web/smoke.js dist/web` plays the build made by `tools/build_web.py` in
 Chromium with no window: the 2017 game started, its pledges made, months run, a card opened, a search typed, the
