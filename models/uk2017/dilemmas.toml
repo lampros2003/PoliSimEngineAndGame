@@ -569,7 +569,7 @@ name = "budget"
 label = "An emergency budget"
 doc = "Plans are cut for two years. Public purchases are 4% lower and public investment 10% lower. Lenders calm down. Voters dislike the cuts while they last"
 months = 24
-effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", service_target = "{base} - 0.04 * (1.0 - function_pay / function_spending)", government_standing = "{base} - 0.03" }
+effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", service_target = "{base} - 0.04 * service_bought", government_standing = "{base} - 0.03" }
 
 [[dilemma.gilt_crisis.option]]
 name = "hold"

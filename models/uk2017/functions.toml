@@ -246,6 +246,32 @@ phase = "accounts"
 dims = ["function"]
 expr = "select(coord(function) == 0, spending_health, select(coord(function) == 1, spending_education, select(coord(function) == 2, spending_defence, select(coord(function) == 3, spending_public_order, select(coord(function) == 4, spending_transport, select(coord(function) == 5, spending_social_care, select(coord(function) == 6, spending_environment_housing, select(coord(function) == 7, spending_culture, spending_general))))))))"
 
+[var.service_bought]
+label = "Purchases' share of a service"
+doc = "How much of a service is bought: what it loses or gains for each part by which all public purchases change"
+type = "real"
+unit = "1"
+phase = "accounts"
+dims = ["function"]
+expr = "1.0 - function_pay / function_spending"
+
+[var.services_bought]
+label = "All services' purchases in 2017"
+doc = "What the services bought in 2017, a month"
+type = "real"
+unit = "GBP/month"
+phase = "accounts"
+expr = "sum(function_spending - function_pay, function)"
+
+[var.service_bought_alone]
+label = "All purchases, against a service"
+doc = "What a service gains for each part by which all public purchases rise, where it gets the whole of the money"
+type = "real"
+unit = "1"
+phase = "accounts"
+dims = ["function"]
+expr = "services_bought / function_spending"
+
 [var.service_target]
 doc = "Each function's real spending per person it serves, against the first month: where its service level is heading"
 type = "real"

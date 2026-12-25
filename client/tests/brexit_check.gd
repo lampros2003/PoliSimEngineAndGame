@@ -36,37 +36,43 @@ const SAVE_AT := 16
 const WINTER_SAVE_AT := 5
 
 
-## The months that put two questions, each of whose answers the report was read for.
+## The months that put two questions, and what is still to be read of their answers: [name, promised, part].
 var months_of_two := 0
+var _of_two := []
 
 
-## Where a month puts two questions, answers both and runs it: the report shows under each answer
-## what its own sheet promised of approval and the budget ("" when so, or with fewer waiting).
-func _month_of_two_faults() -> String:
+## Where a month puts two questions, answers both (nothing with fewer waiting, or once it is done; "" when so).
+func _answer_two() -> String:
 	if main.unanswered_dilemmas().size() < 2 or months_of_two > 0:
 		return ""
 	months_of_two += 1
-	var promised := {}
 	while not main.unanswered_dilemmas().is_empty():
 		var d: Dictionary = main.unanswered_dilemmas()[0]
+		var name := str(d["name"])
 		main.ask_dilemma()
 		if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
-			return "%s: the answers' figures did not come" % d["name"]
+			return "%s: the answers' figures did not come" % name
 		await _settle()
-		if main.dilemma_title() != str(d["label"]) or main.answer_figures.months != 1:
-			return "%s: the sheet put is %s, to %d months" % [d["name"], main.dilemma_title(), main.answer_figures.months]
-		promised["answer:%s:1" % d["name"]] = _promised(1)
-		main.answer_dilemma(str(d["name"]), 1)
+		if main.dilemma_title() != str(d["label"]):
+			return "%s: the sheet put is %s" % [name, main.dilemma_title()]
+		var promised := _promised(1)
+		main.answer_dilemma(name, 1)
+		_of_two.append([name, promised, main._answer_parts[-1].duplicate(true)])
 		await _settle()
-	await _run_month()
-	var lines := _report_lines("Your decisions")
-	for key in promised:
-		var at := lines.map(func(l): return str(l["key"])).find(key)
-		var found := {} if at < 0 else _lines_under(lines, at)
-		for label in ["Approval", "Budget balance"]:
-			if not _same_figure(str(promised[key].get(label, "")), str(found.get(label, ""))):
-				return "%s: the sheet promised %s %s, the report shows %s" % [key, label, promised[key].get(label, ""), found]
-	main.report.dismiss()
+	return ""
+
+
+## The report of each month those two answers' sheets read a figure in shows under each what its own sheet
+## promised of approval, the budget and the rest ("" when so).
+func _two_faults() -> String:
+	var at := int(main.game.steps_done())
+	for given in _of_two:
+		var months: Array = given[2]["rows"].values().map(func(r): return int(given[2]["step"]) + int(r["at"]))
+		if months.has(at):
+			var fault := _month_part_faults(given[0], 1, given[1], given[2], at, at == months.min())
+			if fault != "":
+				return fault
+	_of_two = _of_two.filter(func(given): return int(given[2]["at"]) > at)
 	return ""
 
 
@@ -107,13 +113,15 @@ func _initialize() -> void:
 			await _until(func() -> bool: return not main.game.is_busy())
 			main.save_path = first_save
 			main.save_game()
-		var both := await _month_of_two_faults()
+		var both := await _answer_two()
+		if both == "":
+			await _next_month()
+			both = _two_faults()
 		if both != "":
 			return _fail(both)
-		await _next_month()
 		main.report.dismiss()
-	if months_of_two == 0:
-		return _fail("no month before month %d put two questions" % SAVE_AT)
+	if months_of_two == 0 or not _of_two.is_empty():
+		return _fail("no month before month %d put two questions, or their figures were not all read by then: %s" % [SAVE_AT, _of_two])
 	_answer_all()
 	await _settle()
 	var clock: String = await _clock_faults()

@@ -343,33 +343,30 @@ pub(super) fn event_dict(event: EventData) -> VarDictionary {
             d.set("cells", &cells);
             d.set("error", result.err().unwrap_or_default().as_str());
         }
-        EventData::Answers { tag, dilemma, asked, result } => {
+        EventData::Answers { tag, dilemma, until, result } => {
             // `rows`, each row name to one value per answer, in the answers' order.
             // `none`, each row name to its value with the question left unanswered.
+            // `at`, each row name to the month both are of.
             d.set("kind", "answers");
             d.set("tag", tag.as_str());
             d.set("dilemma", dilemma.as_str());
-            d.set("asked", asked as i64);
             let mut rows = VarDictionary::new();
             let mut whatever = VarDictionary::new();
+            let mut months = VarDictionary::new();
             if let Ok(answers) = &result {
-                d.set("months", answers.months as i64);
-                d.set("next", answers.next.as_str());
-                if let Some(first) = answers.outlooks.first() {
-                    for (i, (name, _)) in first.rows.iter().enumerate() {
-                        let values: VarArray = answers.outlooks.iter().map(|o| val(o.rows[i].1)).collect();
-                        rows.set(name.as_str(), &values);
-                    }
+                let (none, given) = answers.runs.split_last().expect("the copy with no answer");
+                for (i, (name, _)) in answers.none.rows.iter().enumerate() {
+                    let at = answers.month_of(i, until.get(name).copied().unwrap_or(answers.months));
+                    let of = |run: &Vec<Vec<Val>>| val(run[at as usize - 1][i]);
+                    rows.set(name.as_str(), &given.iter().map(of).collect::<VarArray>());
+                    whatever.set(name.as_str(), &of(none));
+                    months.set(name.as_str(), at as i64);
                 }
-                if let Some(none) = &answers.none {
-                    whatever = values(&none.rows);
-                }
-            } else {
-                d.set("months", 0i64);
-                d.set("next", "");
             }
+            d.set("months", result.as_ref().map_or(0, |a| a.months as i64));
             d.set("rows", &rows);
             d.set("none", &whatever);
+            d.set("at", &months);
             d.set("error", result.as_ref().err().map(String::as_str).unwrap_or_default());
         }
         EventData::Effect { effect, .. } => {

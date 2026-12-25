@@ -36,11 +36,19 @@ DEFENCE_MORE = {"full": 0.0157, "half": 0.0079, "plans": 0.0}
 # 2014-2025, tables 1 and 3). The game's line for defence, pay and purchases, was £31,627m (data/functions.csv). The rest,
 # investment and pensions for the most part, moves with that line here: a judgement.
 DEFENCE_COUNTED = round(43257 / 31627, 4)
+DEFENCE = 2  # its place among the functions (data/functions.csv)
 CONFERENCE_AGAIN = 23  # from then on the party conference puts its question every second year
 JUN, JUL, SEP, DEC, FEB = 5, 6, 8, 11, 1  # calendar months, January 0
 
 MONTH = "mod(calendar_month + 1, 12)"
 NORTH_AND_WALES = "(type_region == 2 or type_region == 9)"  # Yorkshire and The Humber, and Wales
+
+
+def services(share: float, months: int | None = None, function: int | None = None) -> str:
+    """What `share` more public purchases does to where the services head, for so many months or for good: to all of them, or
+    to one `function` that gets the whole of it (years/2017.toml has the two vars and the rule)."""
+    more = "service_bought" if function is None else f"select(coord(function) == {function}, service_bought_alone, 0.0)"
+    return f"{{base}} + {share!r} * {more}" + ("" if months is None else f" * select({{age}} < {months}, 1.0, 0.0)")
 
 
 def later(O, side, standing, BOUGHT_A_YEAR) -> list[dict]:
@@ -137,9 +145,11 @@ def later(O, side, standing, BOUGHT_A_YEAR) -> list[dict]:
                  "At this summer's NATO summit Britain's allies ask every member for more. The chiefs of staff want more for the next four years", [
             O("full", "Give the full sum", "Public purchases are 1.6% higher for four years. Voters of 50 and over approve for a year",
               {"procurement": f"round({{base}} * select({{age}} < 48, {1 + DEFENCE_MORE['full']}, 1.0))",
+               "service_target": services(DEFENCE_MORE["full"], 48, DEFENCE),
                "government_standing": standing(12, other="select(type_age >= 3, 0.015, 0.0)")}, capital=2.0, party=side(8.0, -4.0)),
             O("half", "Give half", "Public purchases are 0.8% higher for four years",
-              {"procurement": f"round({{base}} * select({{age}} < 48, {1 + DEFENCE_MORE['half']}, 1.0))"}, party=side(2.0, -1.0)),
+              {"procurement": f"round({{base}} * select({{age}} < 48, {1 + DEFENCE_MORE['half']}, 1.0))",
+               "service_target": services(DEFENCE_MORE["half"], 48, DEFENCE)}, party=side(2.0, -1.0)),
             O("plans", "Keep to the plans", "Nothing more is spent. Voters of 65 and over think less of the government for a year",
               {"government_standing": standing(12, other="select(type_age == 4, -0.02, 0.0)")}, party=side(-8.0, 2.0))]),
         # NAO, Increasing the capacity of the prison estate, December 2024: at least 3,100 released in September 2024 and

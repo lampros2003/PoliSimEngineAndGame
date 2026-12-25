@@ -517,13 +517,14 @@ impl PoliSim {
     }
 
     /// What each answer to the question `dilemma`, open now, would do: an "answers"
-    /// event with this `tag`, `dilemma`, `asked` (`months`), `months` (the months run: fewer
-    /// where a question would stop the game first, 0 when another question waits now), `next`
-    /// (that question, "" when every month ran), `rows` (each result row to an array of one
-    /// value per answer, in order, as `latest()` gives them) and `error` ("" when it ran).
+    /// event with this `tag`, `dilemma`, `months`, `rows` (each result row to an array of one
+    /// value per answer, in order, as `latest()` gives them), `none` (each row with no answer
+    /// given), `at` (each row to the month it is read at, from 1; see `Answers::month_of`) and
+    /// `error` ("" when it ran). `until`: rows to be read no later than so many months.
     #[func]
-    fn request_answers(&mut self, dilemma: GString, months: i64, tag: GString) -> bool {
-        self.send(Request::Answers(dilemma.to_string(), months.max(0) as u64, tag.to_string()))
+    fn request_answers(&mut self, dilemma: GString, months: i64, until: VarDictionary, tag: GString) -> bool {
+        let until = until.iter_shared().map(|(k, v)| (k.to_string(), v.to::<i64>().max(1) as u64)).collect();
+        self.send(Request::Answers(dilemma.to_string(), months.max(0) as u64, until, tag.to_string()))
     }
 
     /// Next month as the game stands, with the changes waiting: a "next_month" event

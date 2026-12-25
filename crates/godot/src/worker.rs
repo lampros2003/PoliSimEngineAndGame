@@ -30,8 +30,8 @@ pub(super) enum Request {
     Effects(Vec<String>, u64),
     /// Entity, condition, count, columns, tag.
     Records(String, String, usize, Vec<String>, String),
-    /// A question open now, months, tag.
-    Answers(String, u64, String),
+    /// A question open now, months, the rows read no later than so many months, tag.
+    Answers(String, u64, BTreeMap<String, u64>, String),
     /// Next month as the game stands, with the changes waiting: tag.
     NextMonth(String),
 }
@@ -232,7 +232,7 @@ pub(super) enum EventData {
     Answers {
         tag: String,
         dilemma: String,
-        asked: u64,
+        until: BTreeMap<String, u64>,
         result: Result<Box<Answers>, String>,
     },
     /// The rows of the month that ended with `steps_done` months run, as they
@@ -443,7 +443,7 @@ fn handle(
             Some(EventData::Records { tag, result })
         }
         Request::Effects(levers, months) => work.effects(session, levers, months),
-        Request::Answers(dilemma, months, tag) => work.answers(session, dilemma, months, tag),
+        Request::Answers(dilemma, months, until, tag) => work.answers(session, dilemma, months, until, tag),
         Request::NextMonth(tag) => work.next_month(session, tag),
     }
 }
@@ -676,14 +676,21 @@ impl Work {
     /// What each answer to the question `dilemma` would do, on a thread of its own
     /// (see `Fork::answers`): the newest request wins, and a month, a load or a reload stops it.
     /// It counts as a forecast, so the effects table waits for it between months.
-    fn answers(&mut self, session: &Session, dilemma: String, months: u64, tag: String) -> Option<EventData> {
+    fn answers(
+        &mut self,
+        session: &Session,
+        dilemma: String,
+        months: u64,
+        until: BTreeMap<String, u64>,
+        tag: String,
+    ) -> Option<EventData> {
         let asked = dilemma.clone();
         self.look_ahead(
             "answers",
             |looks| &looks.answers,
             || session.fork(),
             move |fork, stale| fork.answers(&asked, months, stale),
-            move |result| EventData::Answers { tag, dilemma, asked: months, result },
+            move |result| EventData::Answers { tag, dilemma, until, result },
         )
     }
 

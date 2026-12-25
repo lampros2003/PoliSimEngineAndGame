@@ -79,7 +79,7 @@ from pathlib import Path
 
 import world
 
-from later import CONFERENCE_AGAIN, DEFENCE_COUNTED, DEFENCE_MORE, FROM, PAY_AWARDS, later
+from later import CONFERENCE_AGAIN, DEFENCE, DEFENCE_COUNTED, DEFENCE_MORE, FROM, PAY_AWARDS, later, services
 from mod_text import add_table, chain, number, other_questions, run
 
 # Months counted from May 2017 (0): the game's first month is May 2017 and the election is June.
@@ -601,7 +601,7 @@ QUESTIONS = [
      "plate": {"icon": "balance", "tone": "blue", "beside": ["money-stack", "money-stack"]},
      "options": [
          O("services", "Spend more on services", "Public purchases are 1% higher for two years",
-           {"procurement": "round({base} * select({age} < 24, 1.01, 1.0))"}, party=side(4.0, 8.0)),
+           {"procurement": "round({base} * select({age} < 24, 1.01, 1.0))", "service_target": services(0.01, 24)}, party=side(4.0, 8.0)),
          O("tax", "Cut taxes for middle earners", "Tax receipts are 0.13% lower for two years. Voters on middle incomes think better of the government",
            {"other_receipts": "round({base} * select({age} < 24, 0.99, 1.0))",
             "government_standing": standing(12, other="select(type_quintile >= 1 and type_quintile <= 3, 0.01, 0.0)")}, party=side(6.0, -4.0)),
@@ -833,6 +833,8 @@ QUESTIONS = [
            party=-6.0, stated={"defence": "events_defence_share"}),
          O("defence", "Arms, and defence to 2.5% of GDP", "Public purchases are 4.5% higher for good. Voters back the government for six months",
            {"procurement": f"round({{base}} * {1 + UKRAINE_MORE['defence']})",
+            # What goes to Ukraine, as in the first answer, is no service here.
+            "service_target": services(round(UKRAINE_MORE["defence"] - UKRAINE_MORE["arms"], 4), function=DEFENCE),
             "government_standing": standing(6, other="0.01")}, capital=8.0, party=side(8.0, -2.0),
            stated={"defence": f"events_defence_share + {UKRAINE_MORE['defence']} * procurement / gdp"})]},
     {"name": "energy_bills", "world": "invasion", "after": 5,

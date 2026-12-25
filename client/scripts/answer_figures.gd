@@ -3,11 +3,12 @@ extends VBoxContainer
 ## sheet: a row an answer, its label and the model's words for it, then its figures; a column a
 ## figure: approval always, the Budget balance where the answers differ in it, then the
 ## statistics, groups of voters or Budget lines the answers differ on most (no column
-## that says the same for every answer). Each figure is the change from now to the month the
-## look ahead reached, with its verdict's mark (`Palette.verdict`), in one unit down its column.
-## The figures are the engine's own (the bridge's `request_answers`): each answer given and the
-## months run as the game would run them, stopping where the next question would stop the game,
-## so the heading names that month ("By September 2025"), or says "In a year". While they are
+## that says the same for every answer). Each figure is the change from now to the month its column is
+## read at, with its verdict's mark (`Palette.verdict`), in one unit down its column.
+## The figures are the engine's own (the bridge's `request_answers`): each answer given and a year
+## run, whatever other questions come in it. A column is read in the last month in which the answers
+## stand as far apart in it as they come to, so what an answer did for six months is not looked for after a
+## year; the table is headed "In a year", and a column read before that says when under its name. While they are
 ## worked out the columns stand with dashes (not yet known) under "Measuring…", as a policy's
 ## card does; the answers' buttons work all the while.
 ## Where an answer costs or earns political capital (sacking a minister), a column
@@ -28,6 +29,8 @@ const Format := preload("res://scripts/format.gd")
 ## the Budget balance and the two the answers differ on most.
 const FIGURE_WIDTH := 112.0
 const COLUMNS_MOST := 4
+## The months a sheet looks ahead.
+const MONTHS := 12
 const GAP := 16
 
 var fmt: RefCounted
@@ -46,7 +49,6 @@ var paths := {}
 var judged := {}
 var heading_text := ""
 var measuring := true
-var months := 0
 ## How many times the figures were filled. One sheet has one measurement: a second
 ## fill (a late reply to a request made twice) could change its columns after the player read them.
 var fills := 0
@@ -160,18 +162,17 @@ func capital_of(answer: int) -> float:
 
 
 ## The figures arrived: `rows` row name to one value per answer (the bridge's "answers" event),
-## `none` row name to its value with no answer, `candidates` the rows that may
+## `none` row name to its value with no answer, `at` row name to the month both are read at, `candidates` the rows that may
 ## be shown ([row, label, entry, kind, tier, better]; the first `always` of them first), `now` gives
-## a row's value now (by its key, "-" for a negated row included), `month` the month reached.
-func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, now: Callable, ran: int, asked: int, month: String) -> void:
+## a row's value now (by its key, "-" for a negated row included).
+func fill(rows: Dictionary, none: Dictionary, at: Dictionary, candidates: Array, always: int, now: Callable) -> void:
 	measuring = false
 	fills += 1
-	months = ran
 	shown = {}
 	shown_rows = []
 	whatever = {}
 	paths = {}
-	heading_text = "In a year" if ran >= 12 and ran == asked else "By " + month
+	heading_text = "In a year"
 	var kept := []
 	var rest := []
 	for i in candidates.size():
@@ -191,7 +192,7 @@ func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, no
 			d.append(after - path)
 		var entry: Dictionary = given[2]
 		var texts := _texts(entry, d, base)
-		var item := {"given": given, "d": d, "texts": texts, "path": path, "base": float(base),
+		var item := {"given": given, "d": d, "texts": texts, "path": path, "base": float(base), "at": int(at[row]),
 			"whatever": _texts(entry, [path - float(base)], base, false)[0], "top": _top(d)}
 		# Approval stands whatever, as the one figure every question is judged by.
 		if i == 0:
@@ -224,9 +225,19 @@ func fill(rows: Dictionary, none: Dictionary, candidates: Array, always: int, no
 		shown_rows.append([str(given[0]), str(given[1]), given[2], item["texts"]])
 		whatever[str(given[1])] = str(item.get("whatever", ""))
 		if item.has("path"):
-			paths[str(given[0])] = {"path": item["path"], "top": item["top"], "entry": given[2], "base": item["base"], "label": str(given[1]),
+			paths[str(given[0])] = {"at": item["at"], "path": item["path"], "top": item["top"], "entry": given[2], "base": item["base"], "label": str(given[1]),
 				"better": str(given[5]) if given.size() > 5 else "", "d": item["d"]}  # each answer's part, as shown
 	_lay_out(columns, false)
+
+
+## The months to the last of the columns' own.
+func reach() -> int:
+	return paths.values().reduce(func(most, r): return maxi(most, int(r["at"])), 0)
+
+
+## When a column is read, where that is before the year is out ("in 5 months").
+static func _when(item: Dictionary) -> String:
+	return "" if int(item.get("at", MONTHS)) >= MONTHS else Format.months_ahead(int(item["at"]))
 
 
 static func _top(d: Array) -> float:
@@ -281,8 +292,16 @@ func _lay_out(columns: Array, waiting: bool) -> void:
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		title.custom_minimum_size = Vector2(column, 0)
-		title.size_flags_vertical = Control.SIZE_SHRINK_END
-		_grid.add_child(title)
+		var named := Palette.vbox(0)
+		named.size_flags_vertical = Control.SIZE_SHRINK_END
+		named.add_child(title)
+		var at := _when(item)
+		if at != "":
+			var said := Palette.column_head(at)
+			said.name = "when"
+			said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			named.add_child(said)
+		_grid.add_child(named)
 	# What comes whatever the answer, muted, before the answers' own parts.
 	if not waiting:
 		var plain := Label.new()
@@ -337,5 +356,6 @@ func said_of(answer: int) -> String:
 		return ""
 	var parts := PackedStringArray()
 	for row in shown_rows:
-		parts.append("%s %s" % [str(row[1]), Format.spoken_change(str(row[3][answer]))])
+		var at := int(paths.get(str(row[0]), {}).get("at", MONTHS))
+		parts.append("%s%s %s" % [str(row[1]), "" if at >= MONTHS else " " + Format.months_ahead(at), Format.spoken_change(str(row[3][answer]))])
 	return heading_text + ": " + ", ".join(parts)

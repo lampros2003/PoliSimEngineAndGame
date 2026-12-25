@@ -194,22 +194,50 @@ static func _same_figure(want: String, found: String) -> bool:
 	return found == "" if Format.is_nought(want) else found == want
 
 
-## Runs on to the month the sheet's figures reach: the report there shows the answer's own part of
-## each as the sheet said it, and a chance that went wrong on a line of its own ("" when so).
+## Runs on through the months the sheet's figures are read in: the report of each shows the answer's own part of
+## those read in it as the sheet said it, and a chance that went wrong on a line of its own with the first ("" when so).
 func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 	var part: Dictionary = {} if main._answer_parts.is_empty() else main._answer_parts[-1].duplicate(true)
 	if str(part.get("name", "")) != name:
 		return "%s, answer %d: the answer's part was not kept for the report" % [name, answer]
+	var step := int(part["step"])
+	var months: Array = []
+	for row in part["rows"]:
+		var at := step + int(part["rows"][row]["at"])
+		if not months.has(at):
+			months.append(at)
+	months.sort()
+	if months[-1] != int(part["at"]):
+		return "%s, answer %d: its last month is %d, its figures' are %s" % [name, answer, part["at"], months]
 	# A bill of the same months is no part of the answer: every fourth answer has one put after it.
-	var with_bill := parts_checked % 4 == 3 and int(part["at"]) > int(part["step"]) + 1
+	var with_bill := parts_checked % 4 == 3 and int(part["at"]) > step + 1
 	var billed := false
-	while int(main.game.steps_done()) < int(part["at"]):
-		main.report.dismiss()
-		if with_bill and not billed and int(main.game.steps_done()) > int(part["step"]):
-			billed = main.game.set_lever("basic_rate", 0.25) == ""
-		await _next_month()
+	for at in months:
+		while int(main.game.steps_done()) < at:
+			main.report.dismiss()
+			if with_bill and not billed and int(main.game.steps_done()) > step:
+				billed = main.game.set_lever("basic_rate", 0.25) == ""
+			await _next_month()
+		var fault := _month_part_faults(name, answer, promised, part, at, at == months[0])
+		if fault != "":
+			return fault
+		# A run that went on past the month tells the same; one that began after it tells nothing.
+		if parts_checked % 8 == 1 and at == months[-1] and main._went_wrong(name, step).is_empty():
+			var said := func(since: int) -> Array: return main.answer_part_lines(part, since).map(func(line): return str(line["text"]))
+			var here: Array = said.call(at - 1)
+			await _next_month()
+			if said.call(at - 1) != here or said.call(at) != []:
+				return "%s, answer %d: a run past its month says %s, then %s, for %s" % [name, answer, said.call(at - 1), said.call(at), here]
+			runs_past += int(not here.is_empty())
+	parts_checked += 1
+	bills_beside += int(billed)
+	return ""
+
+
+## The same in the report of one month, `at` steps done.
+func _month_part_faults(name: String, answer: int, promised: Dictionary, part: Dictionary, at: int, first: bool) -> String:
 	if not main.report.visible:
-		return "%s, answer %d: the report of the sheet's month did not open" % [name, answer]
+		return "%s, answer %d: the report of a month its sheet reads did not open" % [name, answer]
 	var key := "answer:%s:%d" % [name, answer]
 	var lines := _report_lines("Your decisions").filter(func(line): return str(line["key"]) == key)
 	var outcomes: Array = main.play.get("events", {}).get("outcomes", {}).get(name, ["", ""])
@@ -221,28 +249,17 @@ func _part_faults(name: String, answer: int, promised: Dictionary) -> String:
 	var own := {}
 	for line in lines.slice(0, wrong_at if wrong_at >= 0 else lines.size()):
 		own[str(line["name"])] = str(line["figure"])
-	var lost: PackedFloat64Array = main.game.series(name + "_lost")
-	var step := int(part.get("step", -1))
-	if step >= 0 and step < lost.size() and lost[step] >= 0.5:
+	if first and not main._went_wrong(name, int(part["step"])).is_empty():
 		if wrong_at < 0:
 			return "%s, answer %d: its chance went wrong and the report does not say so on a line of its own: %s" % [name, answer, names]
 		went_wrong += 1
 	for row in part["rows"]:
+		if int(part["step"]) + int(part["rows"][row]["at"]) != at:
+			continue
 		var label := str(part["rows"][row]["label"])
 		var want := str(promised.get(label, "")).get_slice("\n", 0)
 		if str(own.get(label, "")) != want:
-			return "%s, answer %d: the sheet promised %s %s by its month, the report shows %s (%s)" % [name, answer, label, want, own.get(label, ""), own]
-	# A run that went on past the sheet's month tells the same; one that began after it tells nothing.
-	if parts_checked % 8 == 1 and wrong_at < 0:
-		var at := int(part["at"])
-		var said := func(since: int) -> Array: return main.answer_part_lines(part, since).map(func(line): return str(line["text"]))
-		var here: Array = said.call(at - 1)
-		await _next_month()
-		if said.call(at - 1) != here or said.call(at) != []:
-			return "%s, answer %d: a run past its month says %s, then %s, for %s" % [name, answer, said.call(at - 1), said.call(at), here]
-		runs_past += int(not here.is_empty())
-	parts_checked += 1
-	bills_beside += int(billed)
+			return "%s, answer %d: the sheet promised %s %s in month %d, the report shows %s (%s)" % [name, answer, label, want, at, own.get(label, ""), own]
 	return ""
 
 

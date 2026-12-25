@@ -30,7 +30,8 @@ SEEDS = (1, 2, 3)
 DATE_SEEDS = {"first": 3, "last": 2}  # how many of them a date is played on
 AFTER = (12, 48)
 NONE = 99  # `events_force` at the number of no question: none of the deck is put
-SHEET = 12  # the months a sheet looks ahead
+SHEET = 12  # the months a sheet looks ahead (answer_figures.gd, MONTHS)
+WORK_DONE = 0.9  # a row is read in the last month in which the answers stand this near the widest they come apart (session.rs)
 SEATS = 1.0  # a forecast nearer than this many seats, on the mean of the seeds, is level
 POINTS = 0.02  # and an approval nearer than this many points
 SWING = {"conservative": -0.6, "labour": 0.6}  # what keeps the player's party in office
@@ -141,14 +142,28 @@ def shown(symbol, parts: list[float]) -> list[float]:
     return [round(p, places) for p in parts]
 
 
-def sheet(model, side: str, name: str, now: dict, first: list[dict], none_first: dict, then: list[dict], none: dict) -> list[Column]:
-    """The columns of the sheet of question `name`: `first` and `then` hold each answer's rows after a month and in the
-    month the sheet looks to, `none` those of the game with no answer."""
+def month_of(runs: list[list[dict]], row: str, most: int) -> int:
+    """The month (from 0) `row` is read in, one of the first `most` (session.rs, `Answers::month_of`)."""
+    apart = [max(values) - min(values) for values in ([float(run[m][row]) for run in runs] for m in range(most))]
+    return max(m for m, x in enumerate(apart) if x >= WORK_DONE * max(apart))
+
+
+def sheet(model, side: str, name: str, now: dict, runs: list[list[dict]], none_run: list[dict]) -> list[Column]:
+    """The columns of the sheet of question `name`: `runs` holds each answer's rows month by month, `none_run` those of the
+    game with no answer. What voters think is read no later than the election (main.gd, `_ask_answers`)."""
     play = play_of(side)
     events, web = play["events"], play["web"]
+    voters = {"own_support"} | {g["row"] for g in web["groups"]}
+    to_vote = min(now.get("months_to_election") or SHEET, SHEET)
+
+    def read(row: str) -> tuple[list[float], float]:
+        """Each answer's figure and the one with no answer, in the month the row is read in."""
+        at = month_of(runs, row, to_vote if row in voters else SHEET)
+        return [float(run[at][row]) for run in runs], float(none_run[at][row])
 
     def column(row: str, label: str, better: str) -> Column:
-        return Column(row, label, better, shown(model.symbols[row], [float(r[row]) - float(none[row]) for r in then]))
+        values, none = read(row)
+        return Column(row, label, better, shown(model.symbols[row], [v - none for v in values]))
 
     items = [(i["row"], i.get("better", ""), i.get("size", 2)) for area in web["areas"] for i in area.get("indicators", [])]
     items += [(g["row"], "high", 2) for g in web["groups"]]
@@ -165,18 +180,19 @@ def sheet(model, side: str, name: str, now: dict, first: list[dict], none_first:
         if row in ("budget_balance", about):
             kept.append(found)
             continue
-        parts = max(abs(float(r[row]) - float(none[row])) for r in then)
+        values, none = read(row)
+        parts = max(abs(v - none) for v in values)
         symbol = model.symbols[row]
         rate = symbol.type == "real" and symbol.unit == "1" and not symbol.spec.get("plain")
         rest.append((parts / max(abs(float(now[row])), 0.02 if rate else 1e-9) * size * size, found))
-    capital = [round(float(r["capital_earned"]) - float(none_first["capital_earned"])) for r in first]
+    capital = [round(float(run[0]["capital_earned"]) - float(none_run[0]["capital_earned"])) for run in runs]
     if any(capital):
         kept.append(Column("capital", "capital", "high", capital))
     if name == "party_challenge":  # main.gd, `_party_answers`
         more = [Column("party", "party", "high", [float(now[f"party_shown_{k}_relief"]) for k in ("pay", "vote", "buy")]),
                 Column("chance", "chance", "low", [0.0, round(float(now["party_challenge_odds"]), 2), 0.0])]
     else:
-        more = stated(name, now, len(then), name in play.get("deal", events.get("deal", {})).get("questions", []))
+        more = stated(name, now, len(runs), name in play.get("deal", events.get("deal", {})).get("questions", []))
     kept += more
     rest.sort(key=lambda r: -r[0])
     return kept + [c for _, c in rest[:max(COLUMNS_MOST + bool(more) - len(kept), 0)]]
@@ -202,23 +218,17 @@ def on(sim, months: int, answer=first_answer) -> list[dict]:
     return rows
 
 
-def look(sim, name: str, count: int, waiting: list[str], months: int) -> tuple[list[dict], dict, list[dict], dict]:
-    """The bridge's look at the answers: every branch run until another question would stop the game."""
-    branches = []
+def look(sim, name: str, count: int) -> tuple[list[list[dict]], list[dict]]:
+    """The bridge's look at the answers (session.rs, `Fork::answers`): a year of the game with each, and with none, every other
+    question left unanswered."""
+    runs = []
     for k in range(1, count + 2):
         copy = sim.fork()
         copy.set_param("look_ahead", True)
         if k <= count:
             copy.commands.setdefault(copy.steps_done, {})[name] = k
-        branches.append(copy)
-    first = rows = [b.step() for b in branches]
-    asked = [d["name"] for d in sim.model.dilemmas]
-    for _ in range(months - 1):
-        if any(row.get(f"{other}_open") and other not in waiting and not (other == name and k == count)
-               for k, row in enumerate(rows) for other in asked):
-            break
-        rows = [b.step() for b in branches]
-    return first[:-1], first[-1], rows[:-1], rows[-1]
+        runs.append(copy.run(SHEET))
+    return runs[:-1], runs[-1]
 
 
 def outcome(sim, name: str, k: int, others: list[str]) -> list[float]:
@@ -275,7 +285,7 @@ def brought_each(model, side: str, game: tuple, names: list[tuple[str, str, int]
         if name in SETTINGS:
             sim.commands[leaves] = SETTINGS[name] | sim.commands.get(leaves, {})
             on(sim, at - leaves)
-        yield name, date, seed, *brought(sim, side, name, seed, NONE if settled and world else 0)
+        yield name, date, seed, *brought(sim, side, name, seed)
 
 
 def copy_of(sim):
@@ -284,15 +294,13 @@ def copy_of(sim):
     return copy
 
 
-def brought(sim, side: str, name: str, seed: int, then: int) -> tuple:
-    """The game on from the month before question `name` is put to where it has just been put, and that month's row. `then` is
-    what `events_force` is after it: for the world's shocks NONE, or those held back on the way would come the next month
-    and stop the sheet's look there."""
+def brought(sim, side: str, name: str, seed: int) -> tuple:
+    """The game on from the month before question `name` is put to where it has just been put, and that month's row."""
     in_deck, model = name.startswith("events_"), sim.model
     if in_deck and name not in ("events_future_talks", "events_repair_talks"):
         sim.set_param("events_force", NUMBER[name.removeprefix("events_")])
         now = sim.step()
-        sim.set_param("events_force", then)
+        sim.set_param("events_force", 0)
         if not now[f"{name}_open"] or not now["player_governs"]:
             raise AssertionError(f"{name} was not put for {side}, seed {seed}")
         return sim, now
@@ -334,8 +342,7 @@ def worked_out(sim, side: str, name: str, now: dict, all_of: bool) -> tuple:
     model = sim.model
     others = [d["name"] for d in model.dilemmas if now.get(d["name"] + "_open") and d["name"] != name]
     options = next(d["options"] for d in model.dilemmas if d["name"] == name)
-    to_vote = now.get("months_to_election") or SHEET
-    columns = sheet(model, side, name, now, *look(sim, name, len(options), others, min(SHEET, to_vote)))
+    columns = sheet(model, side, name, now, *look(sim, name, len(options)))
     every = range(len(options))
     if not all_of and not any(no_worse(columns, a, b) for a in every for b in every if a != b):
         return columns, None

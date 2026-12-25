@@ -7752,7 +7752,7 @@ again_after = 1
 name = "services"
 label = "Spend more on services"
 doc = "Public purchases are 1% higher for two years"
-effect = { procurement = "round({base} * select(events_budget_2018_age < 24, 1.01, 1.0))" }
+effect = { procurement = "round({base} * select(events_budget_2018_age < 24, 1.01, 1.0))", service_target = "{base} + 0.01 * service_bought * select(events_budget_2018_age < 24, 1.0, 0.0)" }
 
 [[dilemma.events_budget_2018.option]]
 name = "tax"
@@ -8126,7 +8126,7 @@ doc = "Nothing more is spent. Your MPs want more"
 name = "defence"
 label = "Arms, and defence to 2.5% of GDP"
 doc = "Public purchases are 4.5% higher for good. Voters back the government for six months"
-effect = { procurement = "round({base} * 1.045)", government_standing = "{base} + select(events_ukraine_age < 6, 0.01, 0.0)" }
+effect = { procurement = "round({base} * 1.045)", service_target = "{base} + 0.033 * select(coord(function) == 2, service_bought_alone, 0.0)", government_standing = "{base} + select(events_ukraine_age < 6, 0.01, 0.0)" }
 
 [dilemma.events_energy_bills]
 label = "Energy bills this winter"
@@ -8248,13 +8248,13 @@ again_after = 36
 name = "full"
 label = "Give the full sum"
 doc = "Public purchases are 1.6% higher for four years. Voters of 50 and over approve for a year"
-effect = { procurement = "round({base} * select(events_defence_summit_age < 48, 1.0157, 1.0))", government_standing = "{base} + select(events_defence_summit_age < 12, select(type_age >= 3, 0.015, 0.0), 0.0)" }
+effect = { procurement = "round({base} * select(events_defence_summit_age < 48, 1.0157, 1.0))", service_target = "{base} + 0.0157 * select(coord(function) == 2, service_bought_alone, 0.0) * select(events_defence_summit_age < 48, 1.0, 0.0)", government_standing = "{base} + select(events_defence_summit_age < 12, select(type_age >= 3, 0.015, 0.0), 0.0)" }
 
 [[dilemma.events_defence_summit.option]]
 name = "half"
 label = "Give half"
 doc = "Public purchases are 0.8% higher for four years"
-effect = { procurement = "round({base} * select(events_defence_summit_age < 48, 1.0079, 1.0))" }
+effect = { procurement = "round({base} * select(events_defence_summit_age < 48, 1.0079, 1.0))", service_target = "{base} + 0.0079 * select(coord(function) == 2, service_bought_alone, 0.0) * select(events_defence_summit_age < 48, 1.0, 0.0)" }
 
 [[dilemma.events_defence_summit.option]]
 name = "plans"
