@@ -105,8 +105,10 @@ func build(board: Web) -> void:
 		[_change(0.5, "", "+0.2 pts"), "Neither"],
 	])
 	# The coin, as the top bar and a policy's price show it.
+	var coin := Palette.coin(22)
+	coin.size_flags_vertical = Control.SIZE_FILL  # as tall as its row, as the other signs here
 	_section(1, "Political capital", 140.0, [
-		[Palette.coin(22), "Spent on bills"],
+		[coin, "Spent on bills"],
 	])
 	var good := roundi(board.approval_good * 100.0)
 	var bad := roundi(board.approval_bad * 100.0)
