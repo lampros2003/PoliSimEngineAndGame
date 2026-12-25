@@ -61,6 +61,21 @@ def apply_edits(year: str, out_dir: Path, files: list[str]) -> None:
         path.write_text(text.replace(edit["old"], edit["new"]), encoding="utf-8", newline="\n")
 
 
+def apply_labels(year: str, out_dir: Path) -> None:
+    """The year's names (tools/uk/years/<year>.toml, [labels]) for values the templates give none: a card lists
+    what moved its figure, and there a value with no label stands by its name in the model ("Income new")."""
+    paths = sorted(out_dir.glob("*.toml"))
+    texts = {path: path.read_text(encoding="utf-8") for path in paths}
+    for name, label in year_table(year).get("labels", {}).items():
+        head = re.compile(rf"^\[(?:var|state)\.{name}\]\n(?!label)", re.MULTILINE)
+        found = [path for path, text in texts.items() if head.search(text)]
+        if len(found) != 1:
+            raise SystemExit(f"tools/uk/years/{year}.toml: [labels] {name}: {len(found)} files hold it without a label, not one")
+        texts[found[0]] = head.sub(lambda m: f'{m[0]}label = "{label}"\n', texts[found[0]])
+    for path in paths:
+        path.write_text(texts[path], encoding="utf-8", newline="\n")
+
+
 # The lines a year's rewording may touch: the words a player reads, never expressions
 # or the comments that explain how the model was built.
 WORDED = ("doc =", "label =", "summary =", "text =", "title =")
@@ -755,6 +770,7 @@ def write_model(year: str, out_dir: Path, data: dict | None = None, a: dict | No
         with open(out_dir / "emissions.toml", "a", encoding="utf-8", newline="\n") as handle:
             handle.write(CALENDAR)
     if people and year != STOCKS_YEAR:
+        apply_labels(year, out_dir)
         # The words that still name 2024 or 2025 name the year's own figures and dates.
         apply_rewording(year, out_dir)
     if people and year == "2017":

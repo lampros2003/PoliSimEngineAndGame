@@ -36,6 +36,40 @@ const SAVE_AT := 16
 const WINTER_SAVE_AT := 5
 
 
+## The months that put two questions, each of whose answers the report was read for.
+var months_of_two := 0
+
+
+## Where a month puts two questions, answers both and runs it: the report shows under each answer
+## what its own sheet promised of approval and the budget ("" when so, or with fewer waiting).
+func _month_of_two_faults() -> String:
+	if main.unanswered_dilemmas().size() < 2 or months_of_two > 0:
+		return ""
+	months_of_two += 1
+	var promised := {}
+	while not main.unanswered_dilemmas().is_empty():
+		var d: Dictionary = main.unanswered_dilemmas()[0]
+		main.ask_dilemma()
+		if not await _until(func() -> bool: return main.answer_figures != null and not main.answer_figures.measuring, 60.0):
+			return "%s: the answers' figures did not come" % d["name"]
+		await _settle()
+		if main.dilemma_title() != str(d["label"]) or main.answer_figures.months != 1:
+			return "%s: the sheet put is %s, to %d months" % [d["name"], main.dilemma_title(), main.answer_figures.months]
+		promised["answer:%s:1" % d["name"]] = _promised(1)
+		main.answer_dilemma(str(d["name"]), 1)
+		await _settle()
+	await _run_month()
+	var lines := _report_lines("Your decisions")
+	for key in promised:
+		var at := lines.map(func(l): return str(l["key"])).find(key)
+		var found := {} if at < 0 else _lines_under(lines, at)
+		for label in ["Approval", "Budget balance"]:
+			if not _same_figure(str(promised[key].get(label, "")), str(found.get(label, ""))):
+				return "%s: the sheet promised %s %s, the report shows %s" % [key, label, promised[key].get(label, ""), found]
+	main.report.dismiss()
+	return ""
+
+
 func _initialize() -> void:
 	var given := _args()
 	look = given.has("look")
@@ -73,8 +107,13 @@ func _initialize() -> void:
 			await _until(func() -> bool: return not main.game.is_busy())
 			main.save_path = first_save
 			main.save_game()
+		var both := await _month_of_two_faults()
+		if both != "":
+			return _fail(both)
 		await _next_month()
 		main.report.dismiss()
+	if months_of_two == 0:
+		return _fail("no month before month %d put two questions" % SAVE_AT)
 	_answer_all()
 	await _settle()
 	var clock: String = await _clock_faults()
@@ -108,6 +147,9 @@ func _initialize() -> void:
 				return _fail(fault)
 			if answer == 1:
 				_note_dominated(name, options)
+				fault = _about_faults(name)
+				if fault != "":
+					return _fail(fault)
 				await _shot("q-" + name.trim_prefix("events_"))
 				var faults := await _fits(main.dilemma_dialog.card, name)
 				if not faults.is_empty():
@@ -148,6 +190,26 @@ func _initialize() -> void:
 		return _fail("only %d answers were given" % answers_given)
 	print("brexit_check: the exit clock's card as the model has it, with the whips' count; %d questions put, each sheet showing what comes whatever the answer and fitting 1366x768, no answer beaten everywhere, the model's odds shown, and %d answers taken, each one's party, capital, vote, exit day and chance in the report as the sheet promised, and %d answers' own parts in the report of the sheet's month as the sheet said them (%d with a chance gone wrong, told on a line of its own)" % [questions.size(), answers_given, parts_checked, went_wrong])
 	quit(0)
+
+
+## The statistic a question is about has a column where an answer moves it by a thousandth or more, and
+## none is given to a statistic that moves in steps ("" when so).
+func _about_faults(name: String) -> String:
+	var events: Dictionary = main.play["events"]
+	var columns: Array = main.answer_figures.shown_rows.map(func(r): return str(r[0]).trim_prefix("-"))
+	for row in events.get("stepped", []):
+		if columns.has(str(row)):
+			return "%s: the sheet has a column for %s" % [name, row]
+	var about := str(events.get("about", {}).get(name, ""))
+	if about == "":
+		return ""
+	if not main.rows.has(about):
+		return "%s is about %s, which the board does not have" % [name, about]
+	var none := float(main._answers_kept["none"].get(about, main.game.latest(about)))
+	var moved: Array = main._answers_kept["rows"].get(about, []).filter(func(v): return absf(float(v) - none) >= absf(none) * 0.001)
+	if not moved.is_empty() and not columns.has(about):
+		return "%s is about %s, moved from %s to %s, and has the columns %s" % [name, about, none, moved, columns]
+	return ""
 
 
 ## Questions whose first answer moves a line of the Budget: the line, and what its card calls the cause

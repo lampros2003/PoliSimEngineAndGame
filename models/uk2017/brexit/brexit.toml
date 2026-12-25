@@ -6474,6 +6474,7 @@ initial = 0
 next = "events_vote_due_next"
 
 [var.events_exit_next]
+label = "Exit day after your answers"
 doc = "Exit day, after this month's answers"
 type = "int"
 unit = "1"
@@ -6540,6 +6541,7 @@ next = "events_stage_next"
 # ---------------------------------------------------------------- what leaving does
 
 [var.events_out_months]
+label = "Time since trade with the EU changed"
 doc = "Months since trade with the EU changed: since exit with no deal (or with no transition), since the end of the transition with a deal"
 type = "real"
 unit = "1"
@@ -6620,6 +6622,7 @@ initial = 0.4
 next = "events_uncertainty + (events_uncertainty_target - events_uncertainty) / events_uncertainty_months"
 
 [var.events_investment_factor]
+label = "Uncertainty over Brexit"
 doc = "Business investment against mid-2017's, for uncertainty over Brexit"
 type = "real"
 unit = "1"
@@ -6653,6 +6656,7 @@ initial = 0.0
 next = "select(events_brexit_stage == 2, events_pound_prices_held, sterling_wedge)"
 
 [var.events_spending_kept]
+label = "Leaving with no deal"
 doc = "What households spend after no deal, against drawing on savings to pay for dearer imports"
 type = "real"
 unit = "1"
@@ -6662,6 +6666,7 @@ initial = 1.0
 expr = "select(events_brexit_stage == 2, 1.0 - (1.0 - pound_volume_response) * max(sterling_wedge - events_pound_prices_held, 0.0) - curve(events_out_months, events_no_deal_spending), 1.0)"
 
 [var.events_productivity_loss]
+label = "Barriers to trade with the EU"
 doc = "How much lower output per job is heading, for the barriers to trade with the EU"
 type = "real"
 unit = "1"
@@ -6698,6 +6703,7 @@ unit = "1"
 points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.018 }, { x = 11.0, y = 0.026 }, { x = 23.0, y = 0.024 }, { x = 35.0, y = 0.032 }, { x = 47.0, y = 0.04 }, { x = 84.0, y = 0.0 }]
 
 [var.events_investment_kept]
+label = "Leaving with no deal"
 doc = "Business investment after leaving with no deal, beside what uncertainty and lower sales do to it"
 type = "real"
 unit = "1"
@@ -7214,6 +7220,7 @@ phase = "politics"
 expr = "events_supply_partners_party_done + events_talks_open_party_done + events_cladding_party_done + events_credit_wait_party_done + events_money_border_party_done + events_contractor_party_done + events_transition_party_done + events_nhs_birthday_party_done + events_building_safety_party_done + events_budget_2018_party_done + events_final_text_party_done + events_deal_vote_party_done + events_crossroads_party_done + events_deadline_party_done + events_future_talks_party_done + events_repair_talks_party_done + events_transition_ends_party_done + events_conference_party_done + events_winter_party_done + events_rail_strikes_party_done + events_net_zero_party_done + events_lockdown_party_done + events_furlough_party_done + events_way_out_party_done + events_ukraine_party_done + events_energy_bills_party_done + events_pay_claim_party_done + events_nhs_winter_party_done + events_steelworks_party_done + events_water_company_party_done + events_defence_summit_party_done + events_prisons_full_party_done + events_universities_party_done + events_small_boats_party_done + events_fuel_protest_party_done"
 
 [var.events_capital_now]
+label = "Your decisions"
 doc = "What the answers given this month added to the political capital earned (a cost is below nought)"
 type = "real"
 unit = "1"
@@ -7400,7 +7407,7 @@ again_after = 1
 [[dilemma.events_money_border.option]]
 name = "all"
 label = "Agree all three"
-doc = "Talks on trade can begin. Business confidence rises for a year. The DUP will not back a deal with the guarantee unless it is bought"
+doc = "Talks on trade can begin. Business confidence rises for a year. The DUP will not back a deal with the guarantee unless you buy their votes"
 effect = { business_confidence_target = "{base} + select(events_money_border_age < 12, 3.0, 0.0)", government_standing = "{base} + select(events_money_border_age < 12, -0.01 * group_member[group: leave] + 0.005 * group_member[group: remain], 0.0)" }
 
 [[dilemma.events_money_border.option]]
@@ -7532,7 +7539,7 @@ effect = { other_receipts = "round({base} * select(events_budget_2018_age < 24, 
 [[dilemma.events_budget_2018.option]]
 name = "bank"
 label = "Keep it to cut borrowing"
-doc = "Borrowing is lower. The party is let down"
+doc = "Nothing is spent. The party is let down"
 
 [dilemma.events_final_text]
 label = "Brexit talks: the final text"
@@ -7686,19 +7693,19 @@ again_after = 1
 [[dilemma.events_repair_talks.option]]
 name = "deal"
 label = "Pay and seek a basic deal"
-doc = "Barriers fall by a quarter. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down"
+doc = "Barriers fall. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down"
 effect = { subsidies = "round({base} * select(events_repair_talks_age < 24, 1.04, 1.0))", business_confidence_target = "{base} + select(events_repair_talks_age < 12, 4.0, 0.0)", government_standing = "{base} + select(events_repair_talks_age < 12, -0.02 * group_member[group: leave], 0.0)" }
 
 [[dilemma.events_repair_talks.option]]
 name = "small"
 label = "Small deals on flights and haulage"
-doc = "Barriers fall by a tenth. Business confidence rises a little for a year"
+doc = "Barriers fall a little. Business confidence rises a little for a year"
 effect = { business_confidence_target = "{base} + select(events_repair_talks_age < 12, 1.0, 0.0)" }
 
 [[dilemma.events_repair_talks.option]]
 name = "world"
 label = "Trade on world rules"
-doc = "Nothing changes. Exports are 1% lower for a year. Business confidence falls for a year. Leave voters approve"
+doc = "Barriers stay as they are. Exports are 1% lower for a year. Business confidence falls for a year. Leave voters approve"
 effect = { exports = "round({base} * select(events_repair_talks_age < 12, 0.99, 1.0))", business_confidence_target = "{base} - select(events_repair_talks_age < 12, 3.0, 0.0)", government_standing = "{base} + select(events_repair_talks_age < 12, 0.01 * group_member[group: leave], 0.0)" }
 
 [dilemma.events_transition_ends]

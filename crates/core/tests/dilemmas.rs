@@ -6,7 +6,7 @@ use common::{base, check_series, model_of, root};
 
 use std::sync::Arc;
 
-use polisim_core::{Model, Num, RunConfig, Simulation, Val};
+use polisim_core::{Explanation, Model, Num, RunConfig, Simulation, Val};
 use toml::Value;
 
 #[test]
@@ -154,12 +154,36 @@ fn two_answers_of_one_month_are_both_named() {
         sim.step().unwrap();
     }
     let whole = sim.explain_through_answers("cost").unwrap();
-    let moved: Vec<(&str, f64)> = whole
+    assert_eq!(moved_by(&whole), [("e", 2.0), ("d", 1.0)]);
+    assert_eq!(whole.remainder.as_f64(), 0.0);
+}
+
+/// What moved a figure, each input with its effect, largest first.
+fn moved_by(whole: &Explanation) -> Vec<(&str, f64)> {
+    whole
         .parts
         .iter()
         .filter_map(|p| Some((p.symbol.as_deref()?, p.effect?.as_f64())))
         .filter(|(_, effect)| *effect != 0.0)
-        .collect();
-    assert_eq!(moved, [("e", 2.0), ("d", 1.0)]);
-    assert_eq!(whole.remainder.as_f64(), 0.0);
+        .collect()
+}
+
+#[test]
+fn a_figure_on_its_way_to_a_value_names_the_answer_that_moved_the_value() {
+    // The answer moves `mood_target`; `mood` goes a quarter of the way there each month.
+    let answer = ADD.replace("cost =", "mood_target =");
+    for (label, named) in [("", "d"), ("label = \"Where the mood is heading\"\n", "mood_target")] {
+        let mood = format!(
+            "[var.mood_target]\n{label}type = \"real\"\nunit = \"1\"\nphase = \"two\"\nexpr = \"20.0\"\n\n[state.mood]\ntype = \"real\"\nunit = \"1\"\nphase = \"two\"\ninitial = 20.0\nnext = \"mood + (mood_target - mood) / 4.0\"\n"
+        );
+        let model =
+            model_of(&[("model.toml", &format!("{}\n{mood}\n{answer}\n", base("dilemma_cases.toml")))]).unwrap();
+        let mut sim = Simulation::new(Arc::new(model), RunConfig::default()).unwrap();
+        sim.set_tracing(true);
+        sim.set_commands(vec![(2, "d".to_string(), Value::Integer(1))]);
+        for _ in 0..3 {
+            sim.step().unwrap();
+        }
+        assert_eq!(moved_by(&sim.explain_through_answers("mood").unwrap()), [(named, 0.25)]);
+    }
 }

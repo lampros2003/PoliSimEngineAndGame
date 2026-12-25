@@ -297,7 +297,7 @@ again_after = 1
 [[dilemma.scandal_expenses.option]]
 name = "sack"
 label = "Sack the minister"
-doc = "The minister goes today. Your party falls a little for four months. Losing a colleague costs 8 political capital"
+doc = "The minister goes today. Your party falls a little for four months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_expenses_age < 4, scandal_fall_sacked * (4 - scandal_expenses_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_expenses_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_expenses_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_expenses.option]]
@@ -321,7 +321,7 @@ again_after = 1
 [[dilemma.scandal_contract.option]]
 name = "sack"
 label = "Cancel it and sack the minister"
-doc = "The minister goes and the contract is put out to tender. Your party falls a little for four months. It costs 8 political capital"
+doc = "The minister goes and the contract is put out to tender. Your party falls a little for four months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_contract_age < 4, scandal_fall_sacked * (4 - scandal_contract_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_contract_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_contract_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_contract.option]]
@@ -345,7 +345,7 @@ again_after = 1
 [[dilemma.scandal_messages.option]]
 name = "sack"
 label = "Sack the minister"
-doc = "The minister goes today. Your party falls a little for four months. Losing a colleague costs 8 political capital"
+doc = "The minister goes today. Your party falls a little for four months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_messages_age < 4, scandal_fall_sacked * (4 - scandal_messages_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_messages_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_messages_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_messages.option]]
@@ -369,7 +369,7 @@ again_after = 1
 [[dilemma.scandal_conduct.option]]
 name = "sack"
 label = "Accept their resignation"
-doc = "The minister goes today. Your party falls a little for four months. Losing a colleague costs 8 political capital"
+doc = "The minister goes today. Your party falls a little for four months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_conduct_age < 4, scandal_fall_sacked * (4 - scandal_conduct_age) / 4.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_conduct_age == 0, 3, {base})", capital_earned = "{base} - select(scandal_conduct_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_conduct.option]]
@@ -397,7 +397,7 @@ again_after = 1
 [[dilemma.scandal_grows.option]]
 name = "sack"
 label = "Let them go now"
-doc = "The minister goes. Your party falls more than if they had gone at first, for six months. It costs 8 political capital"
+doc = "The minister goes. Your party falls more than if they had gone at first, for six months"
 effect = { scandal_effect = "{base} - select(coord(bloc) == player_bloc and scandal_grows_age < 6, scandal_fall_late * (6 - scandal_grows_age) / 6.0, 0.0)", scandal_running = "select(coord(bloc) == player_bloc and scandal_grows_age == 0, 5, {base})", scandal_watch = "select(scandal_grows_age == 0, 0, {base})", capital_earned = "{base} - select(scandal_grows_age == 0, scandal_sacking_capital, 0.0)" }
 
 [[dilemma.scandal_grows.option]]

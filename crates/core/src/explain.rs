@@ -359,18 +359,24 @@ impl Simulation {
     /// Explains the change in `name` as [`Simulation::explain`] does, with every question that moved it
     /// named. The loader keeps the value before each question's answers in a var of its own
     /// (`<name>_before_<question>`); such a part gives way to its own parts, each at its share of the effect.
+    /// So does the value a figure is heading for (`<name>_target`) where the model gives it no label.
     pub fn explain_through_answers(&self, name: &str) -> Result<Explanation> {
         let model = self.model();
         let mut whole = self.explain(name)?;
         let carries = |part: &Part| {
             let moved = !part.lagged && part.now != part.before && part.effect.is_some_and(|e| !e.is_zero());
             part.symbol.as_deref().filter(|_| moved).and_then(|s| {
-                let dilemma = model.sym(s)?.spec.get("dilemma")?.as_str()?;
-                (s.strip_suffix(dilemma)?.strip_suffix("_before_")? == name).then(|| s.to_string())
+                let spec = &model.sym(s)?.spec;
+                let of = match spec.get("dilemma") {
+                    Some(dilemma) => s.strip_suffix(dilemma.as_str()?)?.strip_suffix("_before_")?,
+                    None if spec.get("label").is_none() => s.strip_suffix("_target")?,
+                    None => return None,
+                };
+                (of == name).then(|| s.to_string())
             })
         };
         while let Some((at, carrier)) = whole.parts.iter().enumerate().find_map(|(i, p)| Some((i, carries(p)?))) {
-            let inner = self.explain(&carrier)?;
+            let inner = self.explain_through_answers(&carrier)?;
             let effect = whole.parts.remove(at).effect.expect("carries() asks for one");
             for mut part in inner.parts {
                 part.effect = part.effect.map(|e| {

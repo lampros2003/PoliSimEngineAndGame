@@ -397,6 +397,7 @@ initial = -1.0
 next = "select(borrowing_cost_at_start < -0.5, borrowing_cost_real, borrowing_cost_at_start)"
 
 [state.borrowing_cost_smoothed]
+label = "Cost of borrowing"
 doc = "The real cost of borrowing, averaged over about a year: firms plan investment ahead; -1 until the first month"
 type = "real"
 unit = "1"

@@ -501,7 +501,7 @@ class Sheet extends VBoxContainer:
 			var warn := Label.new()
 			warn.name = "restless"
 			var months := int(m["months_left"])
-			warn.text = "May resign next month" if months <= 1 else "May resign in %d months" % months
+			warn.text = "May resign " + Format.months_ahead(maxi(months, 1))
 			Palette.set_type(warn, "caption")
 			Palette.verdict(warn, "bad")
 			box.add_child(warn)

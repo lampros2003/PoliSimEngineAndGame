@@ -65,6 +65,15 @@ class Sums(unittest.TestCase):
         written = {(*key, found) for key, text in self.words.items() for found in SUM.findall(text)}
         self.assertEqual(written, set(COSTS) | OTHERS)
 
+    def test_the_words_leave_to_the_columns_what_they_state(self):
+        """Capital and the barriers with the EU have columns of their own, and an answer of which the words say that
+        nothing changes has no effect."""
+        for key, text in self.words.items():
+            with self.subTest(key):
+                self.assertNotRegex(text, r"\d political capital|Barriers fall by")
+        idle = [o for q in QUESTIONS for o in q["options"] if "Nothing changes" in o["doc"]]
+        self.assertEqual([o["name"] for o in idle if o["effect"]], [])
+
     def test_a_sum_written_is_what_the_answer_costs(self):
         """To its last figure, and within 15%, when it is first asked and when it is last asked."""
         def play(model, item):
@@ -141,6 +150,40 @@ class Shares(unittest.TestCase):
         for row in run_side_by_side(CONSERVATIVE, (1.0, 1.2), play, mods=MODS_2017["conservative"]):
             for k, share in ((1, 0.02), (2, 0.01)):
                 self.assertAlmostEqual(row[f"events_nhs_birthday_budget_{k}"], -share * 12 * row["procurement"] / BILLION, delta=0.001)
+
+
+class Causes(unittest.TestCase):
+    """What a card lists under "Behind last month's change": the inputs of its figure, by their labels."""
+
+    # Not listed: a figure as it was at the start, the parts of approval (their cards are not in the game), the world's
+    # shocks (off), and a statement's bookkeeping on the exit clock.
+    UNSEEN = re.compile(r"_(?:first|at_start|at_election|before)$|^(?:own|voter|approval)_"
+                        r"|^events_(?:cut|world|scarring|total_seats|stage_next|settlement_part)")
+
+    def causes(self, model, name, seen):
+        """The inputs, those the engine looks through (crates/core/src/explain.rs) given by their own."""
+        spec = model.symbols[name].spec
+        for word in re.findall(r"[a-z_][a-z0-9_]*", str(spec.get("expr") or spec.get("next") or "")):
+            symbol = model.symbols.get(word)
+            if symbol is None or symbol.kind in ("param", "column", "lever") or word in seen:
+                continue
+            seen.add(word)
+            if word.startswith(f"{name}_before_") or word == f"{name}_target" and "label" not in symbol.spec:
+                yield from self.causes(model, word, seen)
+            else:
+                yield symbol
+
+    def test_each_cause_on_a_card_has_a_name(self):
+        """"Income new" and "Events investment factor" stood on cards: the model's own names."""
+        model = load_model(CONSERVATIVE, MODS_2017["conservative"])
+        shown = {row for row in re.findall(r'row = "-?([a-z0-9_]+)"', CONSERVATIVE.read_text(encoding="utf-8"))}
+        shown = {row for row in shown | set(LINES.values()) | {"consumption", "capital_earned"} if row in model.symbols}
+        self.assertGreater(len(shown), 100)
+        for row in sorted(shown):
+            for cause in self.causes(model, row, {row}):
+                if cause.type != "bool" and not cause.spec.get("dilemma") and not self.UNSEEN.search(cause.name):
+                    with self.subTest(figure=row, cause=cause.name):
+                        self.assertTrue(cause.spec.get("label"))
 
 
 if __name__ == "__main__":

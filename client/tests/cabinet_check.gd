@@ -237,10 +237,17 @@ func _initialize() -> void:
 	var accused: Dictionary = main._cabinet["ministers"][int(hit["holder"]) - 1]
 	if named == null or named.get_parsed_text() != "%s, %s" % [accused["name"], hit["label"]]:
 		return _fail("the scandal does not name its minister: %s" % (named.get_parsed_text() if named != null else "nothing"))
+	await _until(func() -> bool: return is_instance_valid(main.answer_figures) and not main.answer_figures.measuring)
+	var cost: String = main.answer_figures.shown.get("Political capital", [""])[0]
 	main.answer_dilemma(str(scandals[0]["name"]), 1)
 	await _settle()
 	main.advance(1)
 	await _settle()
+	# What it cost stands under the answer and in the capital's own line, as its sheet said.
+	var told: Array = _report_lines("Your decisions").filter(func(l): return str(l["name"]) == "Political capital").map(func(l): return str(l["figure"]))
+	var account: Array = _report_lines("Political capital").map(func(l): return str(l["text"]))
+	if cost == "" or told != [cost] or not account.any(func(t): return ("your decision %s.0" % cost) in t):
+		return _fail("letting the minister go cost %s by its sheet; the report says %s and %s" % [cost, told, account])
 	_answer_scandals()
 	await _settle()
 	news = _report_lines("Cabinet").map(func(l): return str(l["text"]))

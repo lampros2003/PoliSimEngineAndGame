@@ -976,7 +976,9 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   the sheet's month shows the answer's own part of each
   figure under the answer's line (`answer_part_lines`), in the sheet's unit: the sheet's own
   figure, so a bill or another answer of the same months is not counted as the answer's
-  (stage S77). Stage S39 pass 2: a
+  (stage S77). Stage S87: that report opens though the month has no other news, and a run of several
+  months past the sheet's month tells it too. A scandal's answer has its cost in political capital
+  under it and in the capital's own line. Stage S39 pass 2: a
   look ahead never lets a chance go wrong (the model's `look_ahead`, [§6 of the engine
   contract](00-engine-contract.md#6-random-numbers)), so an answer with a chance shows on the
   sheet as it is when it works, the chance column gives the odds, and the answer's words say what
@@ -1296,7 +1298,8 @@ a windfall), openings that cost political capital, and the country (each tied to
 The check is `client/tests/events_check.gd`: it puts every question, takes every answer, and
 compares the figures promised with the report's and the odds with the model's; it finds no
 answer as good as another in every column and better in one; and it plays on to the sheet's month
-and compares the answer's own part in the report with the sheet's cell.
+and compares the answer's own part in the report with the sheet's cell, and for every eighth
+answer what a run past that month tells.
 The client takes `--params=name=value,...` on the command line and sets those parameters when a
 game opens (a model without one leaves it). The checks that play months for something else pass
 `--params=events_pace_first=0,events_pace_step=0`, the deck at rest (`tools/check_client.py`, `REST`).
@@ -1361,6 +1364,9 @@ adds to the client:
   month a `row` first leaves nought, the report's "Most affected" gives the statistic it `moves`, and
   under it the cause's `label` and size. `after`: the months from the row to what it moves. The 2017 games
   name the end of payments to the EU and the settlement, which move the budget balance.
+- **What a question is about** (`[play.events] about`, a question's name to a statistic of the board): the
+  statistic has a column of its own on the question's sheet, after the budget balance, where an answer moves it.
+  `stepped` lists statistics that move in steps (Bank Rate): no sheet picks them for a column.
 - **A supply arrangement.** `[play.politics] supply = true`: the governing parties together are
   the "Government side" (in place of "Coalition") and election night heads them "Government,
   with the support of the DUP". The 2025 game has no such key and reads as before.
