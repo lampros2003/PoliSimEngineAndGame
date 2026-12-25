@@ -539,6 +539,7 @@ effect = { health_service_strain = "{base} + 0.02" }
 | `label`, `doc` | Shown with the answer | |
 | `months` | A whole number, at least 1: how many months the effects last, counting the month of the answer | for good, until another answer |
 | `effect` | A table from the name of a `var`, `flow` or `state` (one the model declares itself, not one a dilemma makes) to a formula in which `{base}` stands for the element's own formula (a state's `next`), as in a [mod's patch](07-mods.md) | no effects |
+| `raise` | A table from a lever with a number (not a dilemma's) to a number: what is added to the lever's setting when the answer is given, no further than its range. The setting stays there until it is changed again | none |
 
 For a dilemma `d` with `n` answers the loader makes, after mods and situations, and in the
 order the dilemmas are declared:
@@ -578,7 +579,9 @@ In part 1 of a step, a command to it is an error unless its dilemma is open (`d_
 true at the start of the step) and the value is a whole number from 1 to `n`. At the end
 of the step, after the flows are posted, every dilemma's lever returns to 0, so between
 steps (in a save, and in the state hash) it is always 0, and `d_choice` and `d_answer`
-hold the answer. An open dilemma stays open until it is answered; a run with no answers
+hold the answer. An answer's `raise` moves its levers in part 1 too, after every command of the
+step: it is no bill, so no one votes on it and it costs no political capital, and it adds to
+what a bill of the same step set. An open dilemma stays open until it is answered; a run with no answers
 is not an error.
 
 A dilemma with no `rand()` in `start` opens at the same point of every run; a model that
@@ -586,7 +589,8 @@ wants chance writes a draw from a declared random stream into `start`. Any other
 error, in the dilemma or an option, as are: an `option` that is not an array of two to six
 tables; a missing, repeated or non-identifier `name`; `months` or `again_after` that is
 not a whole number of at least 1; an effect naming anything but a declared `var`, `flow`
-or `state`, or one without a formula; an effect that is not a formula; and any name the
+or `state`, or one without a formula; an effect that is not a formula; a `raise` that is not a
+table, that names anything but a lever with a number, or that gives anything but a number; and any name the
 dilemma would make (its own six, and each `T_before_d`) that the model already has. The shared cases of how dilemmas are expanded
 and answers checked are in `conformance/dilemma_cases.toml`.
 The section is accepted in format 0 models too.

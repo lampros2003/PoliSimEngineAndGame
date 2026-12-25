@@ -685,7 +685,7 @@ holds.
   a question stopped ends with that question, in its colour, which opens it; a bad situation
   ending takes the good colour.
 - **A lost election** is not a dead end: its sheet offers New game (the start screen), and
-  Load only when a save exists; the centre reads "Out of office", and the main button reads "New game", is enabled and goes to the start screen (3 mo and 1 yr stay disabled; Space, the month key and a kept press start nothing). At the end of the term the buttons are unchanged and Carry on runs months. The menu has New game.
+  Load only when a save exists; the centre reads "Out of office", and the main button reads "New game", is enabled and goes to the start screen (3 mo and 1 yr stay disabled; Space, the month key and a kept press start nothing). No setting moves then, no policy is added or repealed and no minister changed: the cards and the Cabinet only show what stands (stage S85). At the end of the term the buttons are unchanged and Carry on runs months. The menu has New game.
   Loading says "Game loaded" and the month.
 - **Popups**: a payment's popup is named as money by one rule (`Format`: "Income tax
   receipts", "Spending on defence"); a description that only lists a policy's levels is left
@@ -1519,7 +1519,8 @@ noted; an item whose name the model lacks is skipped.
 | `approval_good`, `approval_bad` | Stage S14.1: the approval (a fraction) from which a group's gauge is green, and below which it is red; slate blue between | 0.38, 0.28 |
 | `situations` | Stage S15.1: a table from a situation's name to the row (or catalogue name) of the indicator it belongs to ([Situations](#situations)) | each situation's first input on the board |
 | `situation_moves` | A list of situations that move the statistic `situations` puts them at; the card says "Moves" before it, not "Triggered by" | none |
-| `situation_figures` | Stage S41: a table from a situation's name to rows `[label, value, kind]` shown on its card under the trigger line; `kind` is `share` (a change in points of GDP), `approval` (signed points, red when it costs), `chance` (a per cent); stage S43.3: `month` (a month of the game, "March 2019"), `count` (a whole number), `seats` (signed, red below nought) | none |
+| `situation_figures` | Stage S41: a table from a situation's name to rows `[label, value, kind]` shown on its card under the trigger line; `kind` is `share` (a change in points of GDP), `approval` (signed points, red when it costs), `chance` (a per cent); stage S43.3: `month` (a month of the game, "March 2019"), `count` (a whole number), `seats` (signed, red below nought), `score` (of 100), `of_gdp` (a share of GDP, "2.1% of GDP") | none |
+| `question_figures` | A table from a question's name to rows of the same form, shown on its sheet under its words | none |
 | `also` | Stage S15.1: a table from any name (a situation's, a policy's key, a row) to a list of other words search finds it by; `also = [...]` on a policy, an indicator or a group entry does the same for that item (by its key, row and levers). The UK gives none | none |
 | `stances` | Stage S15.3: Parliament's scales, a list of tables: `row` (a national value, nought at the start), `label`, `low` and `high` (the ends' words), and optionally `low_group` and `high_group` (the keys of the groups at each end, which the scales name with their approval and whose popups say they read this stance) | none: no scales |
 | `places` | Stage S15.3: Parliament's "Approval by place", a list of tables: `label`, `row` (approval), `share`, and optionally `note` (said in place of an approval of nought). The UK lists the seven regions that left the ring | none |

@@ -365,6 +365,8 @@ approval_causes = [
 #   situation_figures = { situation = [[words, row, how]] }  figures a situation's card shows
 #                                  under its explanation (stage S41); `how` is "share" (of
 #                                  GDP), "approval" (points), "chance", "month", "count", "seats" or "score" (of 100)
+#   question_figures = { question = [[words, row, how]] }  the same for a question's sheet, under
+#                                  its words; `how` may be "of_gdp" (a share of GDP) too
 #   situation_moves = ["..."]      the situations that move that statistic: their card says
 #                                  "Moves" before it, not "Triggered by"
 #   shelf = [{ row, see }]         statistics off the board: found by search, and linked
@@ -444,6 +446,7 @@ situation_moves = ["events_left_deal", "events_left_no_deal", "events_new_terms"
 situation_pledges = { migration_falling = "net_migration_annual" }
 situation_dates = { events_exit_clock = ["events_exit_month", "events_months_left"] }
 situation_figures = { events_virus_warning = [["Expected", "events_pandemic_month", "month"], ["Output at worst", "events_virus_worst", "percent"], ["Deaths at worst", "events_virus_deaths", "count"]], events_gas_warning = [["Expected", "events_gas_month", "month"], ["Bills may rise by", "events_gas_most", "percent"]], events_war_warning = [["Expected", "events_invasion_month", "month"], ["Bills may rise by", "events_war_most", "percent"]], events_exit_clock = [["Majority for the deal", "events_majority_now", "seats", "events_whip_counted"], ["Partners' support", "events_partner_trust", "score"]], events_partner_strain = [["Partners' support", "events_partner_trust", "score"], ["Strained below", "events_partner_strained", "score"]] }
+question_figures = { events_defence_summit = [["Britain's defence spending", "events_defence_share", "of_gdp"]] }
 approval_good = 0.38
 approval_bad = 0.28
 # Stage S15.3: Parliament's four stances, each a scale with the belief groups at its ends

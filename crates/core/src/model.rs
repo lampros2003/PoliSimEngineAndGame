@@ -435,6 +435,8 @@ pub struct DilemmaOption {
     pub label: String,
     pub doc: String,
     pub months: Option<i64>,
+    /// The levers it moves when it is given, by symbol index, and how far, as the lever stores it.
+    pub raise: Vec<(usize, Val)>,
 }
 
 /// Format 1 (S5.4): symbol indices of the seats each bloc holds (whole numbers), whether it
@@ -1587,7 +1589,8 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         merged[section("state")].insert(name, Value::Table(state));
     }
     expand_lags(&mut merged)?;
-    let dilemmas = expand_dilemmas(&mut merged)?;
+    let declared_dilemmas = merged[section("dilemma")].clone();
+    let mut dilemmas = expand_dilemmas(&mut merged)?;
 
     let head = &merged[0];
     let format = match head.get("format").and_then(Value::as_integer) {
@@ -2008,6 +2011,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
     let rebels = check_rebels(&loader, legislature.is_some())?;
     let taboos = check_taboos(&merged[section("taboo")], &loader, legislature.is_some_and(|l| l.capital.is_some()))?;
     let renamed = check_renamed(&merged[section("renamed")], &loader)?;
+    resolve_raises(&mut dilemmas, &declared_dilemmas, &loader, minor)?;
 
     for dim in &loader.dims {
         if dim.first.is_none() {
@@ -2253,7 +2257,7 @@ fn expand_lags(merged: &mut [Toml]) -> Result<()> {
 }
 
 const DILEMMA_KEYS: [&str; 6] = ["label", "doc", "start", "again_after", "option", "phase"];
-const OPTION_KEYS: [&str; 5] = ["name", "label", "doc", "months", "effect"];
+const OPTION_KEYS: [&str; 6] = ["name", "label", "doc", "months", "effect", "raise"];
 /// What a dilemma makes besides its lever: (suffix, section).
 const DILEMMA_PARTS: [(&str, &str); 6] = [
     ("", "lever"),
@@ -2460,6 +2464,7 @@ fn expand_dilemmas(merged: &mut [Toml]) -> Result<Vec<DilemmaInfo>> {
                         label: text_of(o, "label").map(str::to_string).unwrap_or_else(|| answer.clone()),
                         doc: text_of(o, "doc").unwrap_or_default().to_string(),
                         months: o.get("months").and_then(Value::as_integer),
+                        raise: Vec::new(),
                         name: answer,
                     }
                 })
@@ -2524,6 +2529,34 @@ fn expand_dilemmas(merged: &mut [Toml]) -> Result<Vec<DilemmaInfo>> {
         }
     }
     Ok(out)
+}
+
+/// Each answer's `raise`: a table from a lever the player sets to the number added to it when the
+/// answer is given.
+fn resolve_raises(dilemmas: &mut [DilemmaInfo], declared: &Toml, loader: &Loader, minor: i64) -> Result<()> {
+    for dilemma in dilemmas {
+        let options = declared[&dilemma.name]["option"].as_array().expect("checked by expand_dilemmas");
+        for (option, spec) in dilemma.options.iter_mut().zip(options) {
+            let what = format!("dilemma {}, answer {}", dilemma.name, option.name);
+            let raise = match spec.get("raise") {
+                None => continue,
+                Some(Value::Table(raise)) => raise,
+                Some(_) => return model_err(format!("{what}: 'raise' must be a table of numbers")),
+            };
+            for (lever, by) in raise {
+                let what = format!("{what}: raise {lever}");
+                let Some(&id) = loader.sym_index.get(lever) else {
+                    return model_err(format!("{what}: the model has no such lever"));
+                };
+                let d = &loader.symbols[id];
+                if d.kind != Kind::Lever || d.ty == Ty::Bool || d.spec.contains_key("dilemma") {
+                    return model_err(format!("{what}: not a lever with a number"));
+                }
+                option.raise.push((id, convert(Raw::Toml(by), d.ty, d.money, minor, &what)?));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Stage S7.0: `[renamed] old = "new"`. An old name is no longer a name in the model; the

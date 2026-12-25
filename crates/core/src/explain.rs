@@ -32,6 +32,13 @@ impl Num {
         }
     }
 
+    fn plus(self, other: Num) -> Num {
+        match (self, other) {
+            (Num::Int(a), Num::Int(b)) => Num::Int(a + b),
+            (a, b) => Num::Real(a.as_f64() + b.as_f64()),
+        }
+    }
+
     fn minus(self, other: Num) -> Num {
         match (self, other) {
             (Num::Int(a), Num::Int(b)) => Num::Int(a - b),
@@ -83,6 +90,18 @@ pub struct Explanation {
     pub remainder: Num,
     /// A sentence when there is nothing to break down (a lever, a constant).
     pub note: Option<String>,
+}
+
+impl Explanation {
+    /// The remainder worked out from the parts, and the parts in order: largest effect first; those
+    /// that could not be isolated last; ties by label.
+    fn settle(&mut self) {
+        self.remainder = self.parts.iter().filter_map(|part| part.effect).fold(self.change, Num::minus);
+        self.parts.sort_by(|a, b| {
+            let size = |p: &Part| p.effect.map(|e| e.as_f64().abs()).unwrap_or(-1.0);
+            size(b).total_cmp(&size(a)).then_with(|| a.label.cmp(&b.label))
+        });
+    }
 }
 
 /// Weighted total of a per-record column, or the value itself for a national one.
@@ -333,19 +352,42 @@ impl Simulation {
             }
         }
 
-        let mut remainder = change;
-        for part in &explanation.parts {
-            if let Some(effect) = part.effect {
-                remainder = remainder.minus(effect);
+        explanation.settle();
+        Ok(explanation)
+    }
+
+    /// Explains the change in `name` as [`Simulation::explain`] does, with every question that moved it
+    /// named. The loader keeps the value before each question's answers in a var of its own
+    /// (`<name>_before_<question>`); such a part gives way to its own parts, each at its share of the effect.
+    pub fn explain_through_answers(&self, name: &str) -> Result<Explanation> {
+        let model = self.model();
+        let mut whole = self.explain(name)?;
+        let carries = |part: &Part| {
+            let moved = !part.lagged && part.now != part.before && part.effect.is_some_and(|e| !e.is_zero());
+            part.symbol.as_deref().filter(|_| moved).and_then(|s| {
+                let dilemma = model.sym(s)?.spec.get("dilemma")?.as_str()?;
+                (s.strip_suffix(dilemma)?.strip_suffix("_before_")? == name).then(|| s.to_string())
+            })
+        };
+        while let Some((at, carrier)) = whole.parts.iter().enumerate().find_map(|(i, p)| Some((i, carries(p)?))) {
+            let inner = self.explain(&carrier)?;
+            let effect = whole.parts.remove(at).effect.expect("carries() asks for one");
+            for mut part in inner.parts {
+                part.effect = part.effect.map(|e| {
+                    if effect == inner.change {
+                        e
+                    } else {
+                        Num::Real(e.as_f64() * effect.as_f64() / inner.change.as_f64())
+                    }
+                });
+                match whole.parts.iter_mut().find(|p| p.label == part.label) {
+                    Some(same) => same.effect = same.effect.zip(part.effect).map(|(a, b)| a.plus(b)),
+                    None => whole.parts.push(part),
+                }
             }
         }
-        explanation.remainder = remainder;
-        // Largest effect first; parts that could not be isolated last; ties by label.
-        explanation.parts.sort_by(|a, b| {
-            let size = |p: &Part| p.effect.map(|e| e.as_f64().abs()).unwrap_or(-1.0);
-            size(b).total_cmp(&size(a)).then_with(|| a.label.cmp(&b.label))
-        });
-        Ok(explanation)
+        whole.settle();
+        Ok(whole)
     }
 }
 

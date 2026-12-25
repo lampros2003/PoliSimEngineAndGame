@@ -356,15 +356,13 @@ var _pen: Control  # the layer being drawn, for what draws a part of a node
 
 ## The names, and the discs in the way, moved clear of the boxes over the board (keep_clear).
 func _clear_boxes() -> void:
-	if _two_rows and _rim_ring != null:
-		_set_rim()
-		if _covered_names() > 0:
-			_laid_sig = ""  # laid out again, the rim beginning where the box covers no area's name
-			await _lay()
-	if _rim_ring != null:
-		_set_rim()  # the areas' names keep clear of it too
 	if open_area == "":
 		_step_aside()
+	if _rim_ring != null:
+		_set_rim()  # the areas' names keep clear of it too
+	if _two_rows and _rim_ring != null and _covered_names() > 0:
+		_laid_sig = ""  # laid out again, the rim beginning where no area's name is covered
+		await _lay()
 	_relabel()
 	queue_layers()
 
@@ -2257,14 +2255,18 @@ func _finish_full(find: Array) -> int:
 	return _named.size()
 
 
-## The areas' names that a box over the board (keep_clear) covers part of.
+## The areas' names that a box over the board (keep_clear), or a policy that stepped out from under
+## it, covers part of.
 func _covered_names() -> int:
 	var out := 0
 	if keep_clear.is_empty():
 		return out
+	var discs := keys_of_unordered("policy").map(func(k: String) -> Dictionary: return nodes[k])
 	for a in areas:
 		for i in range(int(a["rim_from"]), int(a["rim_to"])):
-			if keep_clear.any(func(box: Rect2) -> bool: return box.intersects(_glyph_box(_rim[i]))):
+			var letter := _glyph_box(_rim[i])
+			if keep_clear.any(func(box: Rect2) -> bool: return box.intersects(letter)) \
+					or discs.any(func(n: Dictionary) -> bool: return _rect_circle(letter, n["pos"], float(n["r"]))):
 				out += 1
 				break
 	return out
@@ -2882,9 +2884,12 @@ func _rim_name(a: Dictionary, ring: Ring, middle: float, share: float) -> void:
 	var fb := ring.fraction(middle + share * 0.44)
 	if fb < fa:
 		fb += 1.0
-	# A name under the pledge tracker moves along its own arc until it is clear.
+	# A name under the pledge tracker moves along its own arc until it is clear, with room for a count
+	# after it: the count comes once the names stand, and the name does not move for it.
 	if not lines.is_empty():
-		f_mid = _clear_of_boxes(ring, f_mid, width, size_px * (1.6 if lines.size() == 2 else 0.5), size_px * 0.5, room / 0.92)
+		var kept := _text_w(font, "00", size_px) + COUNT_GAP * _unit
+		var to_whole := kept / 2.0 * per * (1.0 if cos(middle) > -0.05 else -1.0)
+		f_mid = _clear_of_boxes(ring, f_mid + to_whole, width + kept, size_px * (1.6 if lines.size() == 2 else 0.5), size_px * 0.5, room / 0.92) - to_whole
 		middle = ring.angle(f_mid)
 	# The arc breaks behind the name, so no letter is struck through.
 	var fm := f_mid if f_mid >= fa else f_mid + 1.0
@@ -2968,7 +2973,7 @@ func _count_areas() -> void:
 		_set_rim()
 
 
-## Where a name `width` wide, reaching `out` outside the ring and `inside` within it, stands
+## Where a name (and its count) `width` wide, reaching `out` outside the ring and `inside` within it, stands
 ## clear of the boxes over the board (keep_clear): `f_mid`, or the nearest place in the area's `room`
 ## that is clear, or the one with the least of the name covered.
 func _clear_of_boxes(ring: Ring, f_mid: float, width: float, out: float, inside: float, room: float) -> float:

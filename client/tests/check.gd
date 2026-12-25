@@ -146,6 +146,19 @@ func _load(at: int) -> bool:
 
 # ---------------------------------------------------------------------------- reading the screen
 
+## The areas' names on the rim, or their counts, of which a letter stands under a box over the board (the
+## pledges') or under a policy's disc.
+static func _covered_areas(board) -> Array:
+	var discs: Array = Array(board.keys_of("policy")).map(func(k): return board.nodes[k])
+	var out := []
+	for a in board.areas:
+		var letters: Array = board._rim.slice(int(a["rim_from"]), int(a["rim_to"])) + a.get("count_glyphs", [])
+		if letters.any(func(g): return board.keep_clear.any(func(box): return box.has_point(g[1])) \
+				or discs.any(func(n): return (g[1] as Vector2).distance_to(n["pos"]) < float(n["r"]))):
+			out.append(a["name"])
+	return out
+
+
 ## Whether a sheet or dialog is made and shown (`dialog` may have been freed).
 static func _is_up(dialog) -> bool:
 	return is_instance_valid(dialog) and dialog.visible

@@ -29,6 +29,12 @@ QUIET = 5.0  # a question's chance is half its figure after a month with one, an
 # How much higher public pay is after each answer to the pay claim, for good. brexit.py holds the awards so far in
 # `events_pay_award`: as the answer's own effect, an award ended when the next claim was answered.
 PAY_AWARDS = {"meet": 1.04, "split": 1.02, "refuse": 1.0}
+# What each answer to the defence summit adds to purchases for four years, as a share of them.
+DEFENCE_MORE = {"full": 0.0157, "half": 0.0079, "plans": 0.0}
+# NATO counted £43,257m of UK defence spending in 2017, 2.08% of GDP (NATO, Defence Expenditure of NATO Countries
+# 2014-2025, tables 1 and 3). The game's line for defence, pay and purchases, was £31,627m (data/functions.csv). The rest,
+# investment and pensions for the most part, moves with that line here: a judgement.
+DEFENCE_COUNTED = round(43257 / 31627, 4)
 CONFERENCE_AGAIN = 23  # from then on the party conference puts its question every second year
 JUN, JUL, SEP, DEC, FEB = 5, 6, 8, 11, 1  # calendar months, January 0
 
@@ -52,12 +58,12 @@ def later(O, side, standing) -> list[dict]:
         # £9.4bn over budget. Strikes from July 2023 to February 2024 added 140,000 to the waiting list (DHSC, NHS
         # England's analysis): 1.2% of eight months of treatments, taken here as people not treated.
         # The public sector lost 1.02 million days to strikes in those eight months (ONS, F8XZ), 1.5 million a year; half as
-        # many when half is paid is a judgement.
+        # many when half is paid is a judgement. What public workers think of an award is what they think of its real pay
+        # (beliefs.py): brexit.py puts the awards into both.
         question("pay_claim", when(0.6, f"{MONTH} == {JUL}", "public_pay_level * events_pay_award < 1.05"), 36,
                  "Public sector pay claim",
                  "The pay review bodies have reported. Nurses, teachers and civil servants want 4% more than the budget allows. Their unions are balloting for strikes", [
             O("meet", "Pay the claim", "Public pay is 4% higher for good, about £9bn a year. No strikes",
-              {"government_standing": standing(12, other="0.02 * group_member[group: public_sector]")},
               party=side(-6.0, 8.0)),
             O("split", "Offer half", "Public pay is 2% higher for good, about £4.5bn a year. Doctors strike for four months and hospitals treat 1.2% fewer patients",
               {"strike_days_target": "{base} + select({age} < 4, 750000.0, 0.0)", "treatments": "{base} * select({age} < 4, 0.988, 1.0)"}, capital=3.0, party=side(-2.0, 2.0)),
@@ -113,12 +119,12 @@ def later(O, side, standing) -> list[dict]:
         # Minister's statement; HM Treasury, Spending Review 2020).
         question("defence_summit", when(0.45, f"({MONTH} == {JUN} or {MONTH} == {JUL})"), 36,
                  "Allies ask for more on defence",
-                 "Britain spends just over 2% of its output on defence. At this summer's NATO summit its allies ask every member for more. The chiefs of staff want £16.5bn over four years", [
+                 "At this summer's NATO summit Britain's allies ask every member for more. The chiefs of staff want £16.5bn over four years", [
             O("full", "Give the full sum", "Public purchases are 1.6% higher for four years, about £4.1bn a year. Voters of 50 and over approve for a year",
-              {"procurement": "round({base} * select({age} < 48, 1.0157, 1.0))",
+              {"procurement": f"round({{base}} * select({{age}} < 48, {1 + DEFENCE_MORE['full']}, 1.0))",
                "government_standing": standing(12, other="select(type_age >= 3, 0.015, 0.0)")}, capital=2.0, party=side(8.0, -4.0)),
             O("half", "Give half", "Public purchases are 0.8% higher for four years, about £2.1bn a year",
-              {"procurement": "round({base} * select({age} < 48, 1.0079, 1.0))"}, party=side(2.0, -1.0)),
+              {"procurement": f"round({{base}} * select({{age}} < 48, {1 + DEFENCE_MORE['half']}, 1.0))"}, party=side(2.0, -1.0)),
             O("plans", "Keep to the plans", "Nothing more is spent. Voters of 65 and over think less of the government for a year",
               {"government_standing": standing(12, other="select(type_age == 4, -0.02, 0.0)")}, party=side(-8.0, 2.0))]),
         # NAO, Increasing the capacity of the prison estate, December 2024: at least 3,100 released in September 2024 and
@@ -139,13 +145,14 @@ def later(O, side, standing) -> list[dict]:
                "service_target": "select(coord(function) == 3 and {age} < 12, {base} * 0.99, {base})"}, party=-2.0)]),
         # The fee cap raised by £285, 3.1%, in 2025: about £325m a year more for universities, some £200m of it from
         # students and the rest from the state (Regulatory Policy Committee, December 2024). Fees of overseas students
-        # £10.9bn in 2023-24 (Office for Students, 2025); that one in twenty goes elsewhere is a judgement.
-        question("universities", when(0.05, "tuition_fee_cap <= tuition_fee_2024"), None,
+        # £10.9bn in 2023-24 (Office for Students, 2025); that one in twenty goes elsewhere is a judgement. The first answer
+        # raises the player's own fee cap, whose rules (policies.toml) give the money, the debt and the state's part.
+        question("universities", when(0.05, "tuition_fee_cap == tuition_fee_2024"), None,
                  "Universities near bankruptcy",
                  "Tuition fees have stood still for years while costs rose. Several universities say they cannot pay their staff next year", [
             O("fees", "Let fees rise by £285 a year", "Universities get about £0.3bn a year more, two thirds of it from students. Voters under 25 think less of the government for two years",
-              {"procurement": "round({base} * 1.00048)", "university_funding": "round({base} * 1.0287)", "graduate_debt": "round({base} * 1.02)",
-               "government_standing": standing(24, other="select(type_age == 0, -0.03, 0.0)")}, party=side(2.0, -6.0)),
+              {"government_standing": standing(24, other="select(type_age == 0, -0.03, 0.0)")}, party=side(2.0, -6.0),
+              raises={"tuition_fee_cap": 285}),
             O("grant", "Pay it from taxes", "Public purchases are 0.12% higher for good, about £0.3bn a year. Fees stay as they are",
               {"procurement": "round({base} * 1.00124)", "university_funding": "round({base} * 1.0287)"}, capital=3.0, party=side(-3.0, 3.0)),
             O("close", "Let some merge or close", "Fewer students come from abroad. Exports are about £0.5bn a year lower for good. Voters under 25 are unhappy for a year",

@@ -710,6 +710,17 @@ format = "pdf"
 file = "nao_afghan_2026.pdf"
 note = "Read by hand for tools/uk/later.py: up to 20,000 people to be resettled; no generator reads it"
 
+[dataset.nato_defence_2025]
+title = "Defence Expenditure of NATO Countries (2014-2025)"
+publisher = "NATO"
+url = "https://nato.int/content/dam/nato/webready/documents/finance/def-exp-2025-en.pdf"
+page = "https://nato.int/content/dam/nato/webready/documents/finance/def-exp-2025-en.pdf"
+licence = "NATO website terms (figures quoted, no data copied)"
+attribution = "Source: NATO"
+format = "pdf"
+file = "nato_defence_2025.pdf"
+note = "Read by hand for tools/uk/later.py: the UK spent £43,257m on defence in 2017 (table 1), 2.08% of GDP (table 3); no generator reads it"
+
 [dataset.govuk_dexeu]
 title = "Department for Exiting the European Union"
 publisher = "GOV.UK"

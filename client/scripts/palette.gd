@@ -384,6 +384,7 @@ static func make_theme(grows := true) -> Theme:
 	theme.set_font("normal_font", "RichTextLabel", body)
 	theme.set_color("selection_color", "RichTextLabel", CHOSEN)
 	theme.set_color("font_selected_color", "LineEdit", INK)
+	theme.set_color("font_uneditable_color", "LineEdit", INK)
 	theme.set_color("selection_color", "LineEdit", CHOSEN)
 	theme.set_color("caret_color", "LineEdit", INK)
 

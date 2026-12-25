@@ -79,7 +79,7 @@ from pathlib import Path
 
 import world
 
-from later import CONFERENCE_AGAIN, FROM, PAY_AWARDS, later
+from later import CONFERENCE_AGAIN, DEFENCE_COUNTED, DEFENCE_MORE, FROM, PAY_AWARDS, later
 from mod_text import add_table, chain, number, other_questions, run
 
 # Months counted from May 2017 (0): the game's first month is May 2017 and the election is June.
@@ -368,16 +368,17 @@ PARAMS = [
 ]
 
 
-def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=None, chance=None, stated=None, partner=0.0, parts=None):
+def O(name, label, doc, effect=None, months=None, party=0.0, capital=0.0, move=None, chance=None, stated=None, partner=0.0, parts=None, raises=None):
     """One answer. `effect` maps an element to a formula ({base}, {age} of its question); `party`
     and `capital` are figures or formulas; `move` how far it moves the deal's place (a number, or
     "toward" for a step to the party's own line); `chance` the odds the Commons then votes the
     government down; `stated` more columns: {kind: formula}; `partner` how far it
     moves the support of the parties that keep the government in office (0 to 100); `parts`
  what it does to the deal's other parts, and to trade where `move` is not enough: a number
-    to move by, or ("to", x) or ("most", x) to set it or bring it down to a place."""
+    to move by, or ("to", x) or ("most", x) to set it or bring it down to a place; `raises` the
+    settings it moves for good, and how far: {lever: number}."""
     return {"name": name, "label": label, "doc": doc, "effect": effect or {}, "months": months, "party": party,
-            "capital": capital, "move": move, "chance": chance, "stated": stated or {}, "partner": partner, "parts": parts or {}}
+            "capital": capital, "move": move, "chance": chance, "stated": stated or {}, "partner": partner, "parts": parts or {}, "raises": raises or {}}
 
 
 def side(con, lab) -> str:
@@ -1309,6 +1310,8 @@ def write(out_dir: Path) -> tuple[str, str]:
                     formula = formula.replace("{age}", f"{n}_age")
                     parts.append(f'{target} = "{formula}"')
                 dilemma.append("effect = { " + ", ".join(parts) + " }")
+            if o["raises"]:
+                dilemma.append("raise = { " + ", ".join(f"{lever} = {by}" for lever, by in o["raises"].items()) + " }")
             dilemma.append("")
         dilemmas += dilemma
 
@@ -1561,6 +1564,13 @@ def write(out_dir: Path) -> tuple[str, str]:
         "clamp(events_deal_borders / 3.0, 0.0, 1.0), 0.0) - events_eu_migration_cut", unit="person/year",
         doc="How much further net migration from the EU will fall from the end of free movement, whatever the government does")
 
+    # What the allies count as defence, against the output of the month: the game's line for defence, and what the
+    # summit's own answer adds to purchases.
+    summit = next(q for q in QUESTIONS if q["name"] == "defence_summit")
+    var("events_defence_share", "real", f"(spending_by_function[function: 2] * {DEFENCE_COUNTED} + procurement * select(events_defence_summit_age < 48, "
+        + chain([repr(DEFENCE_MORE[o["name"]]) for o in summit["options"]], "events_defence_summit_choice", "0.0") + ", 0.0)) / gdp",
+        label="Defence spending", doc="Defence spending as NATO counts it, as a share of GDP", initial=0.0)
+
     lines.append("# ---------------------------------------------------------------- the questions\n")
     lines += dilemmas
 
@@ -1610,6 +1620,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     row = "pledge_net_migration_annual"
     patch("var", f"{row}_change", f"{{base}} - (1.0 - {row}_stride) * events_eu_migration_due")
     patch("flow", "public_pay", "round({base} * events_pay_award)")
+    patch("var", "public_real_pay", "{base} * events_pay_award")
     # House prices after no deal fall with the barriers, over a year, and less if talks repair some trade.
     patch("var", "house_price_target", "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))")
     # The taxes on homes and capital fall after no deal with prices and sales.

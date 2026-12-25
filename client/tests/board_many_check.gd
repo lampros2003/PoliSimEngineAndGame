@@ -128,9 +128,7 @@ func _under_box(board) -> String:
 		return ""  # one row holds few enough to leave as it is; no board of the 2017 game does
 	board.keep_clear = [box]
 	var under: Array = Array(board.keys_of("policy")).filter(func(k): return board._rect_circle(box, board.nodes[k]["pos"], float(board.nodes[k]["r"])) or box.intersects(board.nodes[k]["label_rect"]))
-	for a in board.areas:
-		if board._rim.slice(int(a["rim_from"]), int(a["rim_to"])).any(func(g): return box.has_point(g[1])):
-			under.append(a["name"])
+	under.append_array(_covered_areas(board))
 	board.keep_clear = kept
 	return "" if under.is_empty() else ", ".join(under)
 
