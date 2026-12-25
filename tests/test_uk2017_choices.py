@@ -28,6 +28,7 @@ from engine import run_side_by_side
 
 SEEDS = (1, 2, 3)
 AFTER = (12, 48)
+NONE = 99  # `events_force` at the number of no question: none of the deck is put
 SHEET = 12  # the months a sheet looks ahead
 SEATS = 1.0  # a forecast nearer than this many seats, on the mean of the seeds, is level
 POINTS = 0.02  # and an approval nearer than this many points
@@ -48,7 +49,8 @@ UNDATED = {
 # draws its kind, the leadership challenged; lenders refuse after a deep cut in income tax.
 BROUGHT = {"bank_rescue": (33, "no_deal"), "floods": (26, "middle"), "gilt_crisis": (25, "middle"), "party_challenge": (20, "middle")} | {
     name: (6, "middle") for name in ("scandal_expenses", "scandal_contract", "scandal_messages", "scandal_conduct", "scandal_grows")}
-RARE_SEEDS = {("floods", "first"): {1: 1, 2: 6, 3: 2}, ("gilt_crisis", "first"): {1: 2, 2: 3, 3: 6}}  # games they come in soon
+RARE_SEEDS = {("floods", "first"): {1: 1, 2: 6, 3: 2}, ("gilt_crisis", "first"): {1: 2, 2: 3, 3: 6},
+              ("floods", "last"): {1: 9, 2: 13, 3: 14}, ("gilt_crisis", "last"): {1: 11, 2: 13, 3: 3}, ("party_challenge", "last"): {1: 9, 2: 13, 3: 14}}  # games they come in soon
 SETTINGS = {"events_fuel_protest": {"fuel_duty": 70.0}, "gilt_crisis": {"basic_rate": 0.1}}
 
 # The same for the last month, where it is another. A question that comes at any time is put as the election of May 2027
@@ -60,8 +62,10 @@ LAST = {
     "lockdown": (42, "middle"), "furlough": (43, "middle"), "way_out": (53, "middle"), "ukraine": (65, "middle"),
     "energy_bills": (70, "middle"),
     "pay_claim": (109, "middle"), "nhs_winter": (117, "middle"), "defence_summit": (109, "middle"),
+    "floods": (90, "middle"), "gilt_crisis": (100, "middle"), "party_challenge": (100, "middle"),
     "small_boats": (111, "middle"), "asylum_hotels": (111, "middle"),
 }
+QUIET = 18  # on the way to a last date no question of the deck is put from this month on: one put before could not come again
 LAST_LATER = 118  # any other question of a second term, and the model's own
 LATE_SEEDS = {1: 130, 2: 279, 3: 473}  # games in which the pandemic and the invasion come nine months late
 
@@ -225,31 +229,34 @@ def dates(name: str) -> dict[str, tuple[int, str | None]]:
     most of those on Brexit."""
     if not name.startswith("events_"):
         first = BROUGHT[name]
-        return {"first": first} | ({"last": (LAST_LATER, first[1])} if first[1] == "middle" else {})
+        return {"first": first} | ({"last": LAST.get(name, (LAST_LATER, first[1]))} if first[1] == "middle" else {})
     q = QUESTIONS[NUMBER[name.removeprefix("events_")] - 1]
     out = {"first": first_put(q), "last": last_put(q)}
     return out if out["first"] != out["last"] else {"first": out["first"]}
 
 
 def game_of(name: str, date: str, seed: int) -> tuple:
-    """The game question `name` is put in at this date on this seed: its own seed, the ending forced and the settings of the
-    world's shocks; then the month the question is put, and the month its game leaves that of the questions before it."""
+    """The game question `name` is put in at this date on this seed: its own seed, the ending forced, the settings of the
+    world's shocks and whether it is one for the last dates; then the month the question is put, and the month its game leaves that of the questions before it."""
     in_deck = name.startswith("events_")
     q = QUESTIONS[NUMBER[name.removeprefix("events_")] - 1] if in_deck else {}
     at, ending = dates(name)[date]
     world = (("world_events", 1), ("world_shift", int(date == "last"))) if q.get("world") else ()
     its = LATE_SEEDS[seed] if world and date == "last" else RARE_SEEDS.get((name, date), {}).get(seed, seed)
-    return (its, ending, world), at, at - 5 if name in SETTINGS else at
+    return (its, ending, world, date == "last"), at, at - 5 if name in SETTINGS else at
 
 
 def brought_each(model, side: str, game: tuple, names: list[tuple[str, str, int]]):
     """For each question, date and seed of `names`, all of one `game` (`game_of`): these, a game in which it has just been
     put, and that month's row. The months before are played once for all."""
-    game_seed, ending, world = game
+    game_seed, ending, world, late = game
     # No chance goes wrong on the way: the government does not fall, and no scandal strikes.
     params = {"look_ahead": True} | (ENDINGS_2017[ending] if ending else {}) | dict(world)
     base = opened(load_scenario(SIDES_2017[side]), model, game_seed, params)
     base.held = SWING[side]
+    if late:
+        on(base, QUIET)
+        base.set_param("events_force", NONE)
     for name, date, seed in sorted(names, key=lambda one: game_of(*one)[2]):
         _, at, leaves = game_of(name, date, seed)
         on(base, leaves - base.steps_done)
@@ -276,6 +283,7 @@ def brought(sim, side: str, name: str, seed: int) -> tuple:
         if not now[f"{name}_open"] or not now["player_governs"]:
             raise AssertionError(f"{name} was not put for {side}, seed {seed}")
         return sim, now
+    sim.set_param("events_force", 0)
     if name == "party_challenge":
         sim.set_param("party_line", 100.0)
     if name == "scandal_grows":

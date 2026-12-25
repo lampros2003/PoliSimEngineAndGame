@@ -110,15 +110,19 @@ LATER = {"waiting_list": 600000}
 # to take 39% off, and five years at that rate 24%. The first's change again, 92 million tonnes, was met by doing nothing where
 # the net zero law had passed.
 SHARE = {"net_migration_annual": 0.2, "emissions": 0.24}
-# Two have a published goal, and a later pledge asks for no more than that. The first's change again asked for 330,000 homes a
-# year of a player who had 297,000, and for a surplus of one who had cut the deficit. A statistic within a tenth of its goal is
-# not offered: planning rules eased in the term before would keep it alone.
-# - Homes: 300,000 a year (HM Treasury, Autumn Budget 2017; read).
+# Three have a published goal, and a later pledge asks for no more than that. The first's change again asked for 330,000 homes
+# a year of a player who had 297,000, and for a surplus of one who had cut the deficit. Near the goal the pledge is not offered:
+# planning rules eased, or wind farms built, in the term before would keep it alone.
+# - Homes: 300,000 a year (HM Treasury, Autumn Budget 2017; read). Not offered within a tenth of it.
 # - The deficit: the government's own plan when it went to the country, as in 2017: 1.1% of GDP in 2026-27 (OBR, Economic and
-#   fiscal outlook, March 2022; read).
+#   fiscal outlook, March 2022; read). Not offered within a tenth of it.
+# - Emissions: 2030's, 68% below 1990. Not offered once the 24% would pass it.
 HOMES_GOAL = 300000.0
 DEFICIT_GOAL = 0.011
+EMISSIONS_GOAL = 0.32 / 0.524 * 426.5e6 / 12.0  # tonnes a month
 NEAR = 0.1
+GOAL = {"homes_built": ("The most homes a year a new term's pledge asks for", "home/year", HOMES_GOAL),
+        "emissions": ("The least emissions a new term's pledge asks for", "tonne/month", float(round(EMISSIONS_GOAL)))}
 # The pledges of 2017 to hold a statistic back, not to bring it down (`held`).
 HELD = ("waiting_list",)
 
@@ -368,21 +372,23 @@ expr = "{offered}"
 
 def later_terms(text: str, row: str) -> str:
     """The pledge on `row` as a later term makes it."""
-    stride = f"pledge_{row}_stride"
+    stride, most = f"pledge_{row}_stride", f"pledge_{row}_most"
     if row in SHARE:
-        return asks(text, row, f"0.0 - {stride} * {row}", ("The share a new term asks off the statistic, from where it stands then", "1", SHARE[row]))
+        text = asks(text, row, f"0.0 - {stride} * {row}", ("The share a new term asks off the statistic, from where it stands then", "1", SHARE[row]),
+                    f"(1.0 - {stride}) * {row} > {most}" if row == "emissions" else None)
     if row == "homes_built":
-        goal = "pledge_homes_built_most"
-        return asks(text, row, f"min({stride}, {goal} - {row})", offered=f"{row} < {1 - NEAR} * {goal}") + f'''
-[param.{goal}]
-doc = "The most homes a year a new term's pledge asks for"
-type = "real"
-unit = "home/year"
-value = {HOMES_GOAL!r}
-'''
+        text = asks(text, row, f"min({stride}, {most} - {row})", offered=f"{row} < {1 - NEAR} * {most}")
     if row == "budget_balance":
-        return asks(text, row, f"round(0.0 - {stride} * gdp) - {row}", ("The deficit a new term's pledge asks for, as a share of GDP", "1", DEFICIT_GOAL),
+        text = asks(text, row, f"round(0.0 - {stride} * gdp) - {row}", ("The deficit a new term's pledge asks for, as a share of GDP", "1", DEFICIT_GOAL),
                     f"{row} < 0.0 - {1 + NEAR} * {stride} * gdp")
+    if row in GOAL:
+        text += f'''
+[param.{most}]
+doc = "{GOAL[row][0]}"
+type = "real"
+unit = "{GOAL[row][1]}"
+value = {GOAL[row][2]!r}
+'''
     return text
 
 

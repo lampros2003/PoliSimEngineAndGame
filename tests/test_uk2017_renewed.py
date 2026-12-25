@@ -27,19 +27,21 @@ from tests.test_uk2017_long_run import ENDINGS
 from tests.test_uk2017_terms import PLANS, offered
 from engine import run_side_by_side
 
+TRIES = 8  # how often a bill is brought in a term
 ELECTIONS = (60, 120, 180)  # May 2022, 2027 and 2032
 # What a careful player has each pledge's policies at by the end of each term, against 2017's: PLANS in the first, then more.
 # ("x", k) scales the 2017 setting; ("=", v) sets it. Taxes rise by about £40bn a year by the end of the second, as they
 # did in the Budget of October 2024.
 LADDER = {
     "waiting_list": [{"spending_health": ("x", 1.17), "spending_social_care": ("x", 1.1)}, {"spending_health": ("x", 1.26), "spending_social_care": ("x", 1.15)}],
-    "poverty_rate": [{"uc_child": ("x", 1.5), "local_housing_allowance": ("=", 1)}, {"uc_child": ("x", 1.65), "uc_taper": ("=", 0.55)}],
-    "child_poverty_rate": [{"uc_child": ("x", 1.5), "local_housing_allowance": ("=", 1)}, {"uc_child": ("x", 1.65), "uc_taper": ("=", 0.55)}],
+    "poverty_rate": [{"uc_child": ("x", 1.7), "local_housing_allowance": ("=", 1)}, {"uc_child": ("x", 2), "uc_taper": ("=", 0.55)}],
+    "child_poverty_rate": [{"uc_child": ("x", 1.7), "local_housing_allowance": ("=", 1), "child_benefit_other": ("x", 1.25)},
+                           {"uc_child": ("x", 2), "child_benefit_eldest": ("x", 1.5)}],
     "homes_built": [{"council_borrowing": ("=", 1)}, {}],
-    "crime_incidents": [{"spending_public_order": ("x", 1.2), "violence_reduction": ("=", 12e6)}, {"spending_public_order": ("x", 1.25), "youth_services": ("x", 2)}],
-    "emissions": [{"carbon_price": ("=", 100), "insulation_programme": ("=", 4e8), "petrol_ban_year": ("=", 2030), "onshore_wind": ("=", 2e8)},
-                  {"fuel_duty": ("=", 68), "air_passenger_duty": ("=", 1.5), "ev_grant": ("=", 3000), "petrol_ban_year": ("=", 2028), "onshore_wind": ("=", 3e8)}],
-    "net_migration_annual": [{"visa_threshold": ("=", 45000)}, {"visa_threshold": ("=", 60000), "family_visa_income": ("=", 38700)}],
+    "crime_incidents": [{"spending_public_order": ("x", 1.27), "violence_reduction": ("=", 12e6)}, {"spending_public_order": ("x", 1.4), "youth_services": ("x", 2)}],
+    "emissions": [{"carbon_price": ("=", 100), "insulation_programme": ("=", 4e8), "petrol_ban_year": ("=", 2030), "onshore_wind": ("=", 3e8)},
+                  {"fuel_duty": ("=", 68), "air_passenger_duty": ("=", 1.5), "ev_grant": ("=", 3000), "petrol_ban_year": ("=", 2028)}],
+    "net_migration_annual": [{"visa_threshold": ("=", 45000)}, {"visa_threshold": ("=", 60000), "family_visa_income": ("=", 38700), "health_surcharge": ("=", 1000)}],
     "budget_balance": [{"basic_rate": ("=", 0.22), "vat_rate": ("=", 0.225)}, {"basic_rate": ("=", 0.23), "higher_rate": ("=", 0.42)}],
 }
 # The answers of a player who has the pledge in mind: the NHS and its staff paid for, the net zero law, no more refugees,
@@ -52,9 +54,9 @@ MINDED = {
                        "net_zero": 3, "pay_claim": 3, "nhs_winter": 3, "steelworks": 3, "water_company": 2, "defence_summit": 3,
                        "prisons_full": 1, "universities": 3, "small_boats": 2},
 }
-# Pledges made together, three at the most but for the two on poverty, which one plan keeps.
-TOGETHER = (("waiting_list", "homes_built", "crime_incidents"),
-            ("emissions", "net_migration_annual", "child_poverty_rate", "poverty_rate"), ("budget_balance",))
+# Pledges made together, three at the most.
+TOGETHER = (("waiting_list", "homes_built", "net_migration_annual"), ("child_poverty_rate", "poverty_rate"),
+            ("emissions", "crime_incidents"), ("budget_balance",))
 
 
 def bills(model, made, terms: int) -> dict:
@@ -82,11 +84,17 @@ def careful(sim, until: int, made, terms: int, rng) -> dict:
     tries = dict.fromkeys(wanted, 0)
     for row, _ in played(sim, until + 1 - sim.steps_done, answer):
         if num(row, "political_capital") >= RESERVE and row["step"] >= 2:
-            for lever, value in wanted.items():
-                if abs(num(row, lever) / pence[lever] - value) > 0.01 * (pence[lever] - 1) / 99 + 1e-6 and tries[lever] < 4:
-                    sim.commands.setdefault(sim.steps_done, {})[lever] = value
-                    tries[lever] += 1
-                    break
+            # A bill Parliament refuses is brought again after the others, asking for half as much.
+            left = [lever for lever, value in wanted.items() if tries[lever] < TRIES
+                    and abs(num(row, lever) / pence[lever] - value) > (0.011 if pence[lever] > 1 else 1e-6)]
+            if left:
+                lever = min(left, key=tries.get)
+                now = num(row, lever) / pence[lever]
+                asked = now + (wanted[lever] - now) / 2 ** min(tries[lever], 3)
+                if isinstance(row[lever], int) and pence[lever] == 1:
+                    asked = round(asked)
+                sim.commands.setdefault(sim.steps_done, {})[lever] = wanted[lever] if asked == now else round(asked, 2 if pence[lever] > 1 else 4)
+                tries[lever] += 1
     return row
 
 
@@ -146,7 +154,7 @@ class Renewed(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Each side with each ending, and each ending on two seeds of three.
-        cls.games = games([(side, ending, (i + j) % 3 + 1, False) for i, side in enumerate(MODS_2017) for j, ending in enumerate(ENDINGS)])
+        cls.games = games([(side, ending, (i + j) % 3 + 1, i == j) for i, side in enumerate(MODS_2017) for j, ending in enumerate(ENDINGS)])
 
     def test_none_is_kept_by_doing_nothing(self):
         found = 0

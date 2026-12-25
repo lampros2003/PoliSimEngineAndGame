@@ -491,6 +491,19 @@ unit = "1"
 phase = "politics"
 expr = "pledge_emissions_progress >= pledge_line"
 
+[var.pledge_emissions_open]
+doc = "Whether a new term offers this pledge: not once the statistic is near the goal the pledge is for"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "(1.0 - pledge_emissions_stride) * emissions > pledge_emissions_most"
+
+[param.pledge_emissions_most]
+doc = "The least emissions a new term's pledge asks for"
+type = "real"
+unit = "tonne/month"
+value = 21704835.0
+
 # ---------------------------------------------------------------- Bring net migration below 125,000
 
 [param.pledge_net_migration_annual]

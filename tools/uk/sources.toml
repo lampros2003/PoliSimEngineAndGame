@@ -424,6 +424,50 @@ format = "pdf"
 file = "obr_efo_march_2019.pdf"
 note = "Read by hand for tools/uk/years/2017.toml and tests/test_uk2017_long_run.py: unemployment 4.0% to 4.1% and inflation near 2% to 2023 (table 1.1), the labour force (table 3.1) and Bank Rate at 1.16% in early 2024 (paragraph 3.22); no generator reads it"
 
+[dataset.obr_efo_march_2022]
+title = "Economic and fiscal outlook, March 2022"
+publisher = "Office for Budget Responsibility"
+url = "https://obr.uk/docs/dlm_uploads/CCS0222366764-001_OBR-EFO-March-2022_Web-Accessible-2.pdf"
+page = "https://obr.uk/efo/economic-and-fiscal-outlook-march-2022/"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Economic and fiscal outlook, March 2022"
+format = "pdf"
+file = "obr_efo_march_2022.pdf"
+note = "Read by hand for tools/uk/pledges.py: borrowing of £127.8bn in 2021-22 falls to £31.6bn, 1.1% of GDP, in 2026-27; no generator reads it"
+
+[dataset.hmt_autumn_budget_2017]
+title = "Autumn Budget 2017"
+publisher = "HM Treasury"
+url = "https://www.gov.uk/government/publications/autumn-budget-2017-documents/autumn-budget-2017"
+page = "https://www.gov.uk/government/publications/autumn-budget-2017-documents/autumn-budget-2017"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: HM Treasury, Autumn Budget 2017"
+format = "html"
+file = "hmt_autumn_budget_2017.html"
+note = "Read by hand for tools/uk/pledges.py: housing supply was 217,000 in 2016-17 and is to be on track to reach 300,000 a year; no generator reads it"
+
+[dataset.desnz_ghg_final_2021]
+title = "2021 UK greenhouse gas emissions, final figures"
+publisher = "Department for Energy Security and Net Zero"
+url = "https://assets.publishing.service.gov.uk/media/63e131dde90e07626846bdf9/greenhouse-gas-emissions-statistical-release-2021.pdf"
+page = "https://www.gov.uk/government/statistics/final-uk-greenhouse-gas-emissions-national-statistics-1990-to-2021"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Department for Energy Security and Net Zero, 2021 UK greenhouse gas emissions, final figures"
+format = "pdf"
+file = "desnz_ghg_final_2021.pdf"
+note = "Read by hand for tools/uk/pledges.py: 426.5 million tonnes in 2021, 47.6% below 1990; no generator reads it"
+
+[dataset.govuk_ndc_2030]
+title = "The UK's 2030 Nationally Determined Contribution, updated September 2022"
+publisher = "UK Government"
+url = "https://www.gov.uk/government/publications/the-uks-nationally-determined-contribution-communication-to-the-unfccc/the-uks-2030-nationally-determined-contribution-communication-to-the-unfccc-updated-september-2022-accessible-webpage"
+page = "https://www.gov.uk/government/publications/the-uks-nationally-determined-contribution-communication-to-the-unfccc"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: UK Government, The UK's 2030 Nationally Determined Contribution, updated September 2022"
+format = "html"
+file = "govuk_ndc_2030.html"
+note = "Read by hand for tools/uk/pledges.py: emissions at least 68% below 1990 by 2030, as first promised in December 2020; no generator reads it"
+
 [dataset.boe_mpr_january_2020]
 title = "Monetary Policy Report, January 2020"
 publisher = "Bank of England"
