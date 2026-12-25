@@ -6198,6 +6198,8 @@ func _pledge_issue(row: String) -> String:
 ## change the first term asked for. It cannot be closed: three are made, then the game goes on.
 func offer_pledges(renew := false) -> void:
 	var offered := offered_pledges()
+	if renew:  # one whose statistic has all but reached its goal is not asked for again
+		offered = offered.filter(func(p: Dictionary) -> bool: return game.latest("pledge_%s_open" % p["row"]) != false)
 	if offered.is_empty() or failed or lost:
 		return
 	close_popup()
@@ -7461,11 +7463,12 @@ const EVENTS := "events_"
 ## "budget", what an answer costs a year once in full, in billions, where the money starts later.
 ## "defence", defence spending as a share of GDP with the answer, in the end.
 ## "emissions", how far an answer has cut emissions ten years on.
+## "services" and "rate", what an answer does to public services in a year and to the interest on new government debt.
 const EVENT_KINDS := ["party", "loyalty", "loyalty2", "bills", "rebels", "chance", "election", "majority", "accept", "exit", "remain", "barrier",
-	"partner", "deaths", "budget", "defence", "emissions", "gdp", "prices"]
+	"partner", "deaths", "budget", "defence", "emissions", "services", "rate", "gdp", "prices"]
 ## Which way is better for each kind of figure; "" for neither (exit day moving later
 ## and the chance Brexit is stopped are good to some and bad to others).
-const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low"}
+const EVENT_BETTER := {"bills": "low", "rebels": "low", "chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low", "rate": "low"}
 
 
 ## One figure in its column's form: "+12" (party, loyalty, capital), "−25%" (what a bill
@@ -7483,7 +7486,7 @@ func _event_figure(kind: String, v: float) -> String:
 			return Format.whole_percent(v)
 		"barrier", "defence":  # A level of barriers to trade, or of defence against GDP, "7.5%"
 			return Format.percent(v, 1)
-		"gdp", "prices", "emissions":  # A change against staying in, or against no answer, "−3.3%"
+		"gdp", "prices", "emissions", "services", "rate":  # A change against staying in, or against no answer, "−3.3%"
 			return Format.percent_change(v, 1)
 		"deaths":  # A count, "52,000"
 			return Format.count_text(v)
@@ -7503,7 +7506,7 @@ func _event_label(name: String, kind: String) -> String:
 			return "Party"
 		"bills":
 			return "Bills cost"
-		"chance", "election", "rebels", "majority", "accept", "exit", "remain", "barrier", "partner", "budget", "gdp", "prices", "deaths", "defence", "emissions":
+		"chance", "election", "rebels", "majority", "accept", "exit", "remain", "barrier", "partner", "budget", "gdp", "prices", "deaths", "defence", "emissions", "services", "rate":
 			return str(entries.get("%s_%s_1" % [name, kind], {}).get("label", "Chance"))
 	if game.latest(name + "_loyalty2_1") == null:
 		return "Loyalty"

@@ -105,7 +105,20 @@ LATER = {"waiting_list": 600000}
 # Net migration's later pledges ask for a fifth less than the figure then. The first's change again, 77,000, came to a
 # target of 15,600 in a third term. The highest visa threshold holds it at 36,000 to 47,000 a year: a fifth less than 146,000
 # (nothing done) is 117,000, which a threshold of £35,000 brings, and a fifth less than 47,000 is 37,000.
-SHARE = {"net_migration_annual": 0.2}
+# Emissions' ask for the fall the UK has promised: 68% below 1990 by 2030 (its Nationally Determined Contribution, December
+# 2020; read). They were 426.5 million tonnes in 2021, 47.6% below 1990 (final figures, February 2023; read), so nine years are
+# to take 39% off, and five years at that rate 24%. The first's change again, 92 million tonnes, was met by doing nothing where
+# the net zero law had passed.
+SHARE = {"net_migration_annual": 0.2, "emissions": 0.24}
+# Two have a published goal, and a later pledge asks for no more than that. The first's change again asked for 330,000 homes a
+# year of a player who had 297,000, and for a surplus of one who had cut the deficit. A statistic within a tenth of its goal is
+# not offered: planning rules eased in the term before would keep it alone.
+# - Homes: 300,000 a year (HM Treasury, Autumn Budget 2017; read).
+# - The deficit: the government's own plan when it went to the country, as in 2017: 1.1% of GDP in 2026-27 (OBR, Economic and
+#   fiscal outlook, March 2022; read).
+HOMES_GOAL = 300000.0
+DEFICIT_GOAL = 0.011
+NEAR = 0.1
 # The pledges of 2017 to hold a statistic back, not to bring it down (`held`).
 HELD = ("waiting_list",)
 
@@ -331,15 +344,46 @@ def held(text: str, row: str) -> str:
                              "straight line to the target, more when it is better, one at the target at the election")
 
 
-def shared(text: str, row: str, share: float) -> str:
-    """A pledge whose later terms ask for a share off the statistic as it stands then, not the first term's change."""
-    text, n = re.subn(rf'(\[param\.pledge_{row}_stride\]\n)doc = .*\ntype = .*\nunit = .*\nvalue = .*\n',
-                      rf'\1doc = "The share a new term asks off the statistic, from where it stands then"\n'
-                      rf'type = "real"\nunit = "1"\nvalue = {share!r}\n', text)
+def asks(text: str, row: str, change: str, stride: tuple | None = None, offered: str | None = None) -> str:
+    """A pledge whose later terms ask for `change`, not the first term's again: `stride` is what its parameter holds then
+    (doc, unit, value). `offered`: a new term offers it only while this holds."""
+    if stride:
+        text, n = re.subn(rf'(\[param\.pledge_{row}_stride\]\n)doc = .*\ntype = .*\nunit = .*\nvalue = .*\n',
+                          lambda m: f'{m[1]}doc = "{stride[0]}"\ntype = "real"\nunit = "{stride[1]}"\nvalue = {stride[2]!r}\n', text)
+        if n != 1:
+            raise SystemExit(f"pledges: the stride of {row} is not there once")
     old = f'expr = "pledge_{row}_stride"'
-    if n != 1 or text.count(old) != 1:
+    if text.count(old) != 1:
         raise SystemExit(f"pledges: the change of {row} is not there once")
-    return text.replace(old, f'expr = "0.0 - pledge_{row}_stride * {row}"')
+    text = text.replace(old, f'expr = "{change}"')
+    return text if offered is None else text + f'''
+[var.pledge_{row}_open]
+doc = "Whether a new term offers this pledge: not once the statistic is near the goal the pledge is for"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "{offered}"
+'''
+
+
+def later_terms(text: str, row: str) -> str:
+    """The pledge on `row` as a later term makes it."""
+    stride = f"pledge_{row}_stride"
+    if row in SHARE:
+        return asks(text, row, f"0.0 - {stride} * {row}", ("The share a new term asks off the statistic, from where it stands then", "1", SHARE[row]))
+    if row == "homes_built":
+        goal = "pledge_homes_built_most"
+        return asks(text, row, f"min({stride}, {goal} - {row})", offered=f"{row} < {1 - NEAR} * {goal}") + f'''
+[param.{goal}]
+doc = "The most homes a year a new term's pledge asks for"
+type = "real"
+unit = "home/year"
+value = {HOMES_GOAL!r}
+'''
+    if row == "budget_balance":
+        return asks(text, row, f"round(0.0 - {stride} * gdp) - {row}", ("The deficit a new term's pledge asks for, as a share of GDP", "1", DEFICIT_GOAL),
+                    f"{row} < 0.0 - {1 + NEAR} * {stride} * gdp")
+    return text
 
 
 def write(year: str = "2024") -> str:
@@ -351,8 +395,7 @@ def write(year: str = "2024") -> str:
         pledges, out = PLEDGES_2017, head_2017()
         for p in pledges:
             text = pledge(*p, made="May 2017", later=LATER.get(p[0]))
-            if p[0] in SHARE:
-                text = shared(text, p[0], SHARE[p[0]])
+            text = later_terms(text, p[0])
             out += held(text, p[0]) if p[0] in HELD else text
     made = " + ".join(f"select(pledge_{row}, 1, 0)" for row, *_ in pledges)
     total = " + ".join(f"select(pledge_{row}, select(pledge_{row}_on_course, 1.0, -1.0), 0.0)" for row, *_ in pledges)

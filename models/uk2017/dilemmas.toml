@@ -504,6 +504,60 @@ effect = { policy_migration_factor = "{base} + 30.0 * visa_migration_scale / (ye
 # certain within a year at three. (S13.8 opened it at a line, 1.2 points, which a government
 # just under it never met.)
 
+[var.gilt_crisis_services_1]
+label = "Public services in a year"
+doc = "What an emergency budget does to public services a year on"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0 - 0.04 * (1.0 - sum(function_pay, function) / sum(function_spending, function)) * (1.0 - pow(1.0 - 1.0 / service_adjust_months, 12.0))"
+
+[var.gilt_crisis_services_2]
+label = "Public services in a year"
+doc = "What paying the higher rate does to public services a year on"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.gilt_crisis_services_3]
+label = "Public services in a year"
+doc = "What the Bank's purchases does to public services a year on"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.gilt_crisis_rate_1]
+label = "Interest on new debt"
+doc = "What an emergency budget does to the rate on new government bonds while it runs"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0"
+
+[var.gilt_crisis_rate_2]
+label = "Interest on new debt"
+doc = "What paying the higher rate does to the rate on new government bonds while it runs"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.02"
+
+[var.gilt_crisis_rate_3]
+label = "Interest on new debt"
+doc = "What the Bank's purchases does to the rate on new government bonds while it runs"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "0.0 - gilt_premium"
+
 [dilemma.gilt_crisis]
 label = "Lenders refuse government debt"
 doc = "Borrowing is far above where it started and still rising. A sale of government bonds fails. Lenders will only buy at a much higher interest rate, and the pound falls"
@@ -515,7 +569,7 @@ name = "budget"
 label = "An emergency budget"
 doc = "Plans are cut for two years. Public purchases are 4% lower and public investment 10% lower. Lenders calm down. Voters dislike the cuts while they last"
 months = 24
-effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", government_standing = "{base} - 0.03" }
+effect = { procurement = "round({base} * 0.96)", public_investment = "round({base} * 0.9)", service_target = "{base} - 0.04 * (1.0 - function_pay / function_spending)", government_standing = "{base} - 0.03" }
 
 [[dilemma.gilt_crisis.option]]
 name = "hold"
