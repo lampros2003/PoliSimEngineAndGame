@@ -976,7 +976,9 @@ they misread was changed (`docs/S27-PLAN.md`). Where an older section differs, t
   the sheet's month shows the answer's own part of each
   figure under the answer's line (`answer_part_lines`), in the sheet's unit: the sheet's own
   figure, so a bill or another answer of the same months is not counted as the answer's
-  (stage S77). Stage S39 pass 2: a
+  (stage S77). Stage S87: that report opens though the month has no other news, and a run of several
+  months past the sheet's month tells it too. A scandal's answer has its cost in political capital
+  under it and in the capital's own line. Stage S39 pass 2: a
   look ahead never lets a chance go wrong (the model's `look_ahead`, [§6 of the engine
   contract](00-engine-contract.md#6-random-numbers)), so an answer with a chance shows on the
   sheet as it is when it works, the chance column gives the odds, and the answer's words say what
