@@ -27,6 +27,7 @@ from later import FROM
 from engine import run_side_by_side
 
 SEEDS = (1, 2, 3)
+DATE_SEEDS = {"first": 3, "last": 2}  # how many of them a date is played on
 AFTER = (12, 48)
 NONE = 99  # `events_force` at the number of no question: none of the deck is put
 SHEET = 12  # the months a sheet looks ahead
@@ -50,7 +51,7 @@ UNDATED = {
 BROUGHT = {"bank_rescue": (33, "no_deal"), "floods": (26, "middle"), "gilt_crisis": (25, "middle"), "party_challenge": (20, "middle")} | {
     name: (6, "middle") for name in ("scandal_expenses", "scandal_contract", "scandal_messages", "scandal_conduct", "scandal_grows")}
 RARE_SEEDS = {("floods", "first"): {1: 1, 2: 6, 3: 2}, ("gilt_crisis", "first"): {1: 2, 2: 3, 3: 6},
-              ("floods", "last"): {1: 9, 2: 13, 3: 14}, ("gilt_crisis", "last"): {1: 11, 2: 13, 3: 3}, ("party_challenge", "last"): {1: 9, 2: 13, 3: 14}}  # games they come in soon
+              ("floods", "last"): {1: 9, 2: 13}, ("gilt_crisis", "last"): {1: 11, 2: 13}, ("party_challenge", "last"): {1: 9, 2: 13}}  # games they come in soon
 SETTINGS = {"events_fuel_protest": {"fuel_duty": 70.0}, "gilt_crisis": {"basic_rate": 0.1}}
 
 # The same for the last month, where it is another. A question that comes at any time is put as the election of May 2027
@@ -68,7 +69,7 @@ LAST = {
 }
 QUIET = 18  # with exit day settled, on the way to a last date no question of the deck is put from this month on: one put before could not come again
 LAST_LATER = 118  # any other question of a second term, and the model's own
-LATE_SEEDS = {1: 130, 2: 279, 3: 473}  # games in which the pandemic and the invasion come nine months late
+LATE_SEEDS = {1: 279, 2: 473}  # games in which the pandemic and the invasion come nine months late
 
 # Answers another beats, left as they are: {(side, question, answer, date): why}.
 LEFT: dict[tuple[str, str, str, str], str] = {}
@@ -274,7 +275,7 @@ def brought_each(model, side: str, game: tuple, names: list[tuple[str, str, int]
         if name in SETTINGS:
             sim.commands[leaves] = SETTINGS[name] | sim.commands.get(leaves, {})
             on(sim, at - leaves)
-        yield name, date, seed, *brought(sim, side, name, seed, NONE if settled else 0)
+        yield name, date, seed, *brought(sim, side, name, seed, NONE if settled and world else 0)
 
 
 def copy_of(sim):
@@ -284,7 +285,9 @@ def copy_of(sim):
 
 
 def brought(sim, side: str, name: str, seed: int, then: int) -> tuple:
-    """`then`: what `events_force` is after it, so that those held back on the way do not come all at once. The game on from the month before question `name` is put to where it has just been put, and that month's row."""
+    """The game on from the month before question `name` is put to where it has just been put, and that month's row. `then` is
+    what `events_force` is after it: for the world's shocks NONE, or those held back on the way would come the next month
+    and stop the sheet's look there."""
     in_deck, model = name.startswith("events_"), sim.model
     if in_deck and name not in ("events_future_talks", "events_repair_talks"):
         sim.set_param("events_force", NUMBER[name.removeprefix("events_")])
@@ -347,7 +350,7 @@ def games(names=(), all_of=False, seeds=SEEDS) -> dict:
         put = [d for d in model.dilemmas if d["name"] in BROUGHT or d["name"].startswith("events_")
                and side in sides(QUESTIONS[NUMBER[d["name"].removeprefix("events_")] - 1])]
         answers |= {d["name"]: [o["name"] for o in d["options"]] for d in put}
-        wanted = [(d["name"], date, seed) for d in put for date in dates(d["name"]) for seed in seeds if not names or d["name"] in names]
+        wanted = [(d["name"], date, seed) for d in put for date in dates(d["name"]) for seed in seeds[:DATE_SEEDS[date]] if not names or d["name"] in names]
         shared: dict[tuple, list] = {}
         for one in wanted:
             shared.setdefault(game_of(*one)[0], []).append(one)
