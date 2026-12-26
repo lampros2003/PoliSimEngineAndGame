@@ -221,6 +221,7 @@ causes = [
   { row = "gilt_crisis_age", ends = 24, given = ["gilt_crisis_choice", 1], by = ["procurement", "public_investment"], moves = "budget_balance", sign = -1, label = "The emergency budget is over" },
   { row = "events_budget_2018_age", ends = 24, given = ["events_budget_2018_choice", 1], by = ["procurement"], moves = "budget_balance", sign = -1, label = "The Budget's extra money for services is over" },
   { row = "events_repair_talks_age", ends = 12, given = ["events_repair_talks_choice", 3], by = ["exports"], moves = "trade_balance", label = "The year of lower exports is over" },
+  { row = "state_pension_rise_cost", after = 1, quiet = true, moves = "budget_balance", sign = -1, label = "State Pension's yearly rise" },
   { row = "benefit_cash_index", after = 1, grows = true, quiet = true, moves = "child_poverty_rate", label = "Benefits' yearly rise" },
   { row = "benefit_cash_index", after = 1, grows = true, quiet = true, moves = "poverty_rate", label = "Benefits' yearly rise" },
 ]

@@ -221,7 +221,7 @@ type = "real"
 unit = "1"
 plain = true
 phase = "income"
-expr = "benefits_bill / state_pension_base * state_pension_uprated"
+expr = "benefits_bill / state_pension_base * state_pension_in_year"
 
 [param.year]
 doc = "Months in a year: annual amounts divided by it are monthly"
@@ -828,32 +828,32 @@ expr = "pow((1.0 - additional_rate) / (1.0 - additional_rate_2017), top_income_e
 [table.dividend_tax]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "0", rate = "dividend_ordinary_rate" }, { from = "round(higher_threshold * price_index)", rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * price_index)", rate = "dividend_additional_rate" }]
+bands = [{ from = "0", rate = "dividend_ordinary_rate" }, { from = "round(higher_threshold * consumer_price_index)", rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)", rate = "dividend_additional_rate" }]
 
 [table.rest_of_uk_income_tax]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "0", rate = "basic_rate" }, { from = "round(higher_threshold * price_index)", rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * price_index)", rate = "additional_rate" }]
+bands = [{ from = "0", rate = "basic_rate" }, { from = "round(higher_threshold * consumer_price_index)", rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)", rate = "additional_rate" }]
 
 [table.scottish_income_tax]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "0", rate = "starter_rate" }, { from = "round(scottish_basic_threshold * price_index)", rate = "scottish_basic_rate" }, { from = "round(intermediate_threshold * price_index)", rate = "intermediate_rate" }, { from = "round(scottish_higher_threshold * price_index)", rate = "scottish_higher_rate" }, { from = "round(advanced_threshold * price_index)", rate = "advanced_rate" }, { from = "round(top_threshold * price_index)", rate = "top_rate" }]
+bands = [{ from = "0", rate = "starter_rate" }, { from = "round(scottish_basic_threshold * consumer_price_index)", rate = "scottish_basic_rate" }, { from = "round(intermediate_threshold * consumer_price_index)", rate = "intermediate_rate" }, { from = "round(scottish_higher_threshold * consumer_price_index)", rate = "scottish_higher_rate" }, { from = "round(advanced_threshold * consumer_price_index)", rate = "advanced_rate" }, { from = "round(top_threshold * consumer_price_index)", rate = "top_rate" }]
 
 [table.employee_ni]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "round(ni_primary_threshold * price_index)", rate = "ni_main_rate" }, { from = "round(max(ni_upper_limit, ni_primary_threshold) * price_index)", rate = "ni_upper_rate" }]
+bands = [{ from = "round(ni_primary_threshold * consumer_price_index)", rate = "ni_main_rate" }, { from = "round(max(ni_upper_limit, ni_primary_threshold) * consumer_price_index)", rate = "ni_upper_rate" }]
 
 [table.employer_ni]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "round(ni_secondary_threshold * price_index)", rate = "ni_employer_rate" }]
+bands = [{ from = "round(ni_secondary_threshold * consumer_price_index)", rate = "ni_employer_rate" }]
 
 [table.class4_ni]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "round(class4_lower * price_index)", rate = "class4_main_rate" }, { from = "round(max(class4_upper, class4_lower) * price_index)", rate = "class4_upper_rate" }]
+bands = [{ from = "round(class4_lower * consumer_price_index)", rate = "class4_main_rate" }, { from = "round(max(class4_upper, class4_lower) * consumer_price_index)", rate = "class4_upper_rate" }]
 
 [var.earn1]
 type = "money"
@@ -908,7 +908,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn1 + pens1 + sav1 + div1 > round(additional_threshold * price_index)"
+expr = "earn1 + pens1 + sav1 + div1 > round(additional_threshold * consumer_price_index)"
 
 [var.income1]
 type = "money"
@@ -931,7 +931,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * price_index) - muldiv(max(income1 + dividend1 - round(allowance_taper_start * price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income1 + dividend1 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
 
 [var.taxable1]
 type = "money"
@@ -954,7 +954,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable1, scottish_income_tax), marginal(taxable1, rest_of_uk_income_tax)) + marginal(taxable_all1, dividend_tax) - marginal(min(taxable_all1, taxable1 + round(dividend_free_amount * price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable1, scottish_income_tax), marginal(taxable1, rest_of_uk_income_tax)) + marginal(taxable_all1, dividend_tax) - marginal(min(taxable_all1, taxable1 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
 
 [var.employee_ni1]
 type = "money"
@@ -968,7 +968,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay1, employer_ni) - select(age1 < 21, marginal(min(pay1, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
+expr = "max(marginal(pay1, employer_ni) - select(age1 < 21, marginal(min(pay1, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
 
 [var.earn2]
 type = "money"
@@ -1023,7 +1023,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn2 + pens2 + sav2 + div2 > round(additional_threshold * price_index)"
+expr = "earn2 + pens2 + sav2 + div2 > round(additional_threshold * consumer_price_index)"
 
 [var.income2]
 type = "money"
@@ -1046,7 +1046,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * price_index) - muldiv(max(income2 + dividend2 - round(allowance_taper_start * price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income2 + dividend2 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
 
 [var.taxable2]
 type = "money"
@@ -1069,7 +1069,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable2, scottish_income_tax), marginal(taxable2, rest_of_uk_income_tax)) + marginal(taxable_all2, dividend_tax) - marginal(min(taxable_all2, taxable2 + round(dividend_free_amount * price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable2, scottish_income_tax), marginal(taxable2, rest_of_uk_income_tax)) + marginal(taxable_all2, dividend_tax) - marginal(min(taxable_all2, taxable2 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
 
 [var.employee_ni2]
 type = "money"
@@ -1083,7 +1083,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay2, employer_ni) - select(age2 < 21, marginal(min(pay2, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
+expr = "max(marginal(pay2, employer_ni) - select(age2 < 21, marginal(min(pay2, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
 
 [var.earn3]
 type = "money"
@@ -1138,7 +1138,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn3 + pens3 + sav3 + div3 > round(additional_threshold * price_index)"
+expr = "earn3 + pens3 + sav3 + div3 > round(additional_threshold * consumer_price_index)"
 
 [var.income3]
 type = "money"
@@ -1161,7 +1161,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * price_index) - muldiv(max(income3 + dividend3 - round(allowance_taper_start * price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income3 + dividend3 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
 
 [var.taxable3]
 type = "money"
@@ -1184,7 +1184,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable3, scottish_income_tax), marginal(taxable3, rest_of_uk_income_tax)) + marginal(taxable_all3, dividend_tax) - marginal(min(taxable_all3, taxable3 + round(dividend_free_amount * price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable3, scottish_income_tax), marginal(taxable3, rest_of_uk_income_tax)) + marginal(taxable_all3, dividend_tax) - marginal(min(taxable_all3, taxable3 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
 
 [var.employee_ni3]
 type = "money"
@@ -1198,7 +1198,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay3, employer_ni) - select(age3 < 21, marginal(min(pay3, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
+expr = "max(marginal(pay3, employer_ni) - select(age3 < 21, marginal(min(pay3, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
 
 [var.earn4]
 type = "money"
@@ -1253,7 +1253,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn4 + pens4 + sav4 + div4 > round(additional_threshold * price_index)"
+expr = "earn4 + pens4 + sav4 + div4 > round(additional_threshold * consumer_price_index)"
 
 [var.income4]
 type = "money"
@@ -1276,7 +1276,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * price_index) - muldiv(max(income4 + dividend4 - round(allowance_taper_start * price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income4 + dividend4 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
 
 [var.taxable4]
 type = "money"
@@ -1299,7 +1299,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable4, scottish_income_tax), marginal(taxable4, rest_of_uk_income_tax)) + marginal(taxable_all4, dividend_tax) - marginal(min(taxable_all4, taxable4 + round(dividend_free_amount * price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable4, scottish_income_tax), marginal(taxable4, rest_of_uk_income_tax)) + marginal(taxable_all4, dividend_tax) - marginal(min(taxable_all4, taxable4 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
 
 [var.employee_ni4]
 type = "money"
@@ -1313,7 +1313,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay4, employer_ni) - select(age4 < 21, marginal(min(pay4, round(ni_upper_limit * price_index)), employer_ni), 0) - round(employment_allowance_per_job * price_index), 0)"
+expr = "max(marginal(pay4, employer_ni) - select(age4 < 21, marginal(min(pay4, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
 
 [var.income_tax_year]
 label = "Income tax"
@@ -1360,7 +1360,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round((1.0 * child_benefit_year) * clamp((1.0 * top_income - round(hicbc_start * price_index)) / (1.0 * round(hicbc_width * price_index)), 0.0, 1.0))"
+expr = "round((1.0 * child_benefit_year) * clamp((1.0 * top_income - round(hicbc_start * consumer_price_index)) / (1.0 * round(hicbc_width * consumer_price_index)), 0.0, 1.0))"
 doc = "High Income Child Benefit Charge, a year"
 
 [var.uc_couple_unit]

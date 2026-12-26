@@ -50,7 +50,7 @@ UNDATED = {
 # draws its kind, the leadership challenged; lenders refuse after a deep cut in income tax.
 BROUGHT = {"bank_rescue": (33, "no_deal"), "floods": (26, "middle"), "gilt_crisis": (25, "middle"), "party_challenge": (20, "middle")} | {
     name: (6, "middle") for name in ("scandal_expenses", "scandal_contract", "scandal_messages", "scandal_conduct", "scandal_grows")}
-RARE_SEEDS = {("floods", "first"): {1: 1, 2: 6, 3: 2}, ("gilt_crisis", "first"): {1: 2, 2: 3, 3: 6},
+RARE_SEEDS = {("floods", "first"): {1: 26, 2: 6, 3: 2}, ("gilt_crisis", "first"): {1: 2, 2: 3, 3: 6},
               ("floods", "last"): {1: 9, 2: 13}, ("gilt_crisis", "last"): {1: 11, 2: 13}, ("party_challenge", "last"): {1: 9, 2: 13}}  # games they come in soon
 SETTINGS = {"events_fuel_protest": {"fuel_duty": 70.0}, "gilt_crisis": {"basic_rate": 0.1}}
 
@@ -99,6 +99,7 @@ EVENT_KINDS = ("party", "chance", "majority", "accept", "exit", "remain", "barri
 BETTER = {"chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low", "rate": "low"}
 ALWAYS = ("majority", "chance")  # the stated columns that stand though they read the same for every answer (odds of nought for all do not)
 KINDS_MOST = 5  # the stated columns a window of 1366x768 has room for
+LEAST = 0.02  # money under this share of the largest in its column is not shown
 COLUMNS_MOST = 4  # the columns in all, one more with stated ones
 
 
@@ -138,6 +139,8 @@ def shown(symbol, parts: list[float]) -> list[float]:
         places = 3 if top >= 0.00995 else 4
     else:
         places = 2 - math.floor(math.log10(top))
+        if symbol.type == "money":  # answer_figures.gd, LEAST
+            parts = [p if abs(p) >= LEAST * top else 0.0 for p in parts]
     return [round(p, places) for p in parts]
 
 

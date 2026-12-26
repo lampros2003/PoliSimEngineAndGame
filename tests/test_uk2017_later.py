@@ -345,7 +345,8 @@ class HealthUnderStrain(unittest.TestCase):
     """With health spending left as it is an older population puts the service under strain in the second term."""
 
     def test_more_money_ends_it(self):
-        """5% more ends the strain within a year, and 1% more every six months in under four years, on either side."""
+        """5% more ends the strain within a year, and 1% more every six months in under four years, on either side.
+        If lenders refuse debt the higher rate is paid: an emergency budget would cut the service itself."""
         plans = [(1.0, END), (1.05, 12), (1.01, 6)]  # the rise, and the months from one to the next
 
         def raised(sim, row: dict, month: int, rise: float, every: int) -> None:
@@ -356,7 +357,8 @@ class HealthUnderStrain(unittest.TestCase):
             """Whether the service is under strain each month, by plan. One game stands for all until the strain begins."""
             side, ending = item
             sim, calm = start(model, side, ending, 3), 0
-            for row, put in played(sim, END):
+            answer = lambda row, name, options: 2 if name == "gilt_crisis" else 1  # noqa: E731
+            for row, put in played(sim, END, answer):
                 if row["health_strain"]:
                     break
                 calm += 1
@@ -366,9 +368,9 @@ class HealthUnderStrain(unittest.TestCase):
             for plan in plans:
                 copy = sim.fork()
                 raised(copy, row, calm, *plan)
-                copy.commands.setdefault(copy.steps_done, {}).update(dict.fromkeys(put, 1))
+                copy.commands.setdefault(copy.steps_done, {}).update({name: answer(row, name, 0) for name in put})
                 out[plan] = [False] * calm + [True]
-                for month, (after, _) in enumerate(played(copy, END - calm - 1), calm + 1):
+                for month, (after, _) in enumerate(played(copy, END - calm - 1, answer), calm + 1):
                     out[plan].append(after["health_strain"])
                     raised(copy, after, month, *plan)
             return out

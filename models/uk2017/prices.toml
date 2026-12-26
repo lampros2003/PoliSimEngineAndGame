@@ -138,6 +138,7 @@ expr = "prev(tax_wedge) + (tax_wedge_target - prev(tax_wedge)) / price_adjust_mo
 initial = 0.0
 
 [var.price_wedge_growth]
+label = "Import prices and VAT this month"
 doc = "This month's change in the taxes on shop prices: consumer inflation above the deflator's"
 type = "real"
 unit = "1"
@@ -145,7 +146,7 @@ phase = "accounts"
 expr = "(1.0 + tax_wedge) / (1.0 + prev(tax_wedge)) - 1.0"
 
 [state.consumer_price_index]
-label = "Consumer prices (first month = 1)"
+label = "Consumer prices"
 # The deflator, with the tax wedge.
 doc = "The price of what households buy: the general price level, with what taxes on spending add"
 type = "real"
@@ -156,7 +157,7 @@ initial = 1.0
 next = "price_index * (1.0 + inflation) * (1.0 + tax_wedge)"
 
 [var.wedge_inflation_annual]
-label = "Shop prices over home output prices"
+label = "Import prices and VAT"
 doc = "Consumer inflation above the deflator's, over the last year"
 type = "real"
 unit = "1"
