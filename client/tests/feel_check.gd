@@ -189,18 +189,29 @@ func _initialize() -> void:
 	main.report.set_report(kept[0], kept[1], false, kept[2])
 	if not Sound.asked.has("bill") or not Sound.asked.has("notice"):
 		return _fail("sounds asked for: %s" % [Sound.asked])
-	# A node held under the pointer while the effects table arrives: one change at most.
-	main.hover("policy:income_tax")
-	var sets: int = board.link_sets
-	var began := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - began < 2000 or main.effects_running or not board.effects.has("basic_rate"):
-		await process_frame
-		if Time.get_ticks_msec() - began > 120000:
-			return _fail("the effects table never arrived")
-	var changes: int = board.link_sets - sets
-	var measured: bool = board._links.all(func(l): return l["measured"])
-	if changes > 1 or board._links.is_empty() or not measured:
-		return _fail("pointing at Income tax while effects arrived: %d link sets, measured %s" % [changes, measured])
+	# A node held under the pointer while the effects table arrives: one change at most. A policy with a bill
+	# waiting (Income tax here) may change once more when the table is whole: its first links come as soon as
+	# it is measured at the new setting, and the whole table can reorder them.
+	var changes := 0
+	for held: Array in [["corporation_tax_rate", 1], ["basic_rate", 2]]:
+		var lever: String = held[0]
+		var key := ""
+		for node_key: String in board.keys_of("policy"):
+			if Array(board.nodes[node_key]["levers"]).has(lever):
+				key = node_key
+		if key == "":
+			return _fail("no policy on the board holds %s" % lever)
+		main.hover(key)
+		var sets: int = board.link_sets
+		var began := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - began < 2000 or main.effects_running or not board.effects.has(lever):
+			await process_frame
+			if Time.get_ticks_msec() - began > 120000:
+				return _fail("the effects table never arrived")
+		changes = board.link_sets - sets
+		var measured: bool = board._links.all(func(l): return l["measured"])
+		if changes > int(held[1]) or board._links.is_empty() or not measured:
+			return _fail("pointing at %s while effects arrived: %d link sets, measured %s" % [key, changes, measured])
 	main.hover("")
 	# A game saved with its effects table, loaded: the table comes with it, so the
 	# links are there on the first hover and nothing is asked for again.
