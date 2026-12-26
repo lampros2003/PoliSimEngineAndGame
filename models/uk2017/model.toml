@@ -271,7 +271,7 @@ phase = "labour"
 expr = "select(months_elapsed < labour_force_growth_until, labour_force_growth, labour_force_growth_later)"
 
 [state.trend_index]
-label = "Trend size of the economy (2017 = 1)"
+label = "The economy's usual growth"
 type = "real"
 unit = "1"
 plain = true

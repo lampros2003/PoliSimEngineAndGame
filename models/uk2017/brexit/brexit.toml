@@ -6964,6 +6964,7 @@ initial = 0.0
 expr = "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra * clamp(events_out_months / events_no_deal_loss_months, 0.0, 1.0), 1.0)"
 
 [var.events_house_fall_target]
+label = "Leaving with no deal"
 doc = "How much lower house prices are heading after leaving with no deal, beside what lower incomes do"
 type = "real"
 unit = "1"
@@ -7365,6 +7366,7 @@ initial = 0.0
 expr = "0.02 * clamp(1.0 * events_pandemic_age / 24.0, 0.0, 1.0)"
 
 [var.events_leaving_work]
+label = "Workers who leave for good"
 doc = "The share of the labour force that leaves it for good this month after the pandemic"
 type = "real"
 unit = "1"

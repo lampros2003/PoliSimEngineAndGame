@@ -907,3 +907,25 @@ attribution = "Contains public sector information licensed under the Open Govern
 format = "html"
 file = "govuk_dexeu.html"
 note = "Read by hand for tools/uk/cabinet.py: the department ran from 14 July 2016 to 31 January 2020; no generator reads it"
+
+[dataset.dwp_abstract_2018]
+title = "Abstract of DWP benefit rate statistics 2018"
+publisher = "Department for Work and Pensions"
+url = "https://assets.publishing.service.gov.uk/media/5c98d6b7e5274a3cac90350a/abstract-of-statistics-2018.pdf"
+page = "https://www.gov.uk/government/collections/abstract-of-statistics-for-benefits-national-insurance-contributions-and-indices-of-prices-and-earnings"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Department for Work and Pensions"
+format = "pdf"
+file = "dwp_abstract_2018.pdf"
+note = "Read by hand for tools/uk/new_policies.py: earnings growth of 2.4% and 2.3% behind the State Pension's rises of April 2017 and April 2018; no generator reads it"
+
+[dataset.hmrc_allowance_2019]
+title = "Income Tax: Personal Allowance and basic rate limit from 2019 to 2020"
+publisher = "HM Revenue and Customs"
+url = "https://www.gov.uk/government/publications/income-tax-personal-allowance-and-basic-rate-limit-from-2019-to-2020/income-tax-personal-allowance-and-basic-rate-limit-from-2019-20"
+page = "https://www.gov.uk/government/publications/income-tax-personal-allowance-and-basic-rate-limit-from-2019-to-2020"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: HM Revenue and Customs"
+format = "html"
+file = "hmrc_allowance_2019.html"
+note = "Read by hand for tools/uk/make_rules.py: thresholds rose with the consumer prices index by law, and the Budget of October 2018 set £12,500 and £50,000 from April 2019; no generator reads it"

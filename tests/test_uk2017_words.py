@@ -185,6 +185,16 @@ class Causes(unittest.TestCase):
                 with self.subTest(figure=row, cause=cause.name):
                     self.assertTrue(cause.spec.get("label"))
 
+    def test_the_cards_of_the_economy_name_causes_a_player_knows(self):
+        """"Trend size of the economy (2017 = 1)" stood on the card of debt, and "Policy labour force growth" one further."""
+        model = load_model(CONSERVATIVE, MODS_2017["conservative"])
+        for row in ("debt_to_gdp", "budget_balance", "unemployment_rate", "gdp", "consumer_inflation_annual", "house_prices", "bank_rate"):
+            for cause in self.named(model, model.symbols[row]):
+                for further in [cause, *self.named(model, cause)]:
+                    with self.subTest(figure=row, cause=cause.name, further=further.name):
+                        self.assertRegex(further.spec.get("label") or "", r"^[^=]+$")
+                        self.assertNotRegex(further.spec["label"], r"(?i)\b(?:trend|index|deflator|smoothed|wedge)\b")
+
     def test_each_cause_of_a_line_of_the_budget_has_a_name(self):
         """And what moved those causes, one card further: "Policy household taxes" stood on income tax's card."""
         model = load_model(CONSERVATIVE, MODS_2017["conservative"])

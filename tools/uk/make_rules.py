@@ -233,6 +233,10 @@ def group_of(name: str) -> str:
 # Raising these moves policy to the right (a tax cut or a benefit cut); raising
 # any other lever here (a tax rate, the upper earnings and profits limits, a benefit
 # amount) moves it to the left.
+TAX_THRESHOLDS = {"personal_allowance", "allowance_taper_start", "higher_threshold", "additional_threshold", "scottish_basic_threshold",
+                  "intermediate_threshold", "scottish_higher_threshold", "advanced_threshold", "top_threshold", "dividend_free_amount",
+                  "ni_primary_threshold", "ni_upper_limit", "ni_secondary_threshold", "class4_lower", "class4_upper",
+                  "employment_allowance_per_job", "hicbc_start", "hicbc_width"}
 RIGHTWARD = {"personal_allowance", "allowance_taper_start", "ni_primary_threshold", "ni_secondary_threshold",
              "class4_lower", "hicbc_start", "hicbc_width", "uc_taper", "state_pension_age"}
 
@@ -489,8 +493,10 @@ def build(integrated: bool, pay_base: str = "", alignment: dict[str, float] | No
 
     def up(name: str) -> str:
         """A money threshold or amount, uprated with prices inside the UK model (unchanged
-        policy means thresholds and benefits keep their real value)."""
-        return f"round({name} * price_index)" if integrated else name
+        policy means thresholds and benefits keep their real value). In the 2017 model the thresholds of
+        taxes follow consumer prices, as the law has the allowance and the higher rate threshold do."""
+        index = "consumer_price_index" if year == "2017" and name in TAX_THRESHOLDS else "price_index"
+        return f"round({name} * {index})" if integrated else name
 
     def cash(name: str) -> str:
         """A working-age benefit amount in the 2017 model, which moves each April by

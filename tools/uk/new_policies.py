@@ -448,30 +448,29 @@ type = "real"
 unit = "1"
 value = 0.025
 
-[state.pay_last_april]
-doc = "Average private pay last April, the base for the next April's rise in earnings (the first month's before the first April)"
+[state.pay_last_july]
+doc = "Average private pay last July, the base for the next year's rise in earnings (the first month's before the first July)"
 type = "real"
 unit = "GBP/month/person"
 phase = "accounts"
 initial = {{pay_start}}
-next = "select(calendar_month == 3, private_pay_per_worker, pay_last_april)"
+next = "select(calendar_month == 6, private_pay_per_worker, pay_last_july)"
 
-[state.trend_last_april]
-doc = "The trend index last April"
+[state.earnings_growth_july]
+label = "Earnings growth in the year to July"
+doc = "The rise in average pay in the year to last July, by which April's rise in the State Pension is set, as the law sets it by the year to May to July: 2.4% for the rise of April 2017 (DWP, Abstract of statistics 2018; read)"
 type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-initial = 1.0
-next = "select(calendar_month == 3, trend_index, trend_last_april)"
+initial = 0.024
+next = "select(calendar_month == 6 and months_elapsed >= 12, private_pay_per_worker / pay_last_july - 1.0, select(calendar_month == 6, earnings_growth_july_2017, earnings_growth_july))"
 
-[var.earnings_growth_april]
-label = "Earnings growth since last April"
+[param.earnings_growth_july_2017]
+doc = "Earnings growth in the year to May to July 2017, for the rise of April 2018: 2.3% (DWP, Abstract of statistics 2018; read)"
 type = "real"
 unit = "1"
-plain = true
-phase = "accounts"
-expr = "private_pay_per_worker / pay_last_april - 1.0"
+value = 0.023
 
 [state.inflation_september]
 doc = "Consumer inflation last September, by which April's rise in the State Pension is set: 1.0% in September 2016 (ONS, D7G7; read)"
@@ -488,17 +487,38 @@ type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
-expr = "select(state_pension_uprating == 0, inflation_september, select(state_pension_uprating == 1, earnings_growth_april, select(state_pension_uprating == 2, max(inflation_september, earnings_growth_april), max(max(inflation_september, earnings_growth_april), triple_lock_floor))))"
+expr = "select(state_pension_uprating == 0, inflation_september, select(state_pension_uprating == 1, earnings_growth_july, select(state_pension_uprating == 2, max(inflation_september, earnings_growth_july), max(max(inflation_september, earnings_growth_july), triple_lock_floor))))"
 
 [state.state_pension_uprated]
 label = "State Pension against its trend"
-doc = "The State Pension against the economy's trend, which the rest of the benefits bill follows: 1 at the start. Each April it moves by the rule's rise over the trend's rise since the last April"
+doc = "The State Pension against the economy's trend, which the rest of the benefits bill follows: 1 at the start. In cash it rises each April by the rule's rise and stands still between, so it falls behind the trend and catches up in April"
 type = "real"
 unit = "1"
 plain = true
 phase = "accounts"
 initial = 1.0
-next = "select(calendar_month == 3, state_pension_uprated * (1.0 + state_pension_rise) * trend_last_april / trend_index, state_pension_uprated)"
+next = "state_pension_uprated * (1.0 + select(calendar_month == 3, state_pension_rise, 0.0)) / (1.0 + inflation_target + productivity_growth + labour_force_growth_now)"
+
+[var.state_pension_rise_cost]
+label = "State Pension's yearly rise"
+doc = "What this April's rise adds to the State Pension's bill, from the month after; nothing in the other months"
+type = "money"
+unit = "GBP/month"
+phase = "accounts"
+expr = "select(calendar_month == 3, round(state_pension_rise * benefits_bill * state_pension_share * state_pension_uprated * pensioners_index * trend_index), 0)"
+
+# The records' incomes are a year's, as the poverty figures count them (DWP, Households below average income), so their
+# State Pension takes each April's rise over the twelve months around it: a twelfth a month from October, when the rule's
+# figures are known, to September.
+[state.state_pension_in_year]
+label = "State Pension of the year around the month, against its trend"
+doc = "The State Pension the household records hold, against the economy's trend: a year's income, so each April's rise comes in over the twelve months around it"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "state_pension_in_year * (1.0 + state_pension_rise / 12.0) / (1.0 + inflation_target + productivity_growth + labour_force_growth_now)"
 
 # Stage S95. The State Pension's bill rose with what each pensioner gets and not with their number (DWP: 12.8 million in
 # 2017/18, 12.6 million in 2018/19 and 12.9 million in 2023/24, with the age at 66 by then; benefit expenditure and

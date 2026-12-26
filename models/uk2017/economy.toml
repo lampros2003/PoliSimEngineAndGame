@@ -664,7 +664,7 @@ points = [{ x = -0.10, y = -0.055 }, { x = -0.01, y = -0.01 }, { x = 0.0, y = 0.
           { x = 0.02, y = 0.03 }, { x = 0.03, y = 0.06 }, { x = 0.04, y = 0.10 }]
 
 [var.inflation_annual]
-label = "Inflation, annual rate"
+label = "Prices of what the country makes"
 type = "real"
 unit = "1"
 phase = "accounts"
@@ -699,7 +699,7 @@ unit = "1"
 value = 12.0
 
 [state.gdp_trend_ratio_smoothed]
-label = "Output against its trend, over a year"
+label = "GDP above or below its usual path"
 doc = "Output against the first month's grown at the trend, smoothed over a year"
 type = "real"
 unit = "1"

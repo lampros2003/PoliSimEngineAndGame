@@ -5713,6 +5713,7 @@ func _figures_moved(from: Dictionary, months: int) -> Array:
 		# How unusual the move is: against the row's own mean monthly move before these months
 		# (over as many months as there are), and never less than a small floor.
 		var usual := _usual_move(str(node["row"]), months)
+		var course := _course(str(node["row"]), months)
 		var least := 0.0005 if fmt.is_rate(entry) else absf(float(before)) * 0.001
 		# A group's approval is weighed by how far it moved apart from the whole country's,
 		# against how far it usually does: four groups at −0.65 pts beside approval's −0.66 filled
@@ -5721,7 +5722,8 @@ func _figures_moved(from: Dictionary, months: int) -> Array:
 		if node["kind"] == "group" and support_row != "" and game.latest(support_row) != null and from.get("support") != null:
 			apart = d - (float(game.latest(support_row)) - float(from["support"]))
 			usual = _usual_move(str(node["row"]), months, support_row)
-		var score := absf(apart) / maxf(usual * sqrt(float(months)), maxf(least, 1e-12))
+			course = _course(str(node["row"]), months, support_row)
+		var score := absf(apart) / maxf(maxf(usual * sqrt(float(months)), course), maxf(least, 1e-12))
 		var better := str(node.get("better", ""))
 		var tone := "plain" if better == "" else ("good" if (d > 0.0) == (better == "high") else "bad")
 		# A group's backing of the government: "approval", or in a coalition "coalition
@@ -6159,6 +6161,22 @@ func _usual_move(row: String, months: int, against := "") -> float:
 		total += absf(step)
 		count += 1
 	return total / count if count >= 2 else 0.0
+
+
+## How far a row goes in `months` on the course of the three months before them. A figure that keeps to its course is
+## not news: electric cars rise faster every year, so each month's rise was above their own average, and they stood
+## under "Most affected" in a third of the months.
+func _course(row: String, months: int, against := "") -> float:
+	var values: PackedFloat64Array = game.series(row.trim_prefix("-"))
+	var end := values.size() - months - 1
+	if end < 3:
+		return 0.0
+	var run := values[end] - values[end - 3]
+	if against != "":
+		var base: PackedFloat64Array = game.series(against)
+		if base.size() == values.size():
+			run -= base[end] - base[end - 3]
+	return absf(run) / 3.0 * months
 
 
 # ---------------------------------------------------------------------------- pledges

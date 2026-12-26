@@ -1814,7 +1814,7 @@ new = '''+ child_benefit_year - hicbc_year + energy_bill_saving) / year) + unive
 [[edit]]
 file = "households.toml"
 old = '''expr = "benefits_bill / state_pension_base"'''
-new = '''expr = "benefits_bill / state_pension_base * state_pension_uprated"'''
+new = '''expr = "benefits_bill / state_pension_base * state_pension_in_year"'''
 
 # Overseas aid (tools/uk/new_policies.py) is paid abroad beside the other transfers.
 [[edit]]
@@ -2834,24 +2834,24 @@ doc = "The share of firms' carbon price they pass on to consumers; the rest fall
 # error. The additional rate now starts no lower than the higher rate.
 [[edit]]
 file = "households.toml"
-old = '''rate = "dividend_upper_rate" }, { from = "round(additional_threshold * price_index)"'''
-new = '''rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * price_index)"'''
+old = '''rate = "dividend_upper_rate" }, { from = "round(additional_threshold * consumer_price_index)"'''
+new = '''rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)"'''
 
 [[edit]]
 file = "households.toml"
-old = '''rate = "higher_rate" }, { from = "round(additional_threshold * price_index)"'''
-new = '''rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * price_index)"'''
+old = '''rate = "higher_rate" }, { from = "round(additional_threshold * consumer_price_index)"'''
+new = '''rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)"'''
 
 # National Insurance's upper limit under its lower one did the same.
 [[edit]]
 file = "households.toml"
-old = '''rate = "ni_main_rate" }, { from = "round(ni_upper_limit * price_index)"'''
-new = '''rate = "ni_main_rate" }, { from = "round(max(ni_upper_limit, ni_primary_threshold) * price_index)"'''
+old = '''rate = "ni_main_rate" }, { from = "round(ni_upper_limit * consumer_price_index)"'''
+new = '''rate = "ni_main_rate" }, { from = "round(max(ni_upper_limit, ni_primary_threshold) * consumer_price_index)"'''
 
 [[edit]]
 file = "households.toml"
-old = '''rate = "class4_main_rate" }, { from = "round(class4_upper * price_index)"'''
-new = '''rate = "class4_main_rate" }, { from = "round(max(class4_upper, class4_lower) * price_index)"'''
+old = '''rate = "class4_main_rate" }, { from = "round(class4_upper * consumer_price_index)"'''
+new = '''rate = "class4_main_rate" }, { from = "round(max(class4_upper, class4_lower) * consumer_price_index)"'''
 
 # Growth read 0% in May 2017 and climbed for months, as the average it is taken from began at that
 # month's output with nothing before it. It now begins where growth of 2% a year would have put it (the
@@ -3373,7 +3373,7 @@ unit = "1"
 value = 0.55
 
 [param.bank_rate_gap_to_wait]
-doc = "The same for a rise while the terms of leaving the EU are unsettled, from Bank Rate's rise of August 2018 to March 2020: two steps. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
+doc = "The same for a rise from 0.75% or more while the terms of leaving the EU are unsettled, from August 2018 to March 2020: two steps. Where policy has already brought the rise of August 2018 forward, that month does not bring a second one. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
 type = "real"
 unit = "1"
 value = 2.0
@@ -3390,7 +3390,7 @@ doc = "How much of a step the rate the Bank wants must be away this month before
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(months_elapsed > bank_neutral_step_month and months_elapsed <= bank_rate_wait_ends and bank_rate_wanted > bank_rate, bank_rate_gap_to_wait, bank_rate_gap_to_move)"
+expr = "select(months_elapsed >= bank_neutral_step_month and months_elapsed <= bank_rate_wait_ends and bank_rate_wanted > bank_rate and bank_rate > bank_rate_path - 0.5 * bank_rate_step, bank_rate_gap_to_wait, bank_rate_gap_to_move)"
 
 [var.bank_rate_steps]
 label = "How far the Bank moves at once"
@@ -3891,3 +3891,46 @@ label = "Congestion charge"'''
 file = "finances.toml"
 old = '''label = "Bank Rate the rule asks for"'''
 new = '''label = "What prices and jobs call for"'''
+
+# Stage S100. Names a player understands for what the cards of debt, prices, jobs and house prices moved with.
+[[edit]]
+file = "model.toml"
+old = '''label = "Trend size of the economy (2017 = 1)"'''
+new = '''label = "The economy's usual growth"'''
+
+[[edit]]
+file = "economy.toml"
+old = '''label = "Output against its trend, over a year"'''
+new = '''label = "GDP above or below its usual path"'''
+
+[[edit]]
+file = "economy.toml"
+old = '''label = "Inflation, annual rate"'''
+new = '''label = "Prices of what the country makes"'''
+
+[[edit]]
+file = "prices.toml"
+old = '''label = "Shop prices over home output prices"'''
+new = '''label = "Import prices and VAT"'''
+
+[[edit]]
+file = "prices.toml"
+old = '''[var.price_wedge_growth]'''
+new = '''[var.price_wedge_growth]
+label = "Import prices and VAT this month"'''
+
+[[edit]]
+file = "prices.toml"
+old = '''label = "Consumer prices (first month = 1)"'''
+new = '''label = "Consumer prices"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''[var.policy_labour_force_growth]'''
+new = '''[var.policy_labour_force_growth]
+label = "Workers your policies add"'''
+
+[[edit]]
+file = "finances.toml"
+old = '''label = "Bank Rate the Bank wants"'''
+new = '''label = "Where Bank Rate is heading"'''

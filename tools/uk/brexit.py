@@ -1548,7 +1548,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # forecast with a deal over 2020 and 13.6% over 2021 (table 10.2).
     var("events_house_fall_target", "real",
         f"select(events_brexit_stage == 2, events_no_deal_house_prices * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 0.0)", plain=True, initial=0.0,
-        doc="How much lower house prices are heading after leaving with no deal, beside what lower incomes do")
+        label="Leaving with no deal", doc="How much lower house prices are heading after leaving with no deal, beside what lower incomes do")
     state("events_house_fall", "real", 0.0,
           "events_house_fall + (events_house_fall_target - events_house_fall) / 12.0",
           label="House prices lost to no deal", doc="How much lower house prices are after leaving with no deal, beside what lower incomes do")
@@ -1850,7 +1850,7 @@ def shocks(var, state, add, lines) -> None:
     var("events_scarring", "real", f"{w.SCAR!r} * clamp(1.0 * {a} / {w.SCAR_MONTHS}.0, 0.0, 1.0)", plain=True, initial=0.0,
         doc="How much lower output per job is heading for good after the pandemic")
     var("events_leaving_work", "real", f"select({a} >= 0 and {a} < {w.SCAR_MONTHS}, {w.LEFT_WORK / w.SCAR_MONTHS!r}, 0.0)",
-        doc="The share of the labour force that leaves it for good this month after the pandemic")
+        label="Workers who leave for good", doc="The share of the labour force that leaves it for good this month after the pandemic")
     var("events_health_spend", "money", f"round(events_billion * trend_index * {w.series([x / 1e9 for x in w.HEALTH_RESPONSE], a)})",
         unit="GBP/month", initial=0, doc="The state's spending on the virus this month: tests, equipment and vaccines")
     # The job retention scheme (the answer to "Jobs in the lockdown"; history's when none is given).

@@ -167,6 +167,15 @@ class Balance(unittest.TestCase):
                 self.assertGreaterEqual(self.office(wing, "careful"), 8)
                 self.assertLessEqual(self.office(wing, "careful"), 15)
 
+    def test_careful_play_keeps_bank_rate_on_the_record(self):
+        # Bank of England: 0.5% from November 2017 and 0.75% from August 2018 to March 2020. Money for the NHS and care
+        # may bring the second rise forward by some months. It brought a third, to 1.0% in August 2018, by a hair.
+        for wing in WINGS:
+            for seed, rows in enumerate(self.rows[wing, "careful"]):
+                with self.subTest(wing=wing, seed=seed):
+                    self.assertTrue(all(round(100 * row["bank_rate"], 2) in (0.5, 0.75) for row in rows[6:15]))
+                    self.assertEqual({round(100 * row["bank_rate"], 2) for row in rows[15:35]}, {0.75})
+
     def test_without_care_a_term_mostly_loses_on_both_sides(self):
         # Random answers or the first answer to everything, and no policy: in office after the
         # election in at most 3 of 8 terms a side (under 40%). Over 16 seeds a wing: 0 to 3 of 32.

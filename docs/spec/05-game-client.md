@@ -552,7 +552,8 @@ named) or "Electric car grant repealed", marked passed, voted down
 down or refused; *Situations* that began or ended; *Election*, a general election in those
 months, whose line opens Parliament; *Your decisions*, the answers given; and *Most affected*, up
 to four board indicators and groups, ranked by the change against the value's own mean
-monthly move before, tinted by `better`. Stage S21: in a one-month report in which a bill
+monthly move before, or against its course of the three months before where that is larger (stage S100: a
+figure that keeps to its course is not news), tinted by `better`. Stage S21: in a one-month report in which a bill
 took effect, each *Most affected* line also carries the bills' part of its move, "from your bills
 +2.10 pts" (the figure now less the figure the month gives without the bills, from the
 bridge's `without_bills` event; the report's `aside`), filled in when it arrives; nothing
@@ -1928,7 +1929,8 @@ pixels past its words. A chart gives its marks the room the widest needs, writes
 in its unit, marks both ends
 of its range, leaves off a mark that reads as the one below it, gives a rate's marks one
 number of places, and draws a single point 4 pixels in radius. No bar is drawn beside a
-change that reads "no change" or "0.00". A column of money is in whole pounds when any of
+change that reads "no change" or "0.00". In a question's sheet money under 2% of the largest
+in its column is not shown (`answer_figures.gd`, `LEAST`). A column of money is in whole pounds when any of
 its rows is. A nought has no sign, and a negative percentage a true minus sign. An area
 too narrow for its name on the rim is named by what comes before its "and" (ENVIRONMENT),
 and one too narrow for that keeps only its arc. A popup holds one content: opening one

@@ -160,13 +160,14 @@ elements are `events_...` and the client states their figures as it does the 202
   |---|---|---|---|---|
   | Stage S96 | 10 / 10 | 18 / 20 | 19 / 22 | 16 / 19 |
   | Stage S97 | 26 / 26 | 32 / 34 | 28 / 31 | 18 / 22 |
+  | Stage S100 | 27 / 27 | 38 / 39 | 34 / 37 | 24 / 27 |
   | OBR's stress test, July 2019 | 30 | 34 | 32 | 24 |
 
-  By line, the Conservative game against the OBR, in £bn (a fall in a receipt is below nought):
+  By line, the Conservative game of stage S97 against the OBR (taxes on pay as of stage S100), in £bn (a fall in a receipt is below nought):
 
   | | Game | OBR |
   |---|---|---|
-  | Income tax and National Insurance | −10, −14, −13, −10 | −14, −18, −18, −17 |
+  | Income tax and National Insurance | −11, −20, −19, −15 | −14, −18, −18, −17 |
   | VAT | −7, −8, −7, −4 | −6, −7, −6, −4 |
   | Corporation tax | −2, −1, −2, −2 | −4, −4, −3, −2 |
   | Taxes on property sales, capital gains and estates | −7, −9, −9, −9 | −9, −11, −10, −9 |
@@ -177,8 +178,9 @@ elements are `events_...` and the client states their figures as it does the 202
   | Payments to the EU and spending in their place | 0, +1, 0, −1 | +1, +1, +1, +1 |
   | Debt interest | 0, −4, −3, +1 | −5, −6, −4, −2 |
 
-  What is left: taxes on pay and profits fall by less than the OBR's, and benefits and debt interest cost more. Tax thresholds in the game
-  follow the prices of what the country makes, which fall after no deal; in fact they follow consumer prices, which rise.
+  What is left: taxes on profits fall by less than the OBR's, and benefits and debt interest cost more. Taxes on pay fell by £10bn to
+  £14bn a year while tax thresholds followed the prices of what the country makes, which fall after no deal. Since stage S100
+  they follow consumer prices, which rise.
 - Net payments of £750m a month stop at exit, half of them kept at the close end of the line.
   A deal pays the settlement by its money part: at £35bn, £200m a month for eight years after the transition (about
   £19bn). Free movement ends by the borders part, wholly from 3 on and with no deal; EU net migration then falls by up
@@ -560,7 +562,8 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
   | | Year 2 | Year 3 | Year 4 | Year 5 | Year 10 |
   |---|---|---|---|---|---|
   | Before stage S98 | 98.4 | 102.2 | 106.2 | 110.7 | 135.8 |
-  | Now | 98.1 | 99.1 | 100.3 | 104.2 | 125.2 |
+  | Stage S98 | 98.1 | 99.1 | 100.3 | 104.2 | 125.2 |
+  | Stage S100 | 96.3 | 97.3 | 98.7 | 102.6 | 123.4 |
   | DWP | 96.8 | 98.9 | 101.6 | 106.4 | - |
 
 - The deficit with a deal and nothing done, in £bn (Conservative / Labour): £43bn / £43bn in year 3, £40bn / £40bn in year 5 and £66bn / £64bn in year 10. It was
@@ -583,8 +586,37 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
   a rise in two taxes, where it was kept in 5. At £32bn it is kept in 12.
 - Political capital. Stopping the rises costs 15: the floor of 3, and 2 for each £1bn of the £5.9bn a year that the rise to 66 saves.
 
+## Bank Rate, the State Pension's April and tax thresholds (stage S100)
+
+- Bank Rate. Money for the NHS and care in the first year may bring the Bank's second rise forward, from August to February 2018. £14bn a year
+  (+8% for the NHS and +5% for care, 0.7% of GDP) moves the rate it wants by about 0.25 points. HM Treasury's rule of thumb gives 0.3 to 0.9.
+  August 2018's own rise then does not come on top of it, so Bank Rate stands at 0.75% until 2020. It went to 1.0% before, by a hair:
+  £1.7bn a year for care was enough.
+- The State Pension stands still in cash for a year and rises each April by the triple lock: the highest of earnings growth in the year to
+  July, consumer inflation in September and 2.5%. The rises are 3.1% in 2018 and 2.6% in 2019 (the law's: 3.0% and 2.6%). It grew with the
+  economy's trend each month before, and was put right each April, so its bill fell by £0.7bn a year in some Mays. The household records
+  hold a year's income, so there each April's rise comes in over twelve months.
+- The pension bill with a deal and nothing done, in £bn, by financial year:
+
+  | | 2017/18 | 2018/19 | 2019/20 | 2020/21 | 2021/22 |
+  |---|---|---|---|---|---|
+  | Before stage S100 | 95.5 | 98.0 | 99.0 | 100.1 | 103.9 |
+  | Now | 93.9 | 96.2 | 97.2 | 98.5 | 102.2 |
+  | DWP | 93.8 | 96.8 | 98.9 | 101.6 | 106.4 |
+
+- The thresholds of income tax and National Insurance rise with consumer prices each month, not with the prices of what the country makes. In law
+  they rise once a year, by September's consumer inflation. A step would move the budget balance by £4bn to £5bn a year each May, so the monthly
+  rise is a judgement. The rise to £12,500 and £50,000 in April 2019 is not in the start: it was decided in the Budget of October 2018, which is a
+  question of the game. Income tax with a deal and nothing done is £200.5bn in the second year (it was £202.0bn) and £225.7bn in the fifth (£226.7bn).
+
+Read: DWP, Abstract of statistics 2018 (earnings growth of 2.4% and 2.3% behind the rises of 2017 and 2018). HMRC, Income Tax: Personal Allowance
+and basic rate limit from 2019 to 2020.
+
 ## Known weaknesses
 
+- Stage S100: the State Pension's bill is £2bn to £4bn a year under DWP's from 2020. The thresholds that the law keeps still (£100,000,
+  £150,000 and the Child Benefit charge's £50,000) rise with consumer prices too. Disability benefits and council tax still follow the prices of
+  what the country makes.
 - Stage S95: with nothing done unemployment still rises to about 4.5% in years six and seven, and is near 3.9% in years nine
   and ten with a deal. The OBR had 4.0% to 4.1%.
 - Stage S95: £1 more for schools adds about 35p to output from its eighth year, and £1 more for health 24p. It was 28p and

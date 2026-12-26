@@ -151,10 +151,10 @@ func _initialize() -> void:
 	fault = await _age_faults("65 years")
 	if fault != "":
 		return _fail(fault)
-	fault = await _money_faults()
+	fault = await _bank_faults()
 	if fault != "":
 		return _fail(fault)
-	fault = await _bank_faults()
+	fault = await _money_faults()
 	if fault != "":
 		return _fail(fault)
 	# A few months into the rise of the State Pension age (December 2018 to October 2020).
@@ -304,6 +304,9 @@ func _law_done_faults() -> String:
 	var figure := await _play_to(24)
 	if figure != "":
 		return figure
+	figure = _course_faults()
+	if figure != "":
+		return figure
 	main.open_node("policy:state_pension_age")
 	await _settle()
 	var card: Control = main.policy_card()
@@ -316,6 +319,21 @@ func _law_done_faults() -> String:
 	main.close_popup()
 	await _settle()
 	return ""
+
+
+## A figure that keeps to its course is not news: electric cars, whose share rises a little faster every year, stood
+## under "Most affected" in a third of the months. "" when all is well.
+func _course_faults() -> String:
+	var values := {}
+	for key in Array(main.board.keys_of("indicator")):
+		values[key] = main.previous_value(str(main.board.nodes[key]["row"]))
+	var seen := false
+	for move in main._figures_moved({"step": main.game.steps_done() - 1, "values": values}, 1):
+		if str(move[1]["row"]) == "ev_share":
+			seen = true
+			if float(move[0]) > 1.1:
+				return "electric cars, on their course, count as a move %s times the usual" % move[0]
+	return "" if seen else "electric cars did not move in a month"
 
 
 ## In a month Bank Rate moves its card names what the Bank answers, once and for the whole move; its rule's own
@@ -511,6 +529,11 @@ func _words_faults(start: String) -> String:
 	var down: PackedStringArray = AnswerFigures.say(main.fmt, confidence, [0.012 / k, -0.31 / k], 19.6 / k, 0.31 / k)
 	if down[0] != "" or not "0.3" in down[1]:
 		return "+0.012 over \u22120.31 in a column reads %s" % [down]
+	# An answer that spends nothing stood at −£3m a year in the contractor's column, beside −£571m.
+	var pence: float = float(main.fmt.minor) / main.fmt.factor(balance)
+	down = AnswerFigures.say(main.fmt, balance, [-3.0e6 * pence, -4.43e8 * pence, -5.71e8 * pence], 0.0, 5.71e8 * pence)
+	if down[0] != "" or not "443" in down[1] or not "571" in down[2]:
+		return "−£3m, −£443m and −£571m in a column read %s" % [down]
 	# An input read this month and the month before is one cause.
 	main.open_node("indicator:output_growth")
 	await _settle()

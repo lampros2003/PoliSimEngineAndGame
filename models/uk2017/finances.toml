@@ -272,7 +272,7 @@ initial = 0.0
 next = "bank_rate_answer + (bank_rate_rule - bank_rate_path - bank_rate_answer) / bank_rate_smooth_months"
 
 [state.bank_rate_wanted]
-label = "Bank Rate the Bank wants"
+label = "Where Bank Rate is heading"
 doc = "The rate the Bank wants: its path with the economy as in 2017 and its answer to prices and jobs since. Bank Rate follows it in quarter points"
 type = "real"
 unit = "1"
@@ -293,7 +293,7 @@ unit = "1"
 value = 0.55
 
 [param.bank_rate_gap_to_wait]
-doc = "The same for a rise while the terms of leaving the EU are unsettled, from Bank Rate's rise of August 2018 to March 2020: two steps. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
+doc = "The same for a rise from 0.75% or more while the terms of leaving the EU are unsettled, from August 2018 to March 2020: two steps. Where policy has already brought the rise of August 2018 forward, that month does not bring a second one. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
 type = "real"
 unit = "1"
 value = 2.0
@@ -310,7 +310,7 @@ doc = "How much of a step the rate the Bank wants must be away this month before
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(months_elapsed > bank_neutral_step_month and months_elapsed <= bank_rate_wait_ends and bank_rate_wanted > bank_rate, bank_rate_gap_to_wait, bank_rate_gap_to_move)"
+expr = "select(months_elapsed >= bank_neutral_step_month and months_elapsed <= bank_rate_wait_ends and bank_rate_wanted > bank_rate and bank_rate > bank_rate_path - 0.5 * bank_rate_step, bank_rate_gap_to_wait, bank_rate_gap_to_move)"
 
 [var.bank_rate_steps]
 label = "How far the Bank moves at once"

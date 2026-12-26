@@ -93,8 +93,10 @@ class LongRun(unittest.TestCase):
                 none, deal = self.games[side, "no_deal", seed], self.games[side, "middle", seed]
                 gaps.append([mean(none, "unemployment_rate", y, y) - mean(deal, "unemployment_rate", y, y) for y in (4, 5, 6)])
             with self.subTest(side=side):
+                # Which questions chance brings moves one game's gap by half a point (0.1 to 1.0 over eight seeds).
+                self.assertTrue(0.4 <= statistics.mean(statistics.mean(gap) for gap in gaps) <= 2.0, gaps)
                 for gap in gaps:
-                    self.assertTrue(0.4 <= statistics.mean(gap) <= 2.0, gaps)
+                    self.assertTrue(0.0 < statistics.mean(gap) <= 2.0, gaps)
                 for year in zip(*gaps):
                     self.assertGreater(statistics.mean(year), 0.0, gaps)
 

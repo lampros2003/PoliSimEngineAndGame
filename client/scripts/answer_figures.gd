@@ -33,6 +33,9 @@ const COLUMNS_MOST := 4
 const WORDS_LEAST := 300.0
 ## The months a sheet looks ahead.
 const MONTHS := 12
+## Money under this share of the largest in its column is nothing beside it, and is not shown: an answer that spends
+## nothing stood at −£3m a year beside −£486m, from the pay a slightly worse service costs in time.
+const LEAST := 0.02
 const GAP := 16
 
 var fmt: RefCounted
@@ -307,7 +310,9 @@ static func say(format: RefCounted, entry: Dictionary, d: Array, base: Variant, 
 		places = Format.plain_change_places(top * format.factor(entry), float(base) * format.factor(entry))
 	for x in d:
 		var lost: bool = places >= 0 and Format.is_nought(Format.grouped(absf(x) * format.factor(entry), places))
-		var said: String = ("no change" if lost else format.change(entry, x, base)) if unit.is_empty() else ("no change" if format.too_small(entry, x, unit) else format.change_in(entry, x, unit))
+		if format.is_money(entry) and absf(x) < LEAST * top:
+			lost = true
+		var said: String = ("no change" if lost else format.change(entry, x, base)) if unit.is_empty() else ("no change" if lost or format.too_small(entry, x, unit) else format.change_in(entry, x, unit))
 		if said == "no change" or Format.is_nought(said):
 			if blank:
 				said = ""

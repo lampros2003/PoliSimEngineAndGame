@@ -8,10 +8,15 @@ government of the day changed (austerity on day-to-day spending, for the balance
 
 from __future__ import annotations
 
+import re
+import sys
 import unittest
 
-from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, UK2017, load_scenario, opened, played
+from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, ROOT, UK2017, load_scenario, opened, played
 from engine import Model, Simulation, load_model
+
+sys.path.insert(0, str(ROOT / "tools" / "uk"))
+from make_rules import TAX_THRESHOLDS  # noqa: E402
 
 MODS = MODS_2017["conservative"]
 MONTHS = 25
@@ -101,6 +106,17 @@ class Record(unittest.TestCase):
         # DWP: 3.0% in April 2018 and 2.6% in April 2019.
         self.each("state_pension_rise", {11: 3.0, 23: 2.6}, 0.2, 100.0)
 
+    def test_the_state_pension_rises_each_april_and_never_falls(self):
+        """It rose with the trend each month and was put right each April, so its bill fell by £0.7bn a year in May."""
+        for game, rows in self.games.items():
+            cash = [row["state_pension_uprated"] * row["trend_index"] for row in rows]
+            for month in range(1, MONTHS):
+                with self.subTest(game=game, month=month):
+                    rise = rows[month]["state_pension_rise"] if month % 12 == 11 else 0.0  # in April, paid from May
+                    self.assertAlmostEqual(cash[month] / cash[month - 1] - 1.0, rise, delta=1e-6)
+                    poorer = rows[month]["pensioner_poverty_rate"] - rows[month - 1]["pensioner_poverty_rate"]
+                    self.assertLess(abs(poorer), 0.0012)
+
 
     def test_a_rivals_scandal_is_a_cause_of_approval(self):
         # Approval rose by over two points in a month and no cause said why.
@@ -112,6 +128,16 @@ class Record(unittest.TestCase):
                 with self.subTest(month=month):
                     told = sum(rows[month][key] - rows[month - 1][key] for key in parts if key != "approval_part_services")
                     self.assertAlmostEqual(told, moved, delta=0.004)
+
+
+class Thresholds(unittest.TestCase):
+    def test_the_thresholds_of_taxes_follow_consumer_prices(self):
+        """Not the prices of what the country makes, which fell after no deal while shop prices rose."""
+        rules = (UK2017 / "households.toml").read_text(encoding="utf-8").splitlines()
+        for name in sorted(TAX_THRESHOLDS):
+            with self.subTest(threshold=name):
+                used = [index for rule in rules for index in re.findall(rf"\b{name}(?:, \w+\))? \* (\w+)", rule)]
+                self.assertEqual(set(used), {"consumer_price_index"})
 
 
 class Settings(unittest.TestCase):
