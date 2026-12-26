@@ -245,7 +245,7 @@ var _links: Array = []  # {from, to, sign, strength, measured, points, tone, tag
 var _link_tags: Array = []  # the sign tags' boxes on the links shown
 var _linked := {}  # the keys the links shown touch
 var _link_key := ""
-var _links_stale := false  # a lever was changed since the table was whole
+var _stale_levers := {}  # levers changed since the table was whole
 var _draw_in := 1.0
 var _flow := 0.0
 var _dim := false  # the board faded round the node pointed at
@@ -4818,9 +4818,14 @@ func select(key: String) -> void:
 ## The table of effects is whole: the links on screen are drawn with it. Nothing else on the board
 ## shows it.
 func effects_done() -> void:
-	if _links_stale:
-		_links_stale = false
-		_show_fresh_links()
+	if not _stale_levers.is_empty():
+		# Only lines that a changed lever drew are old. Others stay as they are while looked at.
+		var key := focus_key()
+		var levers: Array = Array(nodes.get(key, {}).get("levers", []))
+		var old := not key.begins_with("policy:") or levers.any(func(l): return _stale_levers.has(l))
+		_stale_levers.clear()
+		if old:
+			_show_fresh_links()
 	if open_area != "":  # opened, or opened again by a load, before its effects were in
 		_light_open()
 		queue_layers()
@@ -4833,7 +4838,7 @@ func forget_effects(lever: String) -> void:
 	if not effects.erase(lever):
 		return
 	_scales.clear()
-	_links_stale = true
+	_stale_levers[lever] = true
 	_show_fresh_links()
 
 
