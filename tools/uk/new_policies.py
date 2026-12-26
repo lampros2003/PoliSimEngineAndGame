@@ -502,8 +502,8 @@ next = "select(calendar_month == 3, state_pension_uprated * (1.0 + state_pension
 
 # Stage S95. The State Pension's bill rose with what each pensioner gets and not with their number (DWP: 12.8 million in
 # 2017/18, 12.6 million in 2018/19 and 12.9 million in 2023/24, with the age at 66 by then; benefit expenditure and
-# caseload tables, Spring Statement 2019; read). The game leaves the age at 65 for the player to raise, so the number
-# follows people of 65 and over, less the women who wait longer until November 2018, while their age rises to 65.
+# caseload tables, Spring Statement 2019; read). The number follows people of 65 and over, less the women who wait
+# longer until November 2018, while their age rises to 65. What a higher age takes off is `state_pension_age_cost`.
 [param.women_waiting_for_pension]
 doc = "The share of the pensioners of May 2017 whose places stay empty while women's State Pension age rises from 63 years and 10 months to 65: 14 months of women aged 64, about 410,000, of 12.8 million (Pensions Act 2011; ONS, population by age, mid-2017; DWP, caseload)"
 type = "real"
@@ -554,6 +554,116 @@ type = "money"
 unit = "GBP/month"
 phase = "income"
 expr = "round(pension_tax_share * benefits_bill * state_pension_share * state_pension_uprated * (pensioners_index - 1.0) * trend_index)"
+
+# ---- The State Pension age in law (stage S98)
+#
+# The age follows the law of June 2017 (`follows` in tools/uk/years/2017.toml) until the player sets it. People born from
+# 6 December 1953 reach the age later and later, and nobody reaches it from then to 6 March 2019; those born from
+# 6 October 1954 reach it at 66 (Pensions Act 2011, section 1). From April 2026 to March 2028 it rises to 67 in the
+# same way (Pensions Act 2014, section 26). The timetable holds the age of the youngest person who draws the pension.
+#
+# The labour force. The rise to 66 put 7.4% more of the men and 8.5% more of the women of 65 in work (Institute for Fiscal
+# Studies, "The effect of increasing the state pension age to 66 on labour market activity", WP202207, 2022; read), about
+# 55,000 people (the Institute's summary; search result). The labour
+# force's growth in the game is what forecasters had, and they had the law in it, so only a gap from the law moves it.
+
+[table.state_pension_age_timetable]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+points = [{ x = 19.0, y = 65.0 }, { x = 22.0, y = 65.21 }, { x = 41.0, y = 66.0 }, { x = 107.0, y = 66.0 }, { x = 130.0, y = 67.0 }]
+
+[lever.pension_age_rises]
+label = "Rises already in law"
+group = "Pensions"
+type = "int"
+unit = "1"
+default = 1
+range = [0, 1]
+leaning = "right"
+follows = "pension_age_rises_due"
+doc = "Whether the State Pension age goes up as the law of 2017 has it: from 65 to 66 between December 2018 and October 2020, and to 67 between April 2026 and March 2028. Stopped, it stays where it is."
+
+[var.pension_age_by_law]
+doc = "The age follows the timetable: the rises are not stopped, and no bill has just put the age below the law's"
+type = "bool"
+unit = "1"
+phase = "accounts"
+expr = "pension_age_rises == 1 and (state_pension_age >= prev(state_pension_age_due) or state_pension_age >= curve(months_elapsed * 1.0, state_pension_age_timetable))"
+
+[var.pension_age_next_month_is]
+doc = "The State Pension age next month with no bill passed"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "select(pension_age_by_law, max(state_pension_age, curve(months_elapsed + 1.0, state_pension_age_timetable)), state_pension_age)"
+
+[state.state_pension_age_set]
+doc = "The State Pension age the player last set, or brought back into the law's timetable; 65 at the start"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 65.0
+next = "select(state_pension_age != state_pension_age_due, state_pension_age, select(pension_age_by_law and pension_age_rises_due == 0, pension_age_next_month_is, state_pension_age_set))"
+
+[state.pension_age_rises_due]
+doc = "1 while the age follows the timetable; a bill that lowers the age below the law's stops it"
+type = "int"
+unit = "1"
+phase = "accounts"
+initial = 1
+next = "select(pension_age_by_law, 1, 0)"
+
+[state.state_pension_age_due]
+doc = "The State Pension age next month with no bill passed, which the policy follows"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 65.0
+next = "pension_age_next_month_is"
+
+[var.pension_age_next]
+label = "State Pension age: the next age in law"
+doc = "The whole age the timetable takes the State Pension age to next; 0 when it has no more to do"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(pension_age_rises_due == 0 or state_pension_age_due >= 67.0, 0, select(state_pension_age_due >= 66.0, 67, 66))"
+
+[var.pension_age_next_at]
+label = "State Pension age: when it gets there"
+doc = "Months from May 2017 to October 2020 for 66, and to March 2028 for 67"
+type = "int"
+unit = "1"
+phase = "politics"
+expr = "select(pension_age_next == 67, 130, select(pension_age_next == 66, 41, 0))"
+
+[param.pension_age_labour]
+doc = "People more in the labour force for each year the State Pension age is above the law's: 55,000 more of those aged 65 were in work in 2021 (Institute for Fiscal Studies, 2022); the same for the year to 67 is a judgement"
+type = "real"
+unit = "person"
+value = 55000.0
+
+[var.pension_age_workers]
+doc = "People in the labour force because the State Pension age is above the law's; below nought where it is under it"
+type = "real"
+unit = "person"
+phase = "accounts"
+expr = "pension_age_labour * (state_pension_age - curve(months_elapsed * 1.0, state_pension_age_timetable))"
+
+[state.pension_age_workers_before]
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = 0.0
+next = "pension_age_workers"
+
+[var.pension_age_labour_growth]
+doc = "This month's rise in the labour force from a State Pension age off the law's timetable"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "(pension_age_workers - pension_age_workers_before) / labour_force"
 
 [var.state_pension_uprating_cost]
 label = "State Pension uprating: cost against the trend"

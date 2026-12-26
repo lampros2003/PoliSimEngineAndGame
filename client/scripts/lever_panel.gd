@@ -538,9 +538,10 @@ func popup_width() -> float:
 
 
 ## The levers a policy opens with: its first, and any rate among its first three (Income tax's three
-## rates, not its thresholds) but one that began out of force; the rest wait under "More".
+## rates, not its thresholds) but one that began out of force, and one the scenario says is `shown`; the
+## rest wait under "More".
 func _is_main(index: int, entry: Dictionary) -> bool:
-	return index == 0 or (index < 3 and fmt.is_rate(entry) and not offs.has(str(entry["name"])))
+	return index == 0 or entry.has("shown") or (index < 3 and fmt.is_rate(entry) and not offs.has(str(entry["name"])))
 
 
 ## `node` is the board's policy node; `entries` the levers' catalogue entries in order;
@@ -877,7 +878,8 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.suffix = "p"
 		spin.places_min = 2
 	elif as_shown in ["years", "year"]:
-		spin.step = 1.0
+		spin.step = 0.1 if entry.get("type", "") == "real" else 1.0  # an age that rises month by month
+		spin.arrow_step = 1.0
 		spin.suffix = " years" if as_shown == "years" else ""
 		spin.plain = as_shown == "year"
 	elif rate:
@@ -948,6 +950,11 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		caption.draw_string(face, Vector2(left, face.get_ascent(px) - 4.0), year, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.MUTED))
 	box.add_child(caption)
 	slider.draw.connect(caption.queue_redraw)
+	if entry.has("next"):
+		var next := Palette.label("", "Muted")
+		next.name = "next_" + name
+		next.visible = false
+		box.add_child(next)
 	_finish_row(name, entry, box, spin, slider, [])
 	_rows[name]["caption"] = caption
 	_rows[name]["start"] = start
@@ -1188,6 +1195,13 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			if row.has("caption"):
 				(row["caption"] as Control).visible = away
 			slider.queue_redraw()  # set without a signal, the slider does not draw itself again
+		if entry.has("next"):
+			# Where a timetable takes the setting and by which month, while no bill of this policy waits.
+			var next: Label = row["box"].get_node("next_" + name)
+			var ahead: Array = entry["next"].map(func(n): return current.call(n))
+			next.visible = not introducing and not null in ahead and int(ahead[0]) > 0 and not _rows.keys().any(func(l): return pending.has(l))
+			if next.visible:
+				next.text = "→ %s, %s" % [fmt.value(entry, int(ahead[0])), fmt.month_name(int(ahead[1]))]
 		var steps: Array = row["steps"]
 		for i in steps.size():
 			var chosen: bool = shown != null and int(roundf(float(shown) - float(entry.get("min", 0.0)))) == i

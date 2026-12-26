@@ -13,7 +13,8 @@ extends "res://tests/check.gd"
 ## of, the Cabinet's costs stand in one column, a billion is never said in millions, the causes shown add up as shown, and the month's news on
 ## the strip ends in a whole figure.
 ## A card's "More" names the settings under it, as many as its line takes, and counts the rest. The
-## wheel over a setting's slider scrolls the card and leaves the setting alone. No card, sheet or
+## wheel over a setting's slider scrolls the card and leaves the setting alone. The State Pension age's card
+## gives the age in force and where the law takes it, by which month. No card, sheet or
 ## report gives a figure of a million or more in full.
 
 const PopupCard := preload("res://scripts/popup.gd")
@@ -147,7 +148,15 @@ func _initialize() -> void:
 	fault = await _words_faults(start)
 	if fault != "":
 		return _fail(fault)
+	fault = await _age_faults("65 years")
+	if fault != "":
+		return _fail(fault)
 	fault = await _money_faults()
+	if fault != "":
+		return _fail(fault)
+	# Four months into the rise of the State Pension age (December 2018 to October 2020).
+	await _play_to(23)
+	fault = await _age_faults("65.3 years")
 	if fault != "":
 		return _fail(fault)
 	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money and every other figure say their unit; a policy at none of it is out of force; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
@@ -253,21 +262,52 @@ func _figures_faults() -> String:
 	return ""
 
 
-## A year after more money for the NHS its card counts what the money wins with voters, so the group it
-## moved most is won, not lost. "" when all is well.
-func _money_faults() -> String:
-	main.type_lever("spending_health", _pounds("spending_health") * 1.05)
+## The State Pension age's card: the age in force, the age the law takes it to and by when; none while a stop waits.
+## "" when all is well.
+func _age_faults(age: String) -> String:
+	main.open_node("policy:state_pension_age")
 	await _settle()
+	var card: Control = main.policy_card()
+	var next: Label = card.find_child("next_state_pension_age", true, false)
+	var said: String = card._rows["state_pension_age"]["spin"].text
+	if said != age:
+		return "the State Pension age reads %s, not %s" % [said, age]
+	if not next.is_visible_in_tree() or next.text != "→ 66 years, October 2020":
+		return "the State Pension age's next step reads \"%s\"" % next.text
+	await _shot("cards-2017-pension-age-" + age.get_slice(" ", 0))
+	(card._rows["pension_age_rises"]["steps"][0] as Button).pressed.emit()
+	await _settle()
+	if next.is_visible_in_tree() or not main.game.pending().has("pension_age_rises"):
+		return "the State Pension age, with a stop to its rise waiting, still reads \"%s\"" % next.text
+	await _shot("cards-2017-pension-age-stopped-" + age.get_slice(" ", 0))
+	card.lever_cancelled.emit("pension_age_rises")
 	main.close_popup()
-	var until: int = main.game.steps_done() + 13
+	await _settle()
+	return ""
+
+
+## Plays on until `months` are played, each question answered. A figure given in full in a month's report, or "".
+func _play_to(months: int) -> String:
 	for once in 40:
-		if main.game.steps_done() >= until:
+		if main.game.steps_done() >= months:
 			break
 		main.advance(1)
 		await _settle()
 		if _long_figure("the month's report") != "":
 			return _long_figure("the month's report")
 		await _close_all()
+	return ""
+
+
+## A year after more money for the NHS its card counts what the money wins with voters, so the group it
+## moved most is won, not lost. "" when all is well.
+func _money_faults() -> String:
+	main.type_lever("spending_health", _pounds("spending_health") * 1.05)
+	await _settle()
+	main.close_popup()
+	var figure := await _play_to(main.game.steps_done() + 13)
+	if figure != "":
+		return figure
 	var moves: Dictionary = main._law_table().get("policy:nhs", {})
 	if moves.is_empty():
 		return "the NHS's money, 5% up for a year, moves no group"

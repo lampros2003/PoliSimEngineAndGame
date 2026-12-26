@@ -460,6 +460,24 @@ applied (a mod may add situations); the shared cases are in
 `conformance/situation_cases.toml`. Any other key is an error. The section is accepted in
 format 0 models too.
 
+## Levers that follow a value (stage S98)
+
+```toml
+[lever.state_pension_age]
+type = "real"
+unit = "1"
+default = 65.0
+range = [55.0, 75.0]
+follows = "state_pension_age_due"
+```
+
+`follows` names a national var or state of the lever's own type and unit. At the end of every step
+the engine sets the lever to that value, no further than its range, with no vote and no cost. A bill,
+an answer that raises the lever or a look ahead then moves it as it moves any other lever, and the
+formulas of that step read what it was moved to. So the model says when the lever follows a timetable
+and when it stays where the player set it: the value named reads the lever itself. The lever's setting is
+all there is to keep, so a save and a fork need nothing more. A dilemma may not follow a value.
+
 ## Lags (stage S10.5)
 
 `prev(x)` reads a value as it was one step before. A lag reads it further back:
@@ -654,7 +672,8 @@ either naming anything but a national real parameter, var or state of unit `1` t
 model without a legislature; `rebels_most` without `rebels`, or that is not the name of a national
 real parameter, var or state of unit `1` that is not money. For renames: an old name that is still a name in the model; a
 new name that is not text, or that leads, through the chain, to no element or round in a
-circle.
+circle. For `follows`: one in format 0, on a dilemma, or that does not name a national var or state
+of the lever's type and unit.
 
 ## Not in format 1
 

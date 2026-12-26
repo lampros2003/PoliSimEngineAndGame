@@ -466,7 +466,7 @@ licence = "Open Government Licence v3.0"
 attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Pensions Act 2011"
 format = "html"
 file = "pensions_act_2011.html"
-note = "Read by hand for tools/uk/new_policies.py: women born to 5 July 1953 had reached State Pension age by May 2017, and those born to 5 December 1953 reach it by 6 November 2018; no generator reads it"
+note = "Read by hand for tools/uk/new_policies.py: women born to 5 July 1953 had reached State Pension age by May 2017, those born to 5 December 1953 reach it by 6 November 2018, and people born from 6 December 1953 to 5 October 1954 between 6 March 2019 and 6 September 2020 (table 2); no generator reads it"
 
 [dataset.pensions_act_2014]
 title = "Pensions Act 2014, section 26"
@@ -477,7 +477,40 @@ licence = "Open Government Licence v3.0"
 attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Pensions Act 2014"
 format = "html"
 file = "pensions_act_2014.html"
-note = "Read by hand for models/uk2017/README.md: State Pension age rises from 66 to 67 for those born from 6 April 1960 to 5 March 1961; no generator reads it"
+note = "Read by hand for tools/uk/new_policies.py: State Pension age rises from 66 to 67 for those born from 6 April 1960 to 5 March 1961; no generator reads it"
+
+[dataset.dwp_spa_awareness_2018]
+title = "Attitudes and awareness before State Pension age, Research Report 1067"
+publisher = "Department for Work and Pensions"
+url = "https://www.gov.uk/government/publications/attitudes-and-awareness-before-state-pension-age/attitudes-and-awareness-before-state-pension-age"
+page = "https://www.gov.uk/government/publications/attitudes-and-awareness-before-state-pension-age"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Department for Work and Pensions"
+format = "html"
+file = "dwp_spa_awareness_2018.html"
+note = "Read by hand for tools/uk/years/2017.toml: 77% of people aged 54 to 64 expected their State Pension within 12 months of their State Pension age (2,535 adults, March to May 2018); no generator reads it"
+
+[dataset.ifs_spa_66_work]
+title = "The effect of increasing the state pension age to 66 on labour market activity, WP202207"
+publisher = "Institute for Fiscal Studies"
+url = "https://ifs.org.uk/sites/default/files/output_url_files/WP202207-The-effect-of-increasing-the-state-pension-age-to-66-on-labour-market-activity.pdf"
+page = "https://ifs.org.uk/publications/15911"
+licence = "Institute for Fiscal Studies website terms (figures quoted, no data copied)"
+attribution = "Source: Institute for Fiscal Studies"
+format = "pdf"
+file = "ifs_wp202207.pdf"
+note = "Read by hand for tools/uk/new_policies.py: 7.4 percentage points more of the men and 8.5 more of the women aged 65 in work; the 55,000 people are from a search result's summary of it; no generator reads it"
+
+[dataset.pq_waspi]
+title = "Why the WASPI has no Sting: Gender, Generation and Pension Inequalities (digest)"
+publisher = "The Political Quarterly"
+url = "https://politicalquarterly.org.uk/blog/why-the-waspi-has-no-sting-gender-generation-and-pension-inequalities/"
+page = "https://politicalquarterly.org.uk/blog/why-the-waspi-has-no-sting-gender-generation-and-pension-inequalities/"
+licence = "The Political Quarterly website terms (quoted, no data copied)"
+attribution = "Source: H. McCarthy, The Political Quarterly"
+format = "html"
+file = "pq_waspi.html"
+note = "Read by hand for tools/uk/years/2017.toml: how women born in the 1950s took the rise in their State Pension age; no generator reads it"
 
 [dataset.obr_efo_march_2022]
 title = "Economic and fiscal outlook, March 2022"

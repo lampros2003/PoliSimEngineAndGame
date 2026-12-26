@@ -368,6 +368,9 @@ pub struct Model {
     /// Stage S35: each lever whose bills' cost is scaled by a value of the model (its
     /// `capital_factor`), with that value's symbol: (lever, factor).
     pub capital_factors: Vec<(usize, usize)>,
+    /// Stage S98: each lever that `follows` a value of the model, with that value: the lever is set
+    /// to it at the end of every step.
+    pub follows: Vec<(usize, usize)>,
     /// Stage S36: each lever whose bills bring rebels in the leading bloc (its `rebels`), with
     /// the pairs of values that set how many and the value that caps them, if any (its
     /// `rebels_most`): (lever, [(place, rate)], most).
@@ -893,12 +896,13 @@ fn read_entity(root: &Path, name: &str, spec: &Toml) -> Result<(Entity, Vec<u8>,
 
 /// Stage S29: the keys each kind of element takes (`HIDDEN_KEYS` are the loader's own, set on
 /// the elements it makes from a situation, a lag or a dilemma).
-const LEVER_KEYS: [&str; 17] = [
+const LEVER_KEYS: [&str; 18] = [
     "label",
     "doc",
     "type",
     "unit",
     "default",
+    "follows",
     "range",
     "group",
     "leaning",
@@ -2008,6 +2012,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
 
     check_weights(&entities, &sectors, &loader, &phases)?;
     let (legislature, capital_factors) = check_legislature(&merged[section("legislature")], &loader, format)?;
+    let follows = check_follows(&loader, format)?;
     let rebels = check_rebels(&loader, legislature.is_some())?;
     let taboos = check_taboos(&merged[section("taboo")], &loader, legislature.is_some_and(|l| l.capital.is_some()))?;
     let renamed = check_renamed(&merged[section("renamed")], &loader)?;
@@ -2060,6 +2065,7 @@ fn load_model_files(path: &Path, mod_dirs: &[PathBuf], origins: &mut HashMap<Str
         renamed,
         dilemmas,
         capital_factors,
+        follows,
         rebels,
         taboos,
     })
@@ -2796,6 +2802,31 @@ fn national_share(loader: &Loader, what: &str, name: &str) -> Result<usize> {
         Some(id) => Ok(id),
         None => model_err(format!("{what}: {name:?} must be a national real param, var or state of unit 1")),
     }
+}
+
+/// Stage S98: each lever's `follows`: a national var or state of the lever's own type and unit.
+fn check_follows(loader: &Loader, format: i64) -> Result<Vec<(usize, usize)>> {
+    let mut out = Vec::new();
+    for (id, d) in loader.symbols.iter().enumerate().filter(|(_, d)| d.kind == Kind::Lever) {
+        let Some(spec) = d.spec.get("follows") else { continue };
+        let what = format!("lever {}: 'follows'", d.name);
+        if format < 1 || d.spec.contains_key("dilemma") {
+            return model_err(format!("{what} is allowed only in format 1, on a lever that is no dilemma"));
+        }
+        let found = spec.as_str().and_then(|name| loader.sym_index.get(name)).copied().filter(|&i| {
+            let f = &loader.symbols[i];
+            matches!(f.kind, Kind::Var | Kind::State)
+                && (f.ty, f.money) == (d.ty, d.money)
+                && f.unit == d.unit
+                && f.dims.is_empty()
+                && f.entity.is_none()
+        });
+        match found {
+            Some(value) => out.push((id, value)),
+            None => return model_err(format!("{what} must name a national var or state of its type and unit")),
+        }
+    }
+    Ok(out)
 }
 
 fn check_rebels(loader: &Loader, legislature: bool) -> Result<Vec<LeverRebels>> {

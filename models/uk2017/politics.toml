@@ -168,6 +168,20 @@ next = "select(inflation_at_election < -0.5 or election_now, consumer_inflation_
 
 # ---- each household's change in real income, the pocketbook
 
+[param.settled_age_felt]
+doc = "The part of a pension lost to a rise already in law that voters count against the government: 23%. In the spring of 2018, 77% of people aged 54 to 64 expected their State Pension within a year of the age the law gave them (DWP, Attitudes and awareness before State Pension age, Research Report 1067; read). That those who knew hold it against nobody is a judgement"
+type = "real"
+unit = "1"
+value = 0.23
+
+[var.pension_lost_by_law]
+doc = "State Pension not paid because the age has risen by the timetable, beyond the age the player last set"
+type = "money"
+unit = "GBP/month/household"
+phase = "politics"
+entity = "household"
+expr = "round((state_pension1 * max(clamp(state_pension_age - age1, 0.0, 1.0) - clamp(state_pension_age_set - age1, 0.0, 1.0), 0.0) + state_pension2 * max(clamp(state_pension_age - age2, 0.0, 1.0) - clamp(state_pension_age_set - age2, 0.0, 1.0), 0.0) + state_pension3 * max(clamp(state_pension_age - age3, 0.0, 1.0) - clamp(state_pension_age_set - age3, 0.0, 1.0), 0.0) + state_pension4 * max(clamp(state_pension_age - age4, 0.0, 1.0) - clamp(state_pension_age_set - age4, 0.0, 1.0), 0.0)) * state_pension_level * trend_index / year)"
+
 [var.real_net_income]
 # Stage S14.5; the mortgages are in finances.toml.
 doc = "Net income less the change in mortgage payments since the first month, at consumer prices"
@@ -175,7 +189,7 @@ type = "real"
 unit = "GBP/month/household"
 phase = "politics"
 entity = "household"
-expr = "(net_income - mortgage_cost_change) / consumer_price_index"
+expr = "(net_income - mortgage_cost_change + (1.0 - settled_age_felt) * pension_lost_by_law) / consumer_price_index"
 
 [state.income_memory]
 doc = "Real net income, averaged over about a year (exponentially); 0 until the first month"

@@ -1820,6 +1820,17 @@ impl Simulation {
             let id = model.sym_index[&dilemma.name];
             self.store(id, Computed::One(Val::I(0)))?;
         }
+        // Stage S98: a lever that follows a value of the model holds it from the next step on, no
+        // further than its range. A bill moves the lever after this, as it does any other.
+        for &(id, value) in &model.follows {
+            let (lo, hi) = model.symbols[id].range.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
+            let held = match self.scal[value] {
+                Val::I(v) => Val::I((v as f64).clamp(lo, hi) as i64),
+                Val::F(v) => Val::F(v.clamp(lo, hi)),
+                flag => flag,
+            };
+            self.store(id, Computed::One(held))?;
+        }
         Ok(true)
     }
 

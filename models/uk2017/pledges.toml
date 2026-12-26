@@ -569,10 +569,10 @@ unit = "1"
 phase = "politics"
 expr = "pledge_net_migration_annual_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Cut the deficit below £35bn a year
+# ---------------------------------------------------------------- Cut the deficit below £32bn a year
 
 [param.pledge_budget_balance]
-doc = "Whether the government has pledged: Cut the deficit below £35bn a year"
+doc = "Whether the government has pledged: Cut the deficit below £32bn a year"
 type = "bool"
 unit = "1"
 value = false
@@ -587,7 +587,7 @@ value = -4681025239.05
 doc = "The pledge's target"
 type = "money"
 unit = "GBP/month"
-value = -2916666666.67
+value = -2666666666.67
 
 [param.pledge_budget_balance_stride]
 doc = "The deficit a new term's pledge asks for, as a share of GDP"
@@ -603,7 +603,7 @@ phase = "politics"
 expr = "round(0.0 - pledge_budget_balance_stride * gdp) - budget_balance"
 
 [var.pledge_budget_balance_taken]
-label = "Cut the deficit below £35bn a year"
+label = "Cut the deficit below £32bn a year"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -611,14 +611,14 @@ phase = "politics"
 expr = "pledge_budget_balance"
 
 [var.pledge_budget_balance_target]
-label = "Target: Cut the deficit below £35bn a year"
+label = "Target: Cut the deficit below £32bn a year"
 type = "money"
 unit = "GBP/month"
 phase = "politics"
 expr = "pledge_budget_balance_goal"
 
 [var.pledge_budget_balance_progress]
-label = "Progress: Cut the deficit below £35bn a year"
+label = "Progress: Cut the deficit below £32bn a year"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -627,7 +627,7 @@ phase = "politics"
 expr = "(budget_balance - pledge_budget_balance_start) / (pledge_budget_balance_goal - pledge_budget_balance_start)"
 
 [var.pledge_budget_balance_on_course]
-label = "On course: Cut the deficit below £35bn a year"
+label = "On course: Cut the deficit below £32bn a year"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"

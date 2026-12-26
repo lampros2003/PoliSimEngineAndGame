@@ -272,7 +272,7 @@ those goals (emissions': 68% below 1990). `tests/test_uk2017_renewed.py` holds t
 | Crime a year | 11.0 million | 10.9 million |
 | Emissions a year | 566 Mt | 474 Mt |
 | Net migration a year | 202,000 | 125,000 |
-| Budget deficit a year | £56bn | £35bn |
+| Budget deficit a year | £56bn | £32bn |
 
 ## Words
 
@@ -517,9 +517,8 @@ rises though nobody is poorer.
   at the economy's trend: about £46bn a year at the start. After no deal they fall with the homes sold. Without them what households hold in the bank fell by three
   tenths against the economy in ten years, and their spending with it.
 - The State Pension's bill follows the number of pensioners: the people of 65 and over in the population, less the women
-  whose State Pension age was still rising to 65 until November 2018. The age stays at 65 for the player to raise. The bill
-  is about £97bn, £100bn and £113bn in May 2018, 2019 and 2022 (DWP: £97bn, £99bn and £112bn in 2018/19, 2019/20 and
-  2022/23, with the age at 66 by then). The added pensioners pay 12p of income tax on each £1 of State Pension.
+  whose State Pension age was still rising to 65 until November 2018. Stage S98 took off those the later rises leave
+  without one. The added pensioners pay 12p of income tax on each £1 of State Pension.
 - The Bank's neutral rate rises: 0.5% in 2017, 0.75% by August 2018 and 1.16% by early 2024. A rise in Bank Rate that only
   keeps up with it does not hold back investment.
 
@@ -545,20 +544,56 @@ neutral rate standing at 0.75% until March 2020; and home loans that do not move
 moved a little so that their questions still come: a bank is in trouble at 5.4% unemployment in a recession, not 5.5%, and
 rail workers strike at 1.002 times 2017's lost days, not 1.0.
 
+## The State Pension age in law (stage S98)
+
+With nothing done the State Pension age rises as the law of June 2017 had it. From December 2018 to October 2020 it goes from 65 to 66 (Pensions Act
+2011, section 1). From April 2026 to March 2028 it goes from 66 to 67 (Pensions Act 2014, section 26). It is a real number and
+moves each month, by a table of the model (`state_pension_age_timetable`). The policy `follows` a state (docs/spec/06-model-format-1.md).
+
+- The card gives the age in force, the next age and its month. Its second setting, "Rises already in law", stops the rise. A bill that puts the
+  age below the law's stops it too. A bill that puts it higher goes faster, and the law's rises go on from there.
+- Someone in a year of age that is partly under the State Pension age draws that part of a pension, pays that part less National Insurance
+  relief and gets that part of the benefits for people of working age.
+- The State Pension's bill, in £bn, with a deal and nothing done (three games a side; both sides are the same to £0.1bn), beside DWP's tables of Spring 2019 (forecasts from
+  2019/20). Year 3 of the game is May 2019 to April 2020.
+
+  | | Year 2 | Year 3 | Year 4 | Year 5 | Year 10 |
+  |---|---|---|---|---|---|
+  | Before stage S98 | 98.4 | 102.2 | 106.2 | 110.7 | 135.8 |
+  | Now | 98.1 | 99.1 | 100.3 | 104.2 | 125.2 |
+  | DWP | 96.8 | 98.9 | 101.6 | 106.4 | - |
+
+- The deficit with a deal and nothing done, in £bn (Conservative / Labour): £43bn / £43bn in year 3, £40bn / £40bn in year 5 and £66bn / £64bn in year 10. It was
+  £45bn / £46bn, £46bn / £46bn and £75bn / £74bn.
+- Voters. A rise by the timetable was settled before the game began. 77% of people aged 54 to 64 expected their pension
+  within a year of the age the law gave them (DWP, Research Report 1067, 2018), so 23% of the pension lost by the timetable
+  counts against the government (`settled_age_felt`). A rise by a bill of the player's counts in full, as before.
+  The poverty it leaves among people of 65 is real, and voters judge it as they do any poverty. In all a rise by law costs
+  about 0.3 points of approval at its worst, and the same rise by a bill 0.8.
+  Judgement: those who knew hold nothing against it. The campaign over women's pension ages "was never likely to rally a mass movement" (H.
+  McCarthy, The Political Quarterly).
+- The labour force. 55,000 more people of 65 were in work with the age at 66 (Institute for Fiscal Studies, 2022). The
+  growth of the labour force is the forecasters', who had the law in it, so only an age off the law's timetable moves it: 55,000
+  for each year of age. That the year to 67 is worth the same is a judgement.
+- Household spending. The forecasters had the law in their growth too, so the pensions the timetable saves take nothing off what households
+  spend (`pension_saved_by_law`). An age off the timetable does. The lenders knew the law as well, so what it saves earns the government no lower rate (`borrowing_gap`). Both
+  are judgements. Without them voters and firms would feel a cut in spending that every forecast of 2017 already held.
+- The pledge on the deficit is £32bn, not £35bn. With a deal and nothing done the deficit in May 2022 is £36bn, where it was £41bn (the government's
+  own plan of March 2017 was £37bn on this measure). At £35bn the pledge was kept in 16 of 16 games with £5bn more for police and
+  a rise in two taxes, where it was kept in 5. At £32bn it is kept in 12.
+- Political capital. Stopping the rises costs 15: the floor of 3, and 2 for each £1bn of the £5.9bn a year that the rise to 66 saves.
+
 ## Known weaknesses
 
 - Stage S95: with nothing done unemployment still rises to about 4.5% in years six and seven, and is near 3.9% in years nine
   and ten with a deal. The OBR had 4.0% to 4.1%.
 - Stage S95: £1 more for schools adds about 35p to output from its eighth year, and £1 more for health 24p. It was 28p and
   21p. The OBR has nothing left after five years.
-- Stage S95: the State Pension age stays at 65 unless the player raises it. In law it was 66 from 2020 and 67 by 2028. A
-  player who promises a smaller deficit in the third term has to raise it to keep the promise.
-- Stage S96: the law of June 2017 took the age from 65 to 66 between December 2018 and October 2020 (Pensions Act 2011,
-  section 1), and from 66 to 67 between April 2026 and March 2028 (Pensions Act 2014, section 26). The engine moves a policy only by a bill or by
-  the answer to a question (`raise`), so a policy cannot follow a timetable. It needs a lever that can follow a state of the
-  model, a second setting on the card to stop the rises, and the pensions of people of 65 taken off step by step. With the
-  age raised by hand on about those dates and nothing else done, the deficit in year five is £41bn and not £45bn, and in year ten £64bn
-  and not £73bn, with a deal.
+- Stage S98: a bill that raises the State Pension age raises it at once. A real one would give years of notice.
+- Stage S98: a household record with someone of 65 loses a part of a pension while the age rises through that year of age. In
+  life some of them lose all of it and some none.
+- Stage S98: the household records hold 757,000 people of 65 and the population 671,000 (mid-2017), so the rises save about a tenth too much at
+  first.
 
 - Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
   to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which

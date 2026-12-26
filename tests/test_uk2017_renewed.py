@@ -32,9 +32,7 @@ TRIES = 8  # how often a bill is brought in a term
 ELECTIONS = (60, 120, 180)  # May 2022, 2027 and 2032
 # What a careful player has each pledge's policies at by the end of each term, against 2017's: PLANS in the first, then more.
 # ("x", k) scales the 2017 setting; ("=", v) sets it. Taxes rise by about £40bn a year by the end of the second, as they
-# did in the Budget of October 2024. The State Pension age follows the law of the time: 66 by October 2020 and 67 by 2028
-# (OBR, Fiscal sustainability report, July 2018, table 3.8). The game leaves it at 65 for the player to raise, and since stage
-# S95 its bill follows the number of pensioners.
+# did in the Budget of October 2024. The State Pension age rises by itself, as the law of 2017 had it (stage S98).
 LADDER = {
     "waiting_list": [{"spending_health": ("x", 1.17), "spending_social_care": ("x", 1.1)}, {"spending_health": ("x", 1.26), "spending_social_care": ("x", 1.15)}],
     "poverty_rate": [{"uc_child": ("x", 1.7), "local_housing_allowance": ("=", 1)}, {"uc_child": ("x", 2), "uc_taper": ("=", 0.55)}],
@@ -45,8 +43,8 @@ LADDER = {
     "emissions": [{"carbon_price": ("=", 100), "insulation_programme": ("=", 4e8), "petrol_ban_year": ("=", 2030), "onshore_wind": ("=", 3e8)},
                   {"fuel_duty": ("=", 68), "air_passenger_duty": ("=", 1.5), "ev_grant": ("=", 3000), "petrol_ban_year": ("=", 2028)}],
     "net_migration_annual": [{"visa_threshold": ("=", 45000)}, {"visa_threshold": ("=", 60000), "family_visa_income": ("=", 38700), "health_surcharge": ("=", 1000)}],
-    "budget_balance": [{"basic_rate": ("=", 0.22), "vat_rate": ("=", 0.225), "state_pension_age": ("=", 66)},
-                       {"basic_rate": ("=", 0.23), "higher_rate": ("=", 0.42), "state_pension_age": ("=", 67)}],
+    "budget_balance": [{"basic_rate": ("=", 0.22), "vat_rate": ("=", 0.225)},
+                       {"basic_rate": ("=", 0.23), "higher_rate": ("=", 0.42)}],
 }
 # The answers of a player who has the pledge in mind: the NHS and its staff paid for, the net zero law, no more refugees,
 # and nothing spent.
@@ -175,7 +173,7 @@ class Renewed(unittest.TestCase):
         """In every game but one at the most, whether the terms before were played with care or not.
 
         The one is the Conservatives' budget pledge of 2027 after no deal and ten years of nothing: these taxes (LADDER) end
-        £0.6bn to £11bn short of it on each of three seeds. With the basic rate at 25p, the higher at 45p and VAT at 25% it is kept."""
+        £0.2bn short of it on one of three seeds. With the basic rate at 25p, the higher at 45p and VAT at 25% it is kept."""
         kept = {}
         for pledges in self.games.values():
             for (way, term, row), (_, goal, _, care) in pledges.items():

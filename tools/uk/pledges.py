@@ -93,9 +93,11 @@ PLEDGES_2017 = [
     # Economic and fiscal outlook, March 2017, table 1.2; read), and £20.0bn more once student loans, a correction to
     # corporation tax and public pension funds are counted as the ONS has counted them since September 2019 (OBR,
     # Restated March 2019 forecast, table 1.9; read): £36.8bn. It was £30bn, which no plan of the time came to.
-    # With nothing done and a deal the deficit is about £38bn in 2022, and more with no deal.
-    ("budget_balance", "money", "GBP/month", -4681025239.05, -2916666666.67,
-     "Cut the deficit below £35bn a year"),
+    # With nothing done and a deal the deficit is about £36bn in 2022, close to that plan, and more with no deal. The pledge
+    # was £35bn, when nothing done came to £41bn: the State Pension age did not yet rise by law (stage S98), which takes
+    # £5bn off. £32bn asks for tax rises again: it is kept with a penny on income tax and lost in some games with £5bn more for police.
+    ("budget_balance", "money", "GBP/month", -4681025239.05, -2666666666.67,
+     "Cut the deficit below £32bn a year"),
 ]
 
 # The change a later term asks for, where the first's would not do. With nothing done the waiting list grows
