@@ -50,6 +50,21 @@ issuer = "government"
 unit = "GBP"
 issuer = "firms"
 
+[instrument.home_loans]
+unit = "GBP"
+issuer = "households"
+
+[account.household_home_loans]
+label = "Households' home loans"
+sector = "households"
+instrument = "home_loans"
+
+[account.bank_home_loans]
+label = "Home loans owed to lenders"
+sector = "banks"
+instrument = "home_loans"
+initial = 1360000000000
+
 [account.household_money]
 label = "Household deposits"
 sector = "households"

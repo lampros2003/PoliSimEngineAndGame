@@ -313,7 +313,8 @@ PARAMS = [
     # come from the state of the country give way once it is nearly full; the deck's dated questions
     # and the Brexit votes do not.
     ("term_questions", "int", 26, "The most questions put in five years; the scandals, the model's own questions and those from the state of the country give way to keep within it"),
-    ("strike_line", "real", 1.0, "Days lost to strikes, against 2017's, above which rail workers strike"),
+    # A judgement. Stage S95: 1.002, not 1.0, so that with unemployment a little lower the question still comes in September 2018.
+    ("strike_line", "real", 1.002, "Days lost to strikes, against 2017's, above which rail workers strike"),
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
     ("other_room", "real", 0.25, "How far from their place the other opposition parties still back the deal"),
@@ -1630,6 +1631,9 @@ def write(out_dir: Path) -> tuple[str, str]:
     patch("var", "business_investment", "round({base} * prev(events_investment_factor) * prev(events_investment_kept) * events_cut_investment)")
     patch("state", "sterling", "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months")
     patch("var", "productivity_target", "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring")
+    # New home loans less those paid back fell from £104bn in 2007 to £9bn in 2009, by nine tenths, as homes sold halved
+    # (Bank of England, LPMVTVJ; OBR, Fiscal risks report, July 2019, paragraph 2.54; read): 1.8% for each 1%.
+    patch("flow", "new_home_loans", "round({base} * max(1.0 - 1.8 * (1.0 - prev(events_homes_sold)), 0.0))")
     patch("flow", "consumption", "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))")
     # The world's shocks through the model's own channels (shocks(), below). With the
     # switch off (`world_events` 0) each formula is the model's own, so the game is as it was.

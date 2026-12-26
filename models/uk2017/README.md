@@ -105,8 +105,8 @@ elements are `events_...` and the client states their figures as it does the 202
   and the SNP (£1bn for Scotland, a public vote on the final deal, or vote by vote). The building
   safety review in June 2018 (`requires`: after the cladding question). Questions that come from
   the state (`state`): an NHS winter crisis (December to February, while the waiting list is over
-  4.1 million, until early 2021, at most every two years), rail strikes (strike days 1.3 times
-  2017's 276,000 a year or more, with private railways and no limits on strikes, once) and the party
+  4.1 million, until early 2021, at most every two years), rail strikes (strike days just above
+  2017's 276,000 a year, with private railways and no limits on strikes, once) and the party
   conference each September.
 - Stage S43.8: the partners' support, `events_partner_trust` (0 to 100, 60 at the start). Each
   answer states how far it moves it (`<q>_partner_<k>`). The partners' room on the deal is 1.0
@@ -468,12 +468,53 @@ Voters judge poverty by the first month's poverty line, raised only with prices.
 official one, 60% of the middle income of the day. A tax cut for most earners raises that line, so the official rate
 rises though nobody is poorer.
 
+## Three things a long game had left out (stage S95)
+
+- Home loans reach households as money. New loans less those paid back are 3.4% a year of the £1.36 trillion owed, grown
+  at the economy's trend: about £46bn a year at the start. After no deal they fall with the homes sold. Without them what households hold in the bank fell by three
+  tenths against the economy in ten years, and their spending with it.
+- The State Pension's bill follows the number of pensioners: the people of 65 and over in the population, less the women
+  whose State Pension age was still rising to 65 until November 2018. The age stays at 65 for the player to raise. The bill
+  is about £97bn, £100bn and £113bn in May 2018, 2019 and 2022 (DWP: £97bn, £99bn and £112bn in 2018/19, 2019/20 and
+  2022/23, with the age at 66 by then). The added pensioners pay 12p of income tax on each £1 of State Pension.
+- The Bank's neutral rate rises: 0.5% in 2017, 0.75% by August 2018 and 1.16% by early 2024. A rise in Bank Rate that only
+  keeps up with it does not hold back investment.
+
+The Bank's answer to prices and jobs now takes nine and a half months, not two and a half, so £6bn a year for the NHS moves the rate
+it wants by about 0.2 points. It moves a quarter point at a time unless it is three steps behind. Firms, home lenders and the
+lenders to the government look at the rate the Bank wants, not at the quarter point it stands on. Before that, one step sooner or
+later made £1 for schools add 40p to output in its sixth year, and the OBR has nothing left after five.
+
+Government bond yields leave out the slow rise in the neutral rate, as lenders already counted on it. The debt that costs Bank
+Rate stops at the £435bn of bonds the Bank held from 2017 to March 2020.
+
+Read:
+
+- Bank of England: net secured lending to individuals and the amount outstanding (LPMVTVJ and LPMVTXK), 2015 to 2020;
+  Monetary Policy Report, January 2020.
+- DWP: benefit expenditure and caseload tables, Spring Statement 2019. Pensions Act 2011, section 1.
+- OBR: Economic and fiscal outlook, March 2019, paragraphs 3.21 and 3.22. Fiscal sustainability report, July 2018, tables
+  3.8 and 3.10: the State Pension age in law is 66 by 2020 and 67 by 2028.
+
+Judgements, marked in the model: the nine and a half months, chosen so that £1 of building still adds 80p to output in its
+first year, the least the tests allow; the wait of the Bank from August 2018 to March 2020 and its size; the
+neutral rate standing at 0.75% until March 2020; and home loans that do not move with Bank Rate or home prices. Two lines
+moved a little so that their questions still come: a bank is in trouble at 5.4% unemployment in a recession, not 5.5%, and
+rail workers strike at 1.002 times 2017's lost days, not 1.0.
+
 ## Known weaknesses
+
+- Stage S95: with nothing done unemployment still rises to about 4.5% in years six and seven, and is near 3.9% in years nine
+  and ten with a deal. The OBR had 4.0% to 4.1%.
+- Stage S95: £1 more for schools adds about 35p to output from its eighth year, and £1 more for health 24p. It was 28p and
+  21p. The OBR has nothing left after five years.
+- Stage S95: the State Pension age stays at 65 unless the player raises it. In law it was 66 from 2020 and 67 by 2028. A
+  player who promises a smaller deficit in the third term has to raise it to keep the promise.
 
 - Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
   to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which
   is off.
-- Stage S67: £6bn a year for the NHS raises Bank Rate by up to about 0.32 points. HM Treasury's range makes it 0.15 to 0.35
+- Stage S67: £6bn a year for the NHS raises the rate the Bank wants by up to about 0.2 points. HM Treasury's range makes it 0.15 to 0.35
   (Further detail on HMT analysis of borrowing and interest rates, December 2023; read).
 - Stage S62: families capped, prisoners and rail journeys move with their paths and move no money by them. A path stands
   for what the accounts already hold.
@@ -528,20 +569,20 @@ rises though nobody is poorer.
 - Stage S54: homes built follow one rising path with nothing done. Bank Rate and house prices do not move it.
 - Stage S53: benefits held back by the benefit cap are a total. They are not taken from particular homes.
 - The pound moves consumer prices, exports and imports only. There is no exchange rate in the trade block.
-- Bank Rate follows its rule from 0.25%, in quarter points, at the Bank's eight meetings a year. With the pound's fall of 2016 still in
-  prices (`sterling_wedge`, CPI reached 3.1% in November 2017) and in exports
-  (`sterling_export_lift`), it goes to 0.5% in November 2017, as it did, and to 0.75% between May and
-  December 2018 (in fact in August).
-- With nothing done the deficit is about £54bn in 2017-18, £51bn in 2018-19 and £46bn in 2019-20 (ONS: £56bn,
-  £51bn and £50bn in 2017, 2018 and 2019). It stays near £50bn after that. Fuel, alcohol and tobacco duty stay the
-  same in cash, and the other receipts follow prices, as they did.
+- Bank Rate follows its rule from 0.25%, in quarter points, at the Bank's eight meetings a year. With nothing done it goes
+  to 0.5% in November 2017 and 0.75% in August 2018 and stays there to March 2020, as it did (stage S95). The wait from
+  August 2018 to March 2020 is a judgement: in it the Bank raises its rate only if the rate it wants is half a point above.
+- With nothing done the deficit is about £53bn in 2017-18, £48bn in 2018-19 and £46bn in 2019-20 (ONS: £56bn,
+  £51bn and £50bn in 2017, 2018 and 2019). It stays under £50bn to 2021-22 and then
+  rises to about £60bn in year eight and £75bn, 2.7% of GDP, in year ten with a deal, as there are
+  more pensioners. Fuel, alcohol and tobacco duty stay the same in cash, and the other receipts follow prices, as they did.
 - House prices follow prices, real household income (2% for each 1%), the homes built and mortgage rates.
-- After 2019 there is no pandemic. With nothing done unemployment peaks at 4.8% with a deal and 4.9% if Brexit is
-  stopped, and is 4.2% and 4.6% in year ten (stage S80; the OBR had 4.0% to 4.1% to 2023, and the Bank of England
+- After 2019 there is no pandemic. With nothing done unemployment peaks near 4.5% with a deal and 4.6% if Brexit is
+  stopped, and is 3.9% and 4.1% in year ten (stages S80 and S95; the OBR had 4.0% to 4.1% to 2023, and the Bank of England
   4.25% in the long run). Stopping Brexit lifts the pound by 8%, so inflation is near 1.2% and jobs are fewer for some
-  years, and Bank Rate stays near its floor. After no deal unemployment falls to about 3.7% from year eight, below
+  years, and Bank Rate falls to about 0.8%. After no deal unemployment falls to about 3.7% from year eight, below
   the published long-run rate.
-- Unemployment is 4.3% in May 2018 and 4.1% in May 2019 with nothing done. In fact it
+- Unemployment is 4.2% in May 2018 and 4.1% in May 2019 with nothing done. In fact it
   fell to 4.1% and 3.8%. The natural rate is the OBR's estimate of November 2017, 4.5%. It was
   cut later; using that would be hindsight.
 - The households' income tax is 98% of receipts, employer National Insurance 103% and Class 4 100%
@@ -560,7 +601,7 @@ rises though nobody is poorer.
 - Stage S43.9: the world's shocks are paths, not a model of a virus or a gas market. GDP is 10%
   down in 2020 and 2.3% to 3.5% above 2019 in 2022 (in fact about 1%). Unemployment peaks a
   few months late. Inflation peaks at about 11% in January 2023 (in fact October 2022) and falls
-  too fast in 2023. Bank Rate reaches about 3.5% (in fact 5.25%). Borrowing in 2020-21 is about
+  too fast in 2023. Bank Rate reaches about 4.5% (in fact 5.25%). Borrowing in 2020-21 is about
   13% of GDP (in fact about 15%). With the dates shifted, a long quiet stretch between shocks
   can come.
 
