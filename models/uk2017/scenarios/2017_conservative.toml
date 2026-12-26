@@ -211,7 +211,9 @@ stepped = ["bank_rate"]
 # What begins to move a statistic in one month, for that month's report: `row` turns from nought, `after`
 # months before the statistic moves (an account paid the month after).
 causes = [
-  { row = "events_payments_saved", after = 1, moves = "budget_balance", label = "Payments to the EU end" },
+  { row = "events_deal_payments_saved", after = 1, moves = "budget_balance", label = "Payments to the EU end" },
+  { row = "events_payments_freed", after = 1, moves = "budget_balance", label = "Promises made with EU money run out" },
+  { row = "events_tariffs", moves = "budget_balance", label = "Tariffs on imports begin" },
   { row = "events_settlement_now", after = 1, moves = "budget_balance", sign = -1, label = "The settlement with the EU" },
 ]
 

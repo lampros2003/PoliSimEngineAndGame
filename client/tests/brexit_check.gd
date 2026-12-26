@@ -271,8 +271,9 @@ func _setting_faults(name: String) -> String:
 
 ## The country leaves with no deal: the sheet put when exit day is close gives the months to it as the
 ## clock has them; the report of exit day calls its coming neither good nor bad; the card says what no
-## deal moves, not what set it off; the report of the month payments to the EU stop says so under the budget
-## balance; and why exports fell names its causes, not exports again ("" when so).
+## deal moves, not what set it off; in the month payments to the EU stop the budget balance does not jump,
+## and the Budget has the tariffs and what is spent in place of the payments; and why exports fell names its
+## causes, not exports again ("" when so).
 func _no_deal_faults() -> String:
 	if not await _load(SAVE_AT):
 		return "no deal: the save did not load"
@@ -310,14 +311,36 @@ func _no_deal_faults() -> String:
 		_answer_all()
 		await _settle()
 		await _run_month()
-		# Payments stop the month after exit day, and the budget balance jumps the month after that: the report
-		# says what moved it, under it.
+		# Payments stop the month after exit day, and the money goes on what the EU paid for here: the budget balance does
+		# not jump, and the report names no saving. Where it has the balance, the tariffs are under it.
 		if i == 1:
 			var told: Array = _report_lines("Most affected").map(func(line): return str(line["name"]))
 			var at := told.find("Budget balance")
-			if at < 0 or told.find("Payments to the EU end") != at + 1 or not main.report.visible:
-				return "no deal: payments to the EU have stopped and the report says %s" % [told]
+			if told.has("Payments to the EU end") or not main.report.visible:
+				return "no deal: the money for the EU is spent at home and the report says %s" % [told]
+			if at >= 0 and told.find("Tariffs on imports begin") != at + 1:
+				return "no deal: tariffs are paid and the report says %s" % [told]
+			var better := 12.0 * (float(main.latest_value("budget_balance")) - float(main.previous_value("budget_balance"))) / 1e11
+			if better > 3.0:
+				return "no deal: the budget balance is £%.1fbn a year better the month after" % better
 			await _shot("payments-end")
+			# The Budget has them as a line of its revenue, which was not there before.
+			main.report.dismiss()
+			main._dialog.close()  # election night, where one was called
+			main.open_overlay("budget")
+			await _settle()
+			var tariffs: Array = main.budget._lines.filter(func(line): return str(line["name"]) == "customs_duties")
+			if tariffs.size() != 1 or not tariffs[0]["button"].visible or str(tariffs[0]["button"].text) != "Tariffs on imports" \
+					or not str(tariffs[0]["cells"][0].text).begins_with("£"):
+				return "no deal: the Budget has no line of tariffs on imports"
+			# And what is spent in place of the payments, as a line of its spending.
+			var promises: Array = main.budget._lines.filter(func(line): return str(line["name"]) == "events_promises")
+			if promises.size() != 1 or not promises[0]["button"].visible or int(promises[0]["sign"]) != -1 \
+					or str(promises[0]["button"].text) != "Farms, science and regions after no deal" or not str(promises[0]["cells"][0].text).begins_with("£"):
+				return "no deal: the Budget has no line of what is spent in place of the payments to the EU"
+			await _shot("budget-tariffs")
+			main.close_overlay()
+			await _settle()
 	for d in main.unanswered_dilemmas():
 		if str(d["name"]) == "events_repair_talks" and str(d["doc"]).contains("months after"):
 			return "no deal: two months after exit day the sheet says \"%s\"" % d["doc"]  # it can wait: no count of months

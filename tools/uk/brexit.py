@@ -271,20 +271,45 @@ ECONOMY = {
 }
 
 # How far fewer homes are sold after no deal, by months since exit (OBR, Fiscal risks report, July 2019, table
-# 10.4, against sales of about 1.2 to 1.4 million a year; read): 7% in its first five months, then 25%, 23%, 16%
-# and 12% a year. Offices and shops sell about as many fewer (paragraph 10.15).
-NO_DEAL_SALES = [(0.0, 0.0), (5.0, 0.14), (11.0, 0.25), (23.0, 0.23), (35.0, 0.16), (47.0, 0.12), (53.0, 0.11)]
+# 10.4, against sales of about 1.2 to 1.4 million a year; read): 82,000 in its first five months, a sixth of them, then 25%,
+# 23%, 16% and 12% a year. (Stage S97: the first months had 7%, which is the 82,000 against a whole year's.) Offices and shops sell about as many fewer (paragraph 10.15).
+NO_DEAL_SALES = [(0.0, 0.1), (1.0, 0.14), (5.0, 0.2), (11.0, 0.25), (23.0, 0.23), (35.0, 0.16), (47.0, 0.12), (53.0, 0.11)]
 
 # How much lower business investment is after no deal beside what uncertainty and lower sales do, by months since exit.
 # The OBR has it 11% below its forecast with a deal in 2020, 14% in 2021, 12% in 2022 and 8% in 2023 (Fiscal risks
-# report, July 2019, table 10.2; read). The game had it 9%, 7%, 3% and 3% lower, so jobs came back in two years.
-# With this it is about 12%, 13%, 10% and 8.5% lower.
-NO_DEAL_INVESTMENT = [(0.0, 0.0), (8.0, 0.02), (20.0, 0.042), (32.0, 0.046), (44.0, 0.025), (72.0, 0.0)]
+# report, July 2019, table 10.2; read). With this it is about 11%, 14%, 11% and 8% lower.
+NO_DEAL_INVESTMENT = [(0.0, 0.0), (8.0, 0.01), (20.0, 0.05), (32.0, 0.047), (44.0, 0.025), (72.0, 0.0)]
 
 # How much less households spend after no deal beside what lower incomes do. The OBR has them spend 2.7% less in cash
-# in 2020-21, 3.5% in 2021-22, 3.3% in 2022-23 and 2.1% in 2023-24 (table 10.4; read). The game had them spend up to
-# 1% more. With this it is 2.7%, 2.7%, 2.5% and 2.4% less.
-NO_DEAL_SPENDING = [(0.0, 0.0), (5.0, 0.018), (11.0, 0.026), (23.0, 0.024), (35.0, 0.032), (47.0, 0.04), (84.0, 0.0)]
+# in 2020, 3.5% in 2021, 3.3% in 2022 and 2.1% in 2023 (table 10.4; read). With this it is 2.3%, 3.6%, 3.4% and 2.4% less.
+NO_DEAL_SPENDING = [(0.0, 0.0), (5.0, 0.018), (11.0, 0.027), (20.0, 0.03), (32.0, 0.034), (44.0, 0.031), (56.0, 0.022), (84.0, 0.0)]
+
+# How much less each hour of work makes after no deal beside the slow loss of the barriers, by months since exit. Firms keep
+# workers they have less work for. The OBR has output per hour 0.2% below its forecast with a deal in 2019, 1.8% in 2020,
+# 2.2% in 2021, 1.9% in 2022, 1.3% in 2023 and 1.1% in early 2024 (table 10.2 and paragraph 10.12; read). The slow loss gives
+# 0.3%, 0.6%, 0.9% and 1.1% of it. Pay follows, so more keep their jobs: the OBR has 0.4 million fewer in work at most.
+NO_DEAL_HOARDING = [(0.0, 0.0), (8.0, 0.016), (20.0, 0.015), (32.0, 0.005), (44.0, 0.0)]
+
+# How much less VAT comes in after no deal beside what lower spending takes, as a share of it, by months since exit. The OBR
+# (paragraph 10.28; read) has homes and firms that cannot claim VAT back, people putting off cars and furniture, and a point
+# more of the VAT owed not paid in 2020-21 and 2021-22, as firms run short of cash. The sizes are its fall in VAT, £6.4bn,
+# £7.4bn, £6.4bn and £4.2bn a year (table 10.7), less the £4bn to £5bn that lower spending takes in the game. VAT is about £155bn a year.
+NO_DEAL_VAT = [(0.0, 0.0), (5.0, 0.011), (11.0, 0.0135), (23.0, 0.0185), (35.0, 0.014), (47.0, 0.004), (55.0, 0.0)]
+
+# What UK projects had still to get from the EU after 2020, in £bn for each year from 2021 to 2026, out of what the EU had
+# promised by then: £3.5bn, £2.8bn, £2.1bn, £0.9bn, £0.6bn and £0.2bn (National Audit Office, Exiting the EU: the financial
+# settlement, April 2018, figure 10, from HM Treasury's figures in euros at its rate of 0.895; read). After no deal the
+# government had promised to pay them itself: projects in the regions to the end of 2023, and science projects for as long as they
+# run (HM Treasury, the government's guarantee for EU-funded programmes if there's no Brexit deal; read).
+PROJECTS = [3.5, 2.8, 2.1, 0.9, 0.6, 0.2]
+
+# Tariffs on imports after no deal, as a share of all that is bought from the EU and from elsewhere. The OBR has them
+# raise £3.8bn in the first twelve months, on the government's list of March 2019, three quarters of it on goods from
+# the EU; then, at the rates the EU charges others, £6.3bn a year on goods from the EU, beside what the rest of the
+# world's goods paid already, £3.3bn in 2018-19 (Fiscal risks report, July 2019, box 10.1; read). The shares are of
+# 2017's imports of goods and services, £354.5bn from the EU and £323.2bn from elsewhere
+# (models/uk2017/data/trade_partners.csv), so the money moves with trade.
+TARIFFS = {"eu_first": 0.75 * 3.8 / 354.5, "rest_first": 0.25 * 3.8 / 323.2, "eu": 6.3 / 354.5, "rest": 3.3 / 323.2}
 
 # Uncertainty over Brexit in mid-2017 (the state's first value and the level business
 # investment and the pound are measured from).
@@ -344,12 +369,12 @@ PARAMS = [
     # The OBR's no-deal stress test (Fiscal risks report, July 2019, paragraph 10.15; read): prices fall by almost
     # 10% from the start of 2019 to mid-2021, about 14% below its forecast with a deal, and stay almost 13% below.
     # The Bank's worst cases (EU withdrawal scenarios, November 2018, table 3.2.3; read) are 14% and 30%. Lower
-    # incomes take about 4% in the model; this is the rest: dearer and scarcer mortgages, and fewer buyers.
-    ("no_deal_house_prices", "real", 0.12, "How much lower house prices are heading after leaving with no deal, at its full barriers, beside what lower incomes do"),
+    # incomes take 4% to 5% in the model; this is the rest: dearer and scarcer mortgages, and fewer buyers.
+    ("no_deal_house_prices", "real", 0.105, "How much lower house prices are heading after leaving with no deal, at its full barriers, beside what lower incomes do"),
     # The taxes on homes and capital after no deal (the same report, tables 10.4, 10.7 and 10.10; read).
-    ("no_deal_stamp_response", "real", 2.5, "How far stamp duty falls with house prices after no deal: its share kept is that of house prices to this power, as thresholds stay the same in cash and offices and shops fall further in price"),
-    ("no_deal_gains_response", "real", 2.2, "How far capital gains tax falls with house prices after no deal, the same way: homes and shares both sell for less"),
-    ("no_deal_estates_response", "real", 1.1, "How far inheritance tax falls with house prices after no deal, the same way: homes are about half of what estates are worth"),
+    ("no_deal_stamp_response", "real", 2.85, "How far stamp duty falls with house prices after no deal: its share kept is that of house prices to this power, as thresholds stay the same in cash and offices and shops fall further in price"),
+    ("no_deal_gains_response", "real", 2.5, "How far capital gains tax falls with house prices after no deal, the same way: homes and shares both sell for less"),
+    ("no_deal_estates_response", "real", 1.25, "How far inheritance tax falls with house prices after no deal, the same way: homes are about half of what estates are worth"),
     ("sterling_months", "real", 2.0, "Months over which the pound follows events, exponentially"),
     ("export_response", "real", 2.5, "How far exports to the EU fall for each unit of barrier"),
     ("import_response", "real", 1.2, "How far imports from the EU fall for each unit of barrier: set so that imports and exports fall by about as much (OBR, Fiscal risks report, July 2019, paragraph 10.11)"),
@@ -361,6 +386,10 @@ PARAMS = [
     # slower path (it was 1.2).
     ("no_deal_loss_months", "real", 120.0, "Months over which what no deal takes off output per job builds up"),
     ("no_deal_extra", "real", 1.64, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
+    ("tariff_eu_first", "real", round(TARIFFS["eu_first"], 4), "Tariffs in the first year after no deal, as a share of all imports from the EU: £2.85bn a year (OBR, Fiscal risks report, July 2019, box 10.1)"),
+    ("tariff_rest_first", "real", round(TARIFFS["rest_first"], 4), "Tariffs in the first year after no deal, as a share of all imports from outside the EU: £0.95bn a year (the same)"),
+    ("tariff_eu", "real", round(TARIFFS["eu"], 4), "Tariffs from the second year after no deal, as a share of all imports from the EU: £6.3bn a year (the same)"),
+    ("tariff_rest", "real", round(TARIFFS["rest"], 4), "Tariffs from the second year after no deal, as a share of all imports from outside the EU: £3.3bn a year (the same)"),
     ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
     ("settlement_months", "int", 96, "Months over which the rest of the settlement is paid after a deal's transition"),
     ("force_ending", "int", 0, "For the checks and the measures: the ending on exit day whatever the Commons does (1 a deal, 2 no deal, 4 stayed); 0 for none"),
@@ -699,7 +728,7 @@ QUESTIONS = [
      "doc": "The country has left with no deal. Lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open",
      "plate": {"icon": "trade-barriers", "tone": "brick", "beside": ["exports", "exports"]},
      "options": [
-         O("deal", "Pay and seek a basic deal", "Barriers fall. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down",
+         O("deal", "Pay and seek a basic deal", "Barriers fall and tariffs with the EU end. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down",
            {"subsidies": "round({base} * select({age} < 24, 1.04, 1.0))",
             "business_confidence_target": "{base} + select({age} < 12, 4.0, 0.0)",
             "government_standing": standing(12, leave=-0.02)}, move=-1.0, capital=8.0),
@@ -1012,6 +1041,9 @@ def write(out_dir: Path) -> tuple[str, str]:
     add("param", "events_settlement", type="money", unit="GBP/month", value=200000000,
         doc="The rest of the settlement with the EU paid each month after a deal's transition, about £2.4bn a year: with the payments in the transition about £35bn in all")
 
+    add("param", "events_interest_received", type="money", unit="GBP/month", value=round(1.5e9 / 0.6 / 12),
+        doc="What each point on Bank Rate adds to the interest the government is paid on its loans and deposits, a month: £1.5bn a year for 0.6 points (OBR, Fiscal risks report, July 2019, paragraph 10.39)")
+
     # ------------------------------------------------------------------ the Commons
     lines.append("# ---------------------------------------------------------------- the Commons and the line\n")
     # Named, as "why it moved" names it under Exit day.
@@ -1178,7 +1210,13 @@ def write(out_dir: Path) -> tuple[str, str]:
             # A question from the state of the country waits for room, as the model's own do:
             # none while two others are put next month, counting the questions of this kind before it.
             when = f"({q['start']}) and events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < 2"
-            when = f"{when} and events_room_left"  # They give way when the game is nearly full
+            room = "events_room_left"  # They give way when the game is nearly full
+            if q["name"] == "conference":
+                # After no deal the conference may take the last place. A bank in trouble took it in some terms, and the
+                # last year and a half had no question (stage S97).
+                room = (f"(events_room_left or events_brexit_stage == 2 and events_repair_talks_choice > 0 and events_asked + events_open_now"
+                        f" + events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < events_term_questions)")
+            when = f"{when} and {room}"
         elif q.get("world"):
             # A question of the world's shocks, in its shock's month (moved by the shift) or a
             # month or two after while two others are put, counting the other dated questions that can
@@ -1442,7 +1480,28 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="How much lower net migration from the EU is now, a year")
     var("events_payments_ended", "bool", "events_out_months >= 0.0", initial=False, doc="Whether net payments to the EU have ended")
     var("events_payments_saved", "money", "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_money, 0.0, 1.0))), 0)",
-        unit="GBP/month", initial=0, doc="Net payments to the EU no longer made this month: all of them, or part in the single market")
+        unit="GBP/month", initial=0, label="Payments to the EU no longer made", doc="Net payments to the EU no longer made this month: all of them, or part in the single market")
+    # After no deal the money goes on what the government had promised with it. Its policy was to spend all it saved on farm
+    # support, industry and science (OBR, Fiscal risks report, July 2019, paragraph 10.22 and table 10.9: the same sum is spent with
+    # a deal and with none). To the end of 2020, when the promises to the farms and for new projects run out, that is all of it; then
+    # what the projects under way had still to get (PROJECTS). The rest is saved.
+    years = [f"events_month <= {DEC_2020 + 12 * n}, {number(round(b / 12, 4))}" for n, b in enumerate(PROJECTS, 1)]
+    projects = "0.0"
+    for one in reversed(years):
+        projects = f"select({one}, {projects})"
+    var("events_promises_due", "money", f"select(events_brexit_stage == 2, select(events_month <= events_transition_end, events_payments_saved, min(events_payments_saved, round(events_billion * {projects}))), 0)",
+        unit="GBP/month", initial=0, label="Promised to farms, science and regions", doc="What the government has to spend this month in place of the payments to the EU, after leaving with no deal")
+    # What the month's report names under the budget balance: the end of payments with a deal, and with none, where they go on
+    # what was promised, the month those promises start to run out.
+    var("events_deal_payments_saved", "money", "select(events_brexit_stage == 2, 0, events_payments_saved)", unit="GBP/month", initial=0,
+        doc="Net payments to the EU no longer made this month, after leaving with a deal")
+    var("events_payments_freed", "money", "select(events_brexit_stage == 2, events_payments_saved - events_promises_due, 0)", unit="GBP/month", initial=0,
+        doc="Net payments to the EU no longer made this month, less what is spent in their place after leaving with no deal")
+    # Tariffs after no deal. Those on goods from the EU end if talks reach a basic deal (the trade place down to 3, a free
+    # trade deal). Before exit the duty on goods from elsewhere went to the EU, so it was in prices and not in receipts.
+    for name, other in (("eu", " * select(events_deal_place > 3.001, 1.0, 0.0)"), ("rest", "")):
+        var(f"events_tariff_on_{name}", "real", f"select(events_brexit_stage == 2, select(events_out_months < 12.0, events_tariff_{name}_first, events_tariff_{name}){other}, 0.0)",
+            initial=0.0, label=f"Tariffs on imports from {'the EU' if name == 'eu' else 'outside the EU'}", doc=f"Tariffs on imports from {'the EU' if name == 'eu' else 'outside the EU'}, as a share of them: none before exit or with a deal")
     var("events_settlement_part", "real", f"max(events_deal_bill - {TRANSITION_BILL}, 0.0) / {MONEY_BILL[2] - TRANSITION_BILL}", initial=1.0,
         doc="The settlement left after the transition, as a share of what £35bn leaves, by the money part of the deal")
     var("events_settlement_now", "money",
@@ -1485,14 +1544,31 @@ def write(out_dir: Path) -> tuple[str, str]:
 
     # Homes and capital after no deal: what the barriers take off house prices, as they follow (statistics.toml),
     # and the homes sold. Stamp duty, capital gains tax and inheritance tax fall with them.
+    # Buyers look ahead: prices turn at exit, by the barriers to come and not those in place. The OBR has them 7.5% below its
+    # forecast with a deal over 2020 and 13.6% over 2021 (table 10.2).
+    var("events_house_fall_target", "real",
+        f"select(events_brexit_stage == 2, events_no_deal_house_prices * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 0.0)", plain=True, initial=0.0,
+        doc="How much lower house prices are heading after leaving with no deal, beside what lower incomes do")
     state("events_house_fall", "real", 0.0,
-          "events_house_fall + (select(events_brexit_stage == 2, events_no_deal_house_prices * events_barrier / events_barrier_most, 0.0) - events_house_fall) / 12.0",
+          "events_house_fall + (events_house_fall_target - events_house_fall) / 12.0",
           label="House prices lost to no deal", doc="How much lower house prices are after leaving with no deal, beside what lower incomes do")
-    for name, points in (("sales", NO_DEAL_SALES), ("investment", NO_DEAL_INVESTMENT), ("spending", NO_DEAL_SPENDING)):
+    for name, points in (("sales", NO_DEAL_SALES), ("investment", NO_DEAL_INVESTMENT), ("spending", NO_DEAL_SPENDING), ("hoarding", NO_DEAL_HOARDING), ("vat", NO_DEAL_VAT)):
         points = ", ".join(f"{{ x = {x}, y = {y} }}" for x, y in points)
         lines.append(f'[table.events_no_deal_{name}]\nkind = "curve"\nx_unit = "1"\nunit = "1"\npoints = [{points}]\n')
     var("events_investment_kept", "real", "select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_investment), 1.0)", plain=True, initial=1.0,
         label="Leaving with no deal", doc="Business investment after leaving with no deal, beside what uncertainty and lower sales do to it")
+    var("events_hours_lost", "real", "select(events_brexit_stage == 2, curve(events_out_months, events_no_deal_hoarding), 0.0)", plain=True, initial=0.0,
+        label="Leaving with no deal", doc="How much less each hour of work makes after leaving with no deal, as firms keep workers they have less work for")
+    var("events_hours_lost_now", "real", "(1.0 - events_hours_lost) / (1.0 - prev(events_hours_lost)) - 1.0", plain=True, initial=0.0,
+        label="Leaving with no deal", doc="What less work in each hour does to pay this month, after leaving with no deal")
+    var("events_vat_lost", "real", "select(events_brexit_stage == 2, curve(events_out_months, events_no_deal_vat), 0.0)", plain=True, initial=0.0,
+        label="Leaving with no deal", doc="How much less VAT comes in after leaving with no deal, beside what lower spending takes")
+    # What firms sold, how much of their income they paid out and Bank Rate, as the country left: what follows is measured from them.
+    for name, start, doc in (("sales", "private_demand / trend_index", "What firms sold in a month when the country left, against the economy's trend"),
+                             ("payout", "payout_factor", "What firms paid out against their usual share when the country left"),
+                             ("bank_rate", "bank_rate", "Bank Rate when the country left")):
+        var(f"events_{name}_at_exit", "real", f"select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_{name}_at_exit), {start})",
+            initial=0.0, plain=None if name == "sales" else True, unit="GBP/month" if name == "sales" else "1", doc=doc)
     var("events_homes_sold", "real",
         f"select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 1.0)", plain=True, initial=1.0,
         doc="Homes, offices and shops sold after leaving with no deal, against those sold with a deal")
@@ -1605,14 +1681,34 @@ def write(out_dir: Path) -> tuple[str, str]:
     # An election called early judges the pledges in full, on their course so far.
     patch("var", "pledge_weight", "select(events_election_month > 0 and events_month == events_election_month"
           " and pledge_term and not pledge_opening, 1.0, {base})")
-    # The barriers of Brexit are frictions (checks, rules of origin, rules on services),
-    # not tariffs: they cut trade with the EU each way and raise import prices, and raise no revenue.
+    # The barriers of Brexit are what checks, rules and tariffs cost, as a share of prices: they cut trade with the EU each
+    # way and raise import prices. After no deal the tariffs among them are paid to the government.
     patch("var", "exports_by_partner", "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)")
     patch("var", "imports_by_partner", "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)")
     # Firms at home sell in place of the imports the barriers keep out, and take workers for it, as under a tariff.
     patch("var", "tariff_home_goods", "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)")
-    patch("var", "tax_wedge_target", "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand")
+    var("events_tariffs", "money", "round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0] + prev(events_tariff_on_rest) * (sum(imports_by_partner, partner) - imports_by_partner[partner: 0]))",
+        unit="GBP/month", initial=0, phase="spending", label="Tariffs after leaving with no deal", doc="Tariffs paid this month after leaving with no deal")
+    patch("flow", "customs_duties", "{base} + events_tariffs")
+    # Tariffs on goods from the EU are a new cost to firms, so their profits and corporation tax are lower. Those on the rest are not new.
+    patch("var", "operating_profit", "{base} - round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0]) - events_payout_held")
+    # What firms hold back from owners when cash is short is still profit, and taxed: only what the slump takes from both lowers it.
+    # The OBR has profits outside oil 6.3% below its forecast with a deal in 2020 and 6.7% in 2021 (table 10.2).
+    var("events_payout_held", "money", "select(prev(events_brexit_stage) == 2, round(other_income * (prev(events_payout_at_exit) / payout_factor - 1.0)), 0)", unit="GBP/month", phase="spending", initial=0,
+        doc="What firms no longer pay out since leaving with no deal, against their usual share of what they sell")
+    # The barriers have raised prices by the tariffs already, so what is paid in tariffs does not raise them again.
+    patch("var", "tax_wedge_target", "{base} + (cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] - tariff_pass_through * events_tariffs) / private_demand")
+    # The Bank looks through what the barriers add to prices after no deal, as it does what the pound adds: the OBR has it cut
+    # Bank Rate to about 0.2% by the end of 2020 (paragraph 10.16). The Bank's own worst cases of November 2018 had it rise, to 1.8% or 5.5%.
+    var("events_barrier_prices", "real", "prev(events_barrier_prices) + (select(prev(events_brexit_stage) == 2, cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand, 0.0) - prev(events_barrier_prices)) / price_adjust_months",
+        initial=0.0, phase="accounts", doc="What the barriers to trade with the EU have added to shop prices since leaving with no deal")
+    var("events_barrier_inflation", "real", "prev(events_barrier_inflation) + (12.0 * (events_barrier_prices - prev(events_barrier_prices)) - prev(events_barrier_inflation)) / 6.0",
+        initial=0.0, phase="accounts", label="Inflation from the barriers to EU trade", doc="The part of consumer inflation that comes from the barriers to trade with the EU after leaving with no deal")
     patch("flow", "transfers_abroad", "{base} - prev(events_payments_saved) + prev(events_settlement_now)")
+    # Farm support and grants: cash to firms, as subsidies are.
+    add("flow", "events_promises", label="Farms, science and regions after no deal", **{"from": "government", "to": "firms"}, phase="spending",
+        doc="What the government spends in place of the payments to the EU after leaving with no deal: farm support, science and projects in the regions that the EU paid for", expr="prev(events_promises_due)")
+    patch("var", "public_spending", "{base} + events_promises")
     patch("var", "policy_migration_factor", "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))")
     # A new term's pledge asks for a fifth less than where net migration is going, not than where it stands: with a deal
     # free movement ends in the months about the election of 2022, and the fall it brings kept the pledge with nothing done.
@@ -1621,7 +1717,18 @@ def write(out_dir: Path) -> tuple[str, str]:
     patch("flow", "public_pay", "round({base} * events_pay_award)")
     patch("var", "public_real_pay", "{base} * events_pay_award")
     # House prices after no deal fall with the barriers, over a year, and less if talks repair some trade.
-    patch("var", "house_price_target", "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))")
+    patch("var", "house_price_target", "{base} * (1.0 - prev(events_house_fall_target))")
+    # Business rates follow the stock of buildings, not sales: they are "little changed" in the OBR's stress test, as in the
+    # crisis of 2008 (paragraph 10.38). Stamp duty follows homes sold (below), not sales.
+    var("events_sales_lost", "real", "select(prev(events_brexit_stage) == 2, 1.0 - private_demand / (prev(events_sales_at_exit) * trend_index), 0.0)", plain=True, phase="spending", initial=0.0,
+        doc="How much less firms sell than when the country left with no deal, against the economy's trend")
+    patch("flow", "production_taxes", "{base} + round((business_rates_2017 + stamp_duty_2017) * trend_index * events_sales_lost)")
+    patch("flow", "vat", "round({base} * (1.0 - prev(events_vat_lost)))")
+    patch("flow", "other_receipts", "{base} + round(events_interest_received * trend_index * select(prev(events_brexit_stage) == 2, 100.0 * (prev(bank_rate) - prev(events_bank_rate_at_exit)), 0.0))")
+    # Less work in each hour lowers pay, as slower output per job does. Exports keep to what jobs can make.
+    patch("state", "private_pay_per_worker", "{base} * (1.0 + prev(events_hours_lost_now))")
+    patch("var", "pay_ahead", "({base} + 1.0) / (1.0 - prev(events_hours_lost)) - 1.0")
+    patch("var", "output_per_hour", "{base} * (1.0 - prev(events_hours_lost))")
     # The taxes on homes and capital fall after no deal with prices and sales.
     patch("var", "policy_stamp_duties", "{base} - round((stamp_duty_2017 * trend_index + {base}) * (1.0 - prev(events_homes_sold) * pow(1.0 - prev(events_house_fall), events_no_deal_stamp_response)))")
     patch("var", "cgt_change", "{base} - round((cgt_2017 * trend_index + {base}) * (1.0 - pow(1.0 - prev(events_house_fall), events_no_deal_gains_response)))")
@@ -1638,7 +1745,10 @@ def write(out_dir: Path) -> tuple[str, str]:
     # The world's shocks through the model's own channels (shocks(), below). With the
     # switch off (`world_events` 0) each formula is the model's own, so the game is as it was.
     for kind, name, expr in WORLD_PATCHES:
-        patch(kind, name, f"select(world_events == 1, {expr}, {{base}})")
+        formula = f"select(world_events == 1, {expr}, {{base}})"
+        if name == "bank_rate_rule":  # and it looks through the barriers' prices after no deal (above)
+            formula = f"max({formula} - bank_rate_inflation_weight * events_barrier_inflation, bank_rate_floor)"
+        patch(kind, name, formula)
     text = "\n".join(lines).rstrip() + "\n"
     dated = " + ".join(f"select(events_{q['name']}_starts, 1, 0)" for q in QUESTIONS if not q.get("brexit") and not q.get("state")) or "0"
     text = text.replace("[var.events_brexit_opening]", f'[var.events_dated_opening]\ndoc = "How many questions of the years are put next month"\ntype = "int"\nunit = "1"\nphase = "politics"\nexpr = "{dated}"\n\n[var.events_brexit_opening]', 1)
