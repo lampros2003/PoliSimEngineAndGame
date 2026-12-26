@@ -2572,28 +2572,43 @@ type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age1 >= state_pension_age, select(age1 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension1)"
+expr = "select(age1 >= state_pension_age_2017, 0 - round(state_pension1 * clamp(state_pension_age - age1, 0.0, 1.0)), round(state_pension_average * clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)))"
 
 [var.state_pension_age_change2]
 type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age2 >= state_pension_age, select(age2 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension2)"
+expr = "select(age2 >= state_pension_age_2017, 0 - round(state_pension2 * clamp(state_pension_age - age2, 0.0, 1.0)), round(state_pension_average * clamp(age2 + 1.0 - state_pension_age, 0.0, 1.0)))"
 
 [var.state_pension_age_change3]
 type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age3 >= state_pension_age, select(age3 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension3)"
+expr = "select(age3 >= state_pension_age_2017, 0 - round(state_pension3 * clamp(state_pension_age - age3, 0.0, 1.0)), round(state_pension_average * clamp(age3 + 1.0 - state_pension_age, 0.0, 1.0)))"
 
 [var.state_pension_age_change4]
 type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age4 >= state_pension_age, select(age4 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension4)"
+expr = "select(age4 >= state_pension_age_2017, 0 - round(state_pension4 * clamp(state_pension_age - age4, 0.0, 1.0)), round(state_pension_average * clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0)))"
+
+[var.pension_age_people]
+label = "People between the State Pension age and 2017's"
+doc = "People of 65 and over who are under the State Pension age, or people under 65 who are over it, in the population as it ages"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "sum(population * select(coord(age) >= state_pension_age_2017, clamp(state_pension_age - coord(age), 0.0, 1.0), clamp(coord(age) + 1.0 - state_pension_age, 0.0, 1.0)), region, sex, age)"
+
+[var.pension_age_people_in_records]
+doc = "The same people in the household records, which hold too many aged 65: 757,000, and the population 671,000 in mid-2017 (ONS)"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "wsum(household, (select(adults >= 1, select(age1 >= state_pension_age_2017, clamp(state_pension_age - age1, 0.0, 1.0), clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 2, select(age2 >= state_pension_age_2017, clamp(state_pension_age - age2, 0.0, 1.0), clamp(age2 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 3, select(age3 >= state_pension_age_2017, clamp(state_pension_age - age3, 0.0, 1.0), clamp(age3 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 4, select(age4 >= state_pension_age_2017, clamp(state_pension_age - age4, 0.0, 1.0), clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0)) * person_each)"
 
 [var.state_pension_age_cost]
 label = "State Pension age: change in what is paid"
@@ -2601,9 +2616,18 @@ doc = "State Pensions paid to people newly over the age, less those no longer pa
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * pensioners_index) * trend_index)"
+expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * safe_div(pension_age_people, pension_age_people_in_records, 1.0)) * trend_index)"
 
-[lever.state_pension_age]'''
+[var.pension_saved_by_law]
+label = "State Pension saved by the law of 2017"
+doc = "State Pensions the rises of the timetable save, whatever the age is now. Households spend as the forecasts of 2017 had it, with the law in them, so only an age off the law's moves what they spend"
+type = "real"
+unit = "GBP/month"
+phase = "labour"
+expr = "sum(population * select(coord(age) >= state_pension_age_2017, clamp(curve(months_elapsed * 1.0, state_pension_age_timetable) - coord(age), 0.0, 1.0), 0.0), region, sex, age) * state_pension_average / person_each / year * (benefits_bill / state_pension_base * state_pension_uprated) * trend_index"
+
+[lever.state_pension_age]
+follows = "state_pension_age_due"'''
 
 [[edit]]
 file = "households.toml"
@@ -3779,3 +3803,62 @@ new = '''(recession and unemployment_rate > 0.0495)'''
 file = "trade.toml"
 old = '''label = "Customs duties"'''
 new = '''label = "Tariffs on imports"'''
+
+# ---- Stage S98: the State Pension age rises as the law of June 2017 had it (tools/uk/new_policies.py, "The State Pension
+# age in law"). A rise by the timetable was settled before the game began, so voters feel only a part of it. The campaign over
+# women's pension ages "was never likely to rally a mass movement" (H. McCarthy, The Political Quarterly, digest; read).
+[[edit]]
+file = "politics.toml"
+old = '''[var.real_net_income]'''
+new = '''[param.settled_age_felt]
+doc = "The part of a pension lost to a rise already in law that voters count against the government: 23%. In the spring of 2018, 77% of people aged 54 to 64 expected their State Pension within a year of the age the law gave them (DWP, Attitudes and awareness before State Pension age, Research Report 1067; read). That those who knew hold it against nobody is a judgement"
+type = "real"
+unit = "1"
+value = 0.23
+
+[var.pension_lost_by_law]
+doc = "State Pension not paid because the age has risen by the timetable, beyond the age the player last set"
+type = "money"
+unit = "GBP/month/household"
+phase = "politics"
+entity = "household"
+expr = "round((state_pension1 * max(clamp(state_pension_age - age1, 0.0, 1.0) - clamp(state_pension_age_set - age1, 0.0, 1.0), 0.0) + state_pension2 * max(clamp(state_pension_age - age2, 0.0, 1.0) - clamp(state_pension_age_set - age2, 0.0, 1.0), 0.0) + state_pension3 * max(clamp(state_pension_age - age3, 0.0, 1.0) - clamp(state_pension_age_set - age3, 0.0, 1.0), 0.0) + state_pension4 * max(clamp(state_pension_age - age4, 0.0, 1.0) - clamp(state_pension_age_set - age4, 0.0, 1.0), 0.0)) * state_pension_level * trend_index / year)"
+
+[var.real_net_income]'''
+
+[[edit]]
+file = "politics.toml"
+old = '''expr = "(net_income - mortgage_cost_change) / consumer_price_index"'''
+new = '''expr = "(net_income - mortgage_cost_change + (1.0 - settled_age_felt) * pension_lost_by_law) / consumer_price_index"'''
+
+[[edit]]
+file = "policies.toml"
+old = ''' / labour_force + childcare_labour_growth"'''
+new = ''' / labour_force + childcare_labour_growth + pension_age_labour_growth"'''
+
+# Household spending: the model's growth is the forecasters', who had the pension law in it, so a rise by the law's
+# timetable takes nothing more off it (a judgement, as for the labour force). An age off the law's does.
+[[edit]]
+file = "economy.toml"
+old = '''(disposable_income - (1.0 - new_income_spent)'''
+new = '''(disposable_income + pension_saved_by_law - (1.0 - new_income_spent)'''
+
+[[edit]]
+file = "economy.toml"
+old = '''income_usual + (disposable_income / ('''
+new = '''income_usual + ((disposable_income + pension_saved_by_law) / ('''
+
+[[edit]]
+file = "economy.toml"
+old = '''((benefits - maintenance_grants_cost) / (benefits_first'''
+new = '''((benefits - maintenance_grants_cost + pension_saved_by_law) / (benefits_first'''
+
+[[edit]]
+file = "economy.toml"
+old = '''expr = "disposable_income - income_usual'''
+new = '''expr = "disposable_income + pension_saved_by_law - income_usual'''
+
+[[edit]]
+file = "economy.toml"
+old = '''expr = "benefits - maintenance_grants_cost - benefits_usual'''
+new = '''expr = "benefits - maintenance_grants_cost + pension_saved_by_law - benefits_usual'''

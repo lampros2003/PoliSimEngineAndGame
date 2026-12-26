@@ -1476,6 +1476,9 @@ capital_factor = "cabinet_factor_work_secretary"
 [patch.lever.state_pension_age]
 capital_factor = "cabinet_factor_work_secretary"
 
+[patch.lever.pension_age_rises]
+capital_factor = "cabinet_factor_work_secretary"
+
 [patch.lever.benefit_per_unemployed]
 capital_factor = "cabinet_factor_work_secretary"
 

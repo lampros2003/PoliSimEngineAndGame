@@ -280,6 +280,16 @@ TYPES = ["one_under_65", "one_65_plus", "unrelated_adults", "couple_no_children"
          "couple_three_plus", "couple_grown_children", "lone_parent", "lone_parent_grown", "multi_family"]
 
 
+def drawing(i: int) -> str:
+    """The part of adult `i`'s year of age that has reached the State Pension age (2017): 1 above it, 0 below it."""
+    return f"clamp(age{i} + 1.0 - state_pension_age, 0.0, 1.0)"
+
+
+PENSIONERS = '''[var.pensioners]
+label = "People over State Pension age in the household"
+'''
+
+
 def band(age: int) -> int:
     return next(k for k, (_, _, lo, hi) in enumerate(AGE_BANDS) if lo <= age <= hi)
 
@@ -598,7 +608,9 @@ value = 10
         rules += lever(name, R["uc"][name], m, doc.replace("Universal Credit", means), rng=(0, 10000))
     rules += lever("uc_taper", R["uc_taper"], "1", f"{means} lost for each pound of net earnings above the work allowance", "real", (0, 1))
     rules += lever("uc_child_limit", R["uc_child_limit"], "1", "How many children benefits pay for, among those born since April 2017. Older children all count, so a change grows with each year of births: ending the limit costs about £300m in its first year and over £1bn in its fourth." if levers_too else f"Children who attract the {means} child element (the two-child limit)", "int", (1, 4) if levers_too else (0, 20))
-    rules += lever("state_pension_age", R["state_pension_age"][0], "1", R["state_pension_age"][1], "int", (55, 75))
+    # The 2017 age is a real number: in law it rises month by month (tools/uk/years/2017.toml, stage S98).
+    age, age_doc = R["state_pension_age"]
+    rules += lever("state_pension_age", float(age) if year == "2017" else age, "1", age_doc, "real" if year == "2017" else "int", (55, 75))
 
     if further:
         rules += f'''
@@ -741,7 +753,8 @@ expr = "{expr}"
             # No Class 1 or Class 4 contributions from State Pension age (HMRC, National
             # Insurance rates and categories; remembered). The 2017 records' working pensioners
             # paid about £1.9bn a year that HMRC never received. The 2024 rules are left as they are.
-            ni = f"select(age{i} >= state_pension_age, 0, {ni})"
+            # Part-way through a year of age, a part of the people of that age have reached it.
+            ni = f"round((1.0 - {drawing(i)}) * ({ni}))"
         rules += var(f"employee_ni{i}", ni)
         employer_ni = f"marginal(pay{i}, employer_ni)"
         if year == "2017":
@@ -781,10 +794,13 @@ expr = "{expr}"
     rules += var("uc_net_earnings", f"round(({net.format(i=1)} + select(uc_couple_unit, {net.format(i=2)}, 0)) / year)", unit=m_unit)
     rules += var("uc_unearned", "round((pens1 + select(uc_couple_unit, pens2, 0)) / year)", unit=m_unit)
     rules += var("uc_work_allowed", f"select(children >= 1, {cash('uc_work_allowance')}, 0)", unit=m_unit)
-    rules += var("universal_credit", "select(age1 < state_pension_age, max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0)", unit=m_unit,
+    def below(amount: str) -> str:
+        """What a household under the State Pension age gets, by its first adult."""
+        return (f"round((1.0 - {drawing(1)}) * {amount})" if year == "2017" else f"select(age1 < state_pension_age, {amount}, 0)")
+    rules += var("universal_credit", below("max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0)"), unit=m_unit,
                  doc=f"{means}, a month (no housing element)")
     if levers_too:
-        rules += var("two_child_paid", "select(uc_two_child_change == 0, 0, universal_credit - select(age1 < state_pension_age, max(uc_standard + uc_children - uc_two_child_change - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0))", unit=m_unit,
+        rules += var("two_child_paid", "select(uc_two_child_change == 0, 0, universal_credit - " + below("max(uc_standard + uc_children - uc_two_child_change - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0)") + ")", unit=m_unit,
                      doc="What a change in the two-child limit adds to the household's benefits, a month")
     # National totals, a month (money per month for the nation).
     def total(name, expr, label):
@@ -884,7 +900,10 @@ expr = "wsum_by(household, net_income, {dim}, {key}) / wcount_by(household, true
             assert poverty.count(old) == 1, old
             poverty = poverty.replace(old, new)
     rules += poverty.replace("{tp}", tp).replace("{pensioners}", " + ".join(
-        f"select(adults >= {i} and age{i} >= state_pension_age, 1, 0)" for i in range(1, ADULTS + 1)))
+        f"select(adults >= {i}, {drawing(i)}, 0.0)" if year == "2017" else f"select(adults >= {i} and age{i} >= state_pension_age, 1, 0)"
+        for i in range(1, ADULTS + 1)))
+    if year == "2017":  # A part of a person where the age stands part-way through a year
+        rules = rules.replace(PENSIONERS + 'type = "int"', PENSIONERS + 'type = "real"')
     if integrated and alignment is not None:
         rules += alignment_rules(alignment)
     if means != "Universal Credit":  # The one means test's name in the policy panel

@@ -703,28 +703,43 @@ type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age1 >= state_pension_age, select(age1 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension1)"
+expr = "select(age1 >= state_pension_age_2017, 0 - round(state_pension1 * clamp(state_pension_age - age1, 0.0, 1.0)), round(state_pension_average * clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)))"
 
 [var.state_pension_age_change2]
 type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age2 >= state_pension_age, select(age2 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension2)"
+expr = "select(age2 >= state_pension_age_2017, 0 - round(state_pension2 * clamp(state_pension_age - age2, 0.0, 1.0)), round(state_pension_average * clamp(age2 + 1.0 - state_pension_age, 0.0, 1.0)))"
 
 [var.state_pension_age_change3]
 type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age3 >= state_pension_age, select(age3 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension3)"
+expr = "select(age3 >= state_pension_age_2017, 0 - round(state_pension3 * clamp(state_pension_age - age3, 0.0, 1.0)), round(state_pension_average * clamp(age3 + 1.0 - state_pension_age, 0.0, 1.0)))"
 
 [var.state_pension_age_change4]
 type = "money"
 unit = "GBP/year/household"
 phase = "labour"
 entity = "household"
-expr = "select(age4 >= state_pension_age, select(age4 < state_pension_age_2017, state_pension_average, 0), 0 - state_pension4)"
+expr = "select(age4 >= state_pension_age_2017, 0 - round(state_pension4 * clamp(state_pension_age - age4, 0.0, 1.0)), round(state_pension_average * clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0)))"
+
+[var.pension_age_people]
+label = "People between the State Pension age and 2017's"
+doc = "People of 65 and over who are under the State Pension age, or people under 65 who are over it, in the population as it ages"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "sum(population * select(coord(age) >= state_pension_age_2017, clamp(state_pension_age - coord(age), 0.0, 1.0), clamp(coord(age) + 1.0 - state_pension_age, 0.0, 1.0)), region, sex, age)"
+
+[var.pension_age_people_in_records]
+doc = "The same people in the household records, which hold too many aged 65: 757,000, and the population 671,000 in mid-2017 (ONS)"
+type = "real"
+unit = "person"
+phase = "labour"
+expr = "wsum(household, (select(adults >= 1, select(age1 >= state_pension_age_2017, clamp(state_pension_age - age1, 0.0, 1.0), clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 2, select(age2 >= state_pension_age_2017, clamp(state_pension_age - age2, 0.0, 1.0), clamp(age2 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 3, select(age3 >= state_pension_age_2017, clamp(state_pension_age - age3, 0.0, 1.0), clamp(age3 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 4, select(age4 >= state_pension_age_2017, clamp(state_pension_age - age4, 0.0, 1.0), clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0)) * person_each)"
 
 [var.state_pension_age_cost]
 label = "State Pension age: change in what is paid"
@@ -732,14 +747,23 @@ doc = "State Pensions paid to people newly over the age, less those no longer pa
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * pensioners_index) * trend_index)"
+expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * safe_div(pension_age_people, pension_age_people_in_records, 1.0)) * trend_index)"
+
+[var.pension_saved_by_law]
+label = "State Pension saved by the law of 2017"
+doc = "State Pensions the rises of the timetable save, whatever the age is now. Households spend as the forecasts of 2017 had it, with the law in them, so only an age off the law's moves what they spend"
+type = "real"
+unit = "GBP/month"
+phase = "labour"
+expr = "sum(population * select(coord(age) >= state_pension_age_2017, clamp(curve(months_elapsed * 1.0, state_pension_age_timetable) - coord(age), 0.0, 1.0), 0.0), region, sex, age) * state_pension_average / person_each / year * (benefits_bill / state_pension_base * state_pension_uprated) * trend_index"
 
 [lever.state_pension_age]
+follows = "state_pension_age_due"
 label = "State Pension age"
 group = "Pensions"
-type = "int"
+type = "real"
 unit = "1"
-default = 65
+default = 65.0
 leaning = "right"
 capital_weight = 130.5
 doc = "The age from which people can draw the State Pension: 65 for men in 2017, women's rising to it"
@@ -945,7 +969,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(age1 >= state_pension_age, 0, marginal(pay1, employee_ni) + marginal(profit1, class4_ni))"
+expr = "round((1.0 - clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)) * (marginal(pay1, employee_ni) + marginal(profit1, class4_ni)))"
 
 [var.employer_ni1]
 type = "money"
@@ -1060,7 +1084,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(age2 >= state_pension_age, 0, marginal(pay2, employee_ni) + marginal(profit2, class4_ni))"
+expr = "round((1.0 - clamp(age2 + 1.0 - state_pension_age, 0.0, 1.0)) * (marginal(pay2, employee_ni) + marginal(profit2, class4_ni)))"
 
 [var.employer_ni2]
 type = "money"
@@ -1175,7 +1199,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(age3 >= state_pension_age, 0, marginal(pay3, employee_ni) + marginal(profit3, class4_ni))"
+expr = "round((1.0 - clamp(age3 + 1.0 - state_pension_age, 0.0, 1.0)) * (marginal(pay3, employee_ni) + marginal(profit3, class4_ni)))"
 
 [var.employer_ni3]
 type = "money"
@@ -1290,7 +1314,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(age4 >= state_pension_age, 0, marginal(pay4, employee_ni) + marginal(profit4, class4_ni))"
+expr = "round((1.0 - clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0)) * (marginal(pay4, employee_ni) + marginal(profit4, class4_ni)))"
 
 [var.employer_ni4]
 type = "money"
@@ -1401,7 +1425,7 @@ type = "money"
 unit = "GBP/month/household"
 phase = "income"
 entity = "household"
-expr = "select(age1 < state_pension_age, max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0)"
+expr = "round((1.0 - clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)) * max(uc_standard + uc_children - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0))"
 doc = "Means-tested benefits, a month (no housing element)"
 
 [var.two_child_paid]
@@ -1409,7 +1433,7 @@ type = "money"
 unit = "GBP/month/household"
 phase = "income"
 entity = "household"
-expr = "select(uc_two_child_change == 0, 0, universal_credit - select(age1 < state_pension_age, max(uc_standard + uc_children - uc_two_child_change - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0), 0))"
+expr = "select(uc_two_child_change == 0, 0, universal_credit - round((1.0 - clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)) * max(uc_standard + uc_children - uc_two_child_change - round(uc_taper * max(uc_net_earnings - uc_work_allowed, 0)) - uc_unearned, 0)))"
 doc = "What a change in the two-child limit adds to the household's benefits, a month"
 
 [var.housing_benefit_year]
@@ -1614,11 +1638,11 @@ expr = "adults + children"
 
 [var.pensioners]
 label = "People over State Pension age in the household"
-type = "int"
+type = "real"
 unit = "1"
 entity = "household"
 phase = "income"
-expr = "select(adults >= 1 and age1 >= state_pension_age, 1, 0) + select(adults >= 2 and age2 >= state_pension_age, 1, 0) + select(adults >= 3 and age3 >= state_pension_age, 1, 0) + select(adults >= 4 and age4 >= state_pension_age, 1, 0)"
+expr = "select(adults >= 1, clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0), 0.0) + select(adults >= 2, clamp(age2 + 1.0 - state_pension_age, 0.0, 1.0), 0.0) + select(adults >= 3, clamp(age3 + 1.0 - state_pension_age, 0.0, 1.0), 0.0) + select(adults >= 4, clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0), 0.0)"
 
 [var.equivalence]
 label = "Equivalence scale"

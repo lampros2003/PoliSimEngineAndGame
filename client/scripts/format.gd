@@ -427,7 +427,8 @@ func described(entry: Dictionary, v: Variant) -> String:
 	var text := ""
 	match str(entry.get("show_as", "")):
 		"years":
-			text = ("%d" % int(roundf(f)) if typeof(v) == TYPE_INT else grouped(f, 1)) + " years"
+			var whole := typeof(v) == TYPE_INT or str(entry.get("kind", "")) == "lever" and is_equal_approx(f, roundf(f))
+			text = ("%d" % int(roundf(f)) if whole else grouped(f, 1)) + " years"
 		"year":
 			text = "%d" % int(roundf(f))
 		"multiple":

@@ -121,6 +121,11 @@ def long_run(levers: dict, key: str) -> tuple[float, float]:
     return moved[key] / moved["trend_index"], base[key] / base["trend_index"]
 
 
+def play(commands: dict, months: int) -> list[dict]:
+    """The rows of a game with these bills, {month: {policy: setting}}."""
+    return Simulation(load(UK2017), seed=SEED, commands=commands).run(months)
+
+
 def a_year(levers: dict, key: str, month: int = 1) -> float:
     """A money figure's change, a year, in £m."""
     return change(levers, key, month) * 12 / PENCE_PER_MILLION
@@ -201,6 +206,42 @@ class Yields(unittest.TestCase):
         self.near(a_year({"state_pension_age": 66}, "budget_balance"), 3700.0, 0.1)
         # A year lower pays a year's more people.
         self.near(a_year({"state_pension_age": 64}, "state_pension_age_cost"), 4900.0)
+
+    def test_the_state_pension_age_rises_as_the_law_had_it(self):
+        """65 to 66 from December 2018 to October 2020 (Pensions Act 2011) and to 67 from April 2026 to March 2028 (Pensions
+        Act 2014), a little each month. The bill is near DWP's tables of Spring 2019: £98.9bn, £101.6bn and £106.4bn in
+        2019/20 to 2021/22 (read)."""
+        rows = play({}, 132)
+        age = [row["state_pension_age"] for row in rows]  # what the policy stands at from the month after the row
+        self.assertEqual((age[17], age[40], age[105], age[129], age[131]), (65.0, 66.0, 66.0, 67.0, 67.0))
+        for start, end in ((18, 41), (106, 130)):
+            steps = [b - a for a, b in zip(age[start - 1:end], age[start:end])]
+            self.assertTrue(all(0.0 <= step < 0.08 for step in steps), steps)
+        params = tomllib.loads((UK2017 / "policies.toml").read_text(encoding="utf-8"))["param"]
+        paid = [12 / PENCE_PER_MILLION / 1000 * (row["benefits_bill"] * params["state_pension_share"]["value"] * row["state_pension_uprated"]
+                * row["pensioners_index"] * row["trend_index"] + row["state_pension_age_cost"]) for row in rows]
+        for year, published in ((3, 98.9), (4, 101.6), (5, 106.4)):
+            self.near(sum(paid[12 * year - 12:12 * year]) / 12, published, 0.04)
+
+    def test_the_player_can_stop_or_outpace_the_rise_of_the_state_pension_age(self):
+        """A stop holds the age, costs the pensions the rise would save and leaves fewer people in work. A lower age stops
+        the rises too. A higher one goes on with the law. A rise by law costs less than half the approval of the same by a bill."""
+        law, stopped = play({}, 60), play({24: {"pension_age_rises": 0}}, 60)
+        held = stopped[24]["state_pension_age"]
+        self.assertTrue(65.0 < held < 66.0)
+        self.assertEqual({row["state_pension_age"] for row in stopped[24:]}, {held})
+        self.assertGreater(stopped[-1]["benefits"], law[-1]["benefits"])
+        self.assertLess(stopped[-1]["labour_force"], law[-1]["labour_force"])
+        lower = play({24: {"state_pension_age": 65.0}}, 60)
+        self.assertEqual((lower[-1]["state_pension_age"], lower[-1]["pension_age_rises"]), (65.0, 0))
+        faster = play({2: {"state_pension_age": 66.0}}, 132)
+        self.assertEqual((faster[60]["state_pension_age"], faster[-1]["state_pension_age"]), (66.0, 67.0))
+        never = play({1: {"pension_age_rises": 0}}, 60)
+        for month in (30, 34, 38):
+            by_bill = play({1: {"pension_age_rises": 0}, month: {"state_pension_age": 66.0}}, 60)
+            lost = [never[month + 4]["own_support"] - rows[month + 4]["own_support"] for rows in (law, by_bill)]
+            self.assertGreater(lost[0], 0.0)
+            self.assertLess(lost[0], 0.5 * lost[1])
 
     def test_council_tax(self):
         # A tenth more raises £3.2bn a year, and households pay it: it raised the money and

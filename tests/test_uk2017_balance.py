@@ -11,8 +11,8 @@ fewer), so every way makes three:
 - random: the first three pledges offered, a random answer the capital pays for, no policy;
 - nothing: the first three pledges offered, the first answer to every question, no policy.
 
-Over 40 seeds a careful term keeps office in 26 for the Conservatives and 35 for Labour; over 16 seeds a
-random one and one of doing nothing keep it in 1 each for the Conservatives and none for Labour. Here a
+Over 40 seeds a careful term keeps office in 26 for the Conservatives and 36 for Labour; over 16 seeds a
+random one keeps it in 1 for the Conservatives and none for Labour, and one of doing nothing in none. Here a
 careful term keeps office in 8 to 15 of 16 seeds a side, and on 4 seeds the random and do-nothing terms
 together in at most 3 of 8.
 

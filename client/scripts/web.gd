@@ -601,6 +601,10 @@ static func _describe(entry: Dictionary, item: Dictionary) -> void:
 		entry["per"] = str(item["per"])
 	if item.has("places"):
 		entry["places"] = int(item["places"])  # a rate's places ("0.25%")
+	if item.get("shown", false):  # a further setting that is not folded away
+		entry["shown"] = true
+	if item.has("next"):  # the values of its next step by a timetable, and the month it is reached
+		entry["next"] = Array(item["next"]).map(func(n): return str(n))
 
 
 ## A setting as typed (pounds for money), as the engine stores it.

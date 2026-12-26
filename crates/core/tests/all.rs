@@ -8,6 +8,7 @@ mod common;
 mod conformance;
 mod dilemmas;
 mod explain;
+mod follows;
 mod forecast;
 mod format1;
 mod golden;
