@@ -81,6 +81,7 @@ import world
 
 from later import CONFERENCE_AGAIN, DEFENCE, DEFENCE_COUNTED, DEFENCE_MORE, FROM, PAY_AWARDS, later, services
 from mod_text import add_table, chain, dilemma_head, dilemma_option, number, other_questions, run, watch_others
+from pledges import NEAR
 
 # Months counted from May 2017 (0): the game's first month is May 2017 and the election is June.
 JUL_2017, AUG_2017, OCT_2017, DEC_2017 = 2, 3, 5, 7
@@ -295,8 +296,9 @@ NO_DEAL_SPENDING = [(0.0, 0.0), (5.0, 0.018), (11.0, 0.027), (20.0, 0.03), (32.0
 # How much less each hour of work makes after no deal beside the slow loss of the barriers, by months since exit. Firms keep
 # workers they have less work for. The OBR has output per hour 0.2% below its forecast with a deal in 2019, 1.8% in 2020,
 # 2.2% in 2021, 1.9% in 2022, 1.3% in 2023 and 1.1% in early 2024 (table 10.2 and paragraph 10.12; read). The slow loss gives
-# 0.3%, 0.6%, 0.9% and 1.1% of it. Pay follows, so more keep their jobs: the OBR has 0.4 million fewer in work at most.
-NO_DEAL_HOARDING = [(0.0, 0.0), (8.0, 0.016), (20.0, 0.015), (32.0, 0.005), (44.0, 0.0)]
+# 0.3%, 0.6%, 0.9% and 1.1% of it, and this is the rest. Pay follows, so more keep their jobs: the OBR has 0.4 million fewer in
+# work at most. It was less from the twentieth month until stage S102, as the tests' no deal kept the barriers of a deal.
+NO_DEAL_HOARDING = [(0.0, 0.0), (8.0, 0.015), (20.0, 0.016), (32.0, 0.008), (44.0, 0.0)]
 
 # How much less VAT comes in after no deal beside what lower spending takes, as a share of it, by months since exit. The OBR
 # (paragraph 10.28; read) has homes and firms that cannot claim VAT back, people putting off cars and furniture, and a point
@@ -397,6 +399,10 @@ PARAMS = [
     ("tariff_rest_first", "real", round(TARIFFS["rest_first"], 4), "Tariffs in the first year after no deal, as a share of all imports from outside the EU: £0.95bn a year (the same)"),
     ("tariff_eu", "real", round(TARIFFS["eu"], 4), "Tariffs from the second year after no deal, as a share of all imports from the EU: £6.3bn a year (the same)"),
     ("tariff_rest", "real", round(TARIFFS["rest"], 4), "Tariffs from the second year after no deal, as a share of all imports from outside the EU: £3.3bn a year (the same)"),
+    # OBR, Fiscal risks report, July 2019, table 10.15 (read): borrowing is 1.4%, 1.5%, 1.4% and 1.0% of GDP higher than with a
+    # deal in the four years to 2023-24. The last is what a government would still meet at the end of a term.
+    ("no_deal_deficit", "real", 0.01, "How much higher a deficit a new term's pledge allows after no deal, as a share of GDP: what the OBR's stress test has no deal add in its last year, 2023-24"),
+    ("no_deal_deficit_to", "int", MAR_2019 + 60, "The last month a new term offers the pledge on the deficit after no deal: March 2024, the end of the OBR's stress test"),
     ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
     ("settlement_months", "int", 96, "Months over which the rest of the settlement is paid after a deal's transition"),
     ("force_ending", "int", 0, "For the checks and the measures: the ending on exit day whatever the Commons does (1 a deal, 2 no deal, 4 stayed); 0 for none"),
@@ -483,6 +489,9 @@ DEATHS = {"first": {k: round(world.summed(v) * world.MONTHLY_DEATHS, -3) for k, 
 # ------------------------------------------------------------------------ the questions
 # MPs were promised a say on the next stage at the final text: the concession holds for every vote after.
 SAID = "select(events_final_text_choice == 3, 1.0, 0.0)"
+
+# A deal the Commons passed counts, unless the checks force the country to leave with none (ENDINGS_2017 of tests/support.py).
+DEAL_COUNTS = "events_force_ending != 2"
 
 # The deal was written with the opposition, and no election has come since.
 JOINT = "events_joint"
@@ -1393,7 +1402,8 @@ def write(out_dir: Path) -> tuple[str, str]:
     # stand as the EU signs them. Leaving with no deal puts them at the far end: the barriers then fall
     # only through talks. For the checks and the measures a place set from the start (not
     # after no deal), the other parts at what that aim asks for.
-    no_deal_now = "events_brexit_stage == 0 and events_month >= events_exit_next and not (events_talks_stage >= 6 or events_passed_now or events_force_ending == 1 or events_exit_waits)"
+    # An ending forced to no deal is the no deal a player gets: a deal the answers have passed does not count (DEAL_COUNTS).
+    no_deal_now = f"events_brexit_stage == 0 and events_month >= events_exit_next and not ((events_talks_stage >= 6 or events_passed_now) and {DEAL_COUNTS} or events_force_ending == 1 or events_exit_waits)"
     for p in PARTS:
         now = PART_STATE[p]
         place = (f"clamp({now} + select(events_brexit_stage == 0 and events_talks_stage >= 1 and events_talks_stage < 5,"
@@ -1521,7 +1531,7 @@ def write(out_dir: Path) -> tuple[str, str]:
               " select(events_brexit_stage == 4, 0.0,"
               " select(events_brexit_stage == 2, max(1.0 - 0.03 * events_out_months, 0.3),"
               " select(events_brexit_stage == 1, select(events_out_months < 0.0, 0.15, 0.0) + 0.1 * events_deal_place / 4.0,"
-              " select(events_talks_stage >= 6, 0.15 + 0.1 * events_deal_place / 4.0,"
+              f" select(events_talks_stage >= 6 and {DEAL_COUNTS}, 0.15 + 0.1 * events_deal_place / 4.0,"
               " clamp(0.25 + 0.25 * events_own_line / 4.0 + 0.35 * clamp(1.0 - events_months_left / 24.0, 0.0, 1.0)"
               " + 0.15 * min(events_defeats, 1), 0.0, 1.0))))))")
     var("events_uncertainty_target", "real", target, doc="Where uncertainty over Brexit is heading, from 0 (settled) to 1 (no deal at hand)")
@@ -1721,6 +1731,13 @@ def write(out_dir: Path) -> tuple[str, str]:
     # free movement ends in the months about the election of 2022, and the fall it brings kept the pledge with nothing done.
     row = "pledge_net_migration_annual"
     patch("var", f"{row}_change", f"{{base}} - (1.0 - {row}_stride) * events_eu_migration_due")
+    # After no deal a new term's pledge on the deficit asks for what the plan of March 2022 had (tools/uk/pledges.py) and what no
+    # deal adds to it. It is offered only while the OBR's stress test runs: no published path says how far a country
+    # that left with no deal could cut its deficit after that.
+    row = "pledge_budget_balance"
+    most = f"({row}_stride + events_no_deal_deficit)"
+    patch("var", f"{row}_change", f"select(events_brexit_stage == 2, round(0.0 - {most} * gdp) - budget_balance, {{base}})")
+    patch("var", f"{row}_open", f"select(events_brexit_stage == 2, events_month <= events_no_deal_deficit_to and budget_balance < 0.0 - {1 + NEAR} * {most} * gdp, {{base}})")
     patch("flow", "public_pay", "round({base} * events_pay_award)")
     patch("var", "public_real_pay", "{base} * events_pay_award")
     # House prices after no deal turn at exit, by the barriers to come, and fall less if talks repair some trade.

@@ -170,10 +170,8 @@ class Renewed(unittest.TestCase):
         self.assertGreater(found, 80)
 
     def test_each_is_kept_with_care(self):
-        """In every game but one at the most, whether the terms before were played with care or not.
-
-        The one is the Conservatives' budget pledge of 2027 after no deal and ten years of nothing: these taxes (LADDER) end
-        £0.2bn short of it on one of three seeds. With the basic rate at 25p, the higher at 45p and VAT at 25% it is kept."""
+        """In every game but one at the most, whether the terms before were played with care or not. The pledge on the deficit in
+        every game: after no deal ten years of nothing used to leave it out of reach."""
         kept = {}
         for pledges in self.games.values():
             for (way, term, row), (_, goal, _, care) in pledges.items():
@@ -181,8 +179,27 @@ class Renewed(unittest.TestCase):
                     kept.setdefault((way, term, row), []).append(met(row, care, goal))
         for key, times in kept.items():
             with self.subTest(key):
-                self.assertLessEqual(times.count(False), 1, times)
+                self.assertLessEqual(times.count(False), 0 if key[2] == "budget_balance" else 1, times)
         self.assertEqual({row for _, _, row in kept}, set(PLANS))
+
+    def test_the_deficit_after_no_deal(self):
+        """The plan of March 2022, 1.1% of GDP, and the 1.0% the OBR's stress test has no deal add in its last year (Fiscal
+        risks report, July 2019, table 10.15). It is offered while that test runs, to March 2024, and not after. Nothing done misses
+        it by £15bn a year or more, and care keeps it with £10bn or more to spare."""
+        offered = 0
+        for (side, ending, _, _), pledges in self.games.items():
+            for (way, term, row), (_, goal, stood, care) in pledges.items():
+                if ending != "no_deal" or row != "budget_balance":
+                    continue
+                with self.subTest(side=side, way=way, term=term):
+                    if term == 3:
+                        self.assertIsNone(goal)
+                    elif way == "late":
+                        offered += 1
+                        self.assertTrue(-53 <= goal * 12 / 1e11 <= -48, goal)
+                        self.assertLess((stood - goal) * 12 / 1e11, -15.0)
+                        self.assertGreater((care - goal) * 12 / 1e11, 10.0)
+        self.assertGreater(offered, 1)
 
     def test_three_are_left_to_choose_from(self):
         """A statistic near its goal is not offered: a term that kept its pledge on homes has them near 300,000 a year."""

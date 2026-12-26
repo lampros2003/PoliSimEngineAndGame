@@ -193,6 +193,31 @@ class NoDealFinances(unittest.TestCase):
             self.assertFalse(any(row["customs_duties"] for row in deal), game)
             self.assertFalse(any(row["customs_duties"] for row in none[:EXIT_MONTH + 1]), game)
 
+    def test_the_forced_no_deal_is_the_one_a_player_gets(self):
+        """A player who puts off every vote and chooses no deal, and a game whose answers pass a deal and are then made to
+        leave with none: the same barriers and house prices, and about the same jobs, month by month from exit."""
+        talks_fail = {"events_deal_vote": 4, "events_deadline": 4, "events_crossroads": 4}
+
+        def leave(model, item):
+            path, forced, seed = item
+            answers = {"events_repair_talks": 3} | ({} if forced else talks_fail)
+            sim = opened(load_scenario(path), model, seed, (ENDINGS_2017["no_deal"] if forced else {}) | {"side_swing": -0.4 if path == CONSERVATIVE else 0.4})
+            rows = [row for row, _ in played(sim, EXIT_MONTH + 51, lambda row, name, n: answers.get(name, 1))]
+            left = next(m for m, row in enumerate(rows) if row["events_brexit_stage"] == 2)
+            return max(row["events_talks_stage"] for row in rows), rows[left:left + 49]
+        for side, path in SIDES_2017.items():
+            seeds = (1, 2, 3)
+            ends = run_side_by_side(path, [(path, forced, seed) for forced in (False, True) for seed in seeds], leave, mods=MODS_2017[side])
+            for (stage, chosen), (passed, forced) in zip(ends[:3], ends[3:]):
+                with self.subTest(side=side):
+                    self.assertLess(stage, 6)  # no deal passed
+                    self.assertEqual(passed, 6)
+                    for a, b in zip(chosen, forced):
+                        self.assertEqual((a["events_deal_place"], a["events_barrier"]), (b["events_deal_place"], b["events_barrier"]))
+                        self.assertAlmostEqual(a["events_house_fall"], b["events_house_fall"], delta=1e-9)
+                        self.assertAlmostEqual(a["unemployment_rate"], b["unemployment_rate"], delta=0.012)
+                    self.assertAlmostEqual(forced[-1]["events_barrier"], 0.10, delta=1e-9)
+
     def test_a_basic_deal_ends_the_tariffs_on_goods_from_the_eu(self):
         put_off = {"events_deal_vote": 4, "events_deadline": 4}
 
