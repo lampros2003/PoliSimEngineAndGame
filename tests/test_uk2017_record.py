@@ -12,11 +12,11 @@ import re
 import sys
 import unittest
 
-from tests.support import CONSERVATIVE as SCENARIO, MODS_2017, ROOT, UK2017, load_scenario, opened, played
+from tests.support import CONSERVATIVE as SCENARIO, ENDINGS_2017, MODS_2017, ROOT, UK2017, load_scenario, opened, played
 from engine import Model, Simulation, load_model
 
 sys.path.insert(0, str(ROOT / "tools" / "uk"))
-from make_rules import TAX_THRESHOLDS  # noqa: E402
+from make_rules import CASH_THRESHOLDS, PRICED_THRESHOLDS  # noqa: E402
 
 MODS = MODS_2017["conservative"]
 MONTHS = 25
@@ -130,14 +130,38 @@ class Record(unittest.TestCase):
                     self.assertAlmostEqual(told, moved, delta=0.004)
 
 
+class CouncilTaxAndDisability(unittest.TestCase):
+    """Each follows its published rule, with a deal and nothing changed."""
+
+    @classmethod
+    def setUpClass(cls):
+        sim = opened(load_scenario(SCENARIO), load_model(SCENARIO, MODS), SEED, ENDINGS_2017["middle"])
+        cls.rows = sim.run(84)
+
+    def test_council_tax_brings_what_the_obr_had(self):
+        """Economic and fiscal outlook, March 2019: £34.2bn in 2018-19 to £41.1bn in 2023-24 (read)."""
+        for year, published in enumerate((34.2, 36.3, 37.5, 38.7, 39.9, 41.1), 1):
+            paid = sum(row["council_tax"] for row in self.rows[12 * year - 1:12 * year + 11]) / 1e11
+            self.assertTrue(0.97 * published <= paid <= 1.03 * published, (year, paid))
+
+    def test_disability_benefits_rise_each_april_by_september_s_prices(self):
+        """DWP: 3.0% in April 2018 and 2.4% in April 2019 (read). The game's inflation is near those."""
+        for month, published in ((11, 0.030), (23, 0.024)):
+            before, after = (self.rows[m]["disability_cash_index"] for m in (month - 1, month))
+            self.assertAlmostEqual(after / before - 1.0, published, delta=0.004)
+        self.assertEqual({row["disability_cash_index"] for row in self.rows[:11]}, {1.0})
+
+
 class Thresholds(unittest.TestCase):
     def test_the_thresholds_of_taxes_follow_consumer_prices(self):
-        """Not the prices of what the country makes, which fell after no deal while shop prices rose."""
+        """Not the prices of what the country makes, which fell after no deal while shop prices rose. Those the law keeps
+        still, from £50,000 up, follow none."""
         rules = (UK2017 / "households.toml").read_text(encoding="utf-8").splitlines()
-        for name in sorted(TAX_THRESHOLDS):
+        for name in sorted(PRICED_THRESHOLDS | CASH_THRESHOLDS):
             with self.subTest(threshold=name):
                 used = [index for rule in rules for index in re.findall(rf"\b{name}(?:, \w+\))? \* (\w+)", rule)]
-                self.assertEqual(set(used), {"consumer_price_index"})
+                self.assertEqual(set(used), {"consumer_price_index"} if name in PRICED_THRESHOLDS else set())
+                self.assertTrue(any(re.search(rf"\b{name}\b", rule) for rule in rules if rule.startswith(("expr", "bands"))))
 
 
 class Settings(unittest.TestCase):

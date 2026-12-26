@@ -13,14 +13,16 @@ seats forecast a year and four years on, the mean of SEEDS.
 from __future__ import annotations
 
 import functools
+import json
 import math
+import re
 import statistics
 import sys
 import tomllib
 import unittest
 from collections import namedtuple
 
-from tests.support import ENDINGS_2017, MODS_2017, SIDES_2017, load, load_scenario, opened, played
+from tests.support import ENDINGS_2017, MODS_2017, ROOT, SIDES_2017, client_constants, load, load_scenario, opened, played
 from tests.test_uk2017_later import NUMBER
 from brexit import QUESTIONS
 from later import FROM
@@ -30,7 +32,8 @@ SEEDS = (1, 2, 3)
 DATE_SEEDS = {"first": 3, "last": 2}  # how many of them a date is played on
 AFTER = (12, 48)
 NONE = 99  # `events_force` at the number of no question: none of the deck is put
-SHEET = 12  # the months a sheet looks ahead (answer_figures.gd, MONTHS)
+CLIENT = client_constants("answer_figures.gd")
+SHEET = int(CLIENT["MONTHS"])  # the months a sheet looks ahead
 SEATS = 1.0  # a forecast nearer than this many seats, on the mean of the seeds, is level
 POINTS = 0.02  # and an approval nearer than this many points
 SWING = {"conservative": -0.6, "labour": 0.6}  # what keeps the player's party in office
@@ -93,14 +96,15 @@ def sides(q: dict) -> list[str]:
 
 
 # ------------------------------------------------------------------ the sheet, as the client has it
+# Its sizes are read from the client; `TheClient` below holds the kinds and which way is better to main.gd's.
 
 EVENT_KINDS = ("party", "chance", "majority", "accept", "exit", "remain", "barrier", "partner", "deaths", "budget", "defence", "emissions",
                "services", "rate", "gdp", "prices")
 BETTER = {"chance": "low", "exit": "", "remain": "", "barrier": "low", "prices": "low", "deaths": "low", "emissions": "low", "rate": "low"}
 ALWAYS = ("majority", "chance")  # the stated columns that stand though they read the same for every answer (odds of nought for all do not)
 KINDS_MOST = 5  # the stated columns a window of 1366x768 has room for
-LEAST = 0.02  # money under this share of the largest in its column is not shown
-COLUMNS_MOST = 4  # the columns in all, one more with stated ones
+LEAST = CLIENT["LEAST"]  # money under this share of the largest in its column is not shown
+COLUMNS_MOST = int(CLIENT["COLUMNS_MOST"])  # the columns in all, one more with stated ones
 
 
 @functools.lru_cache(maxsize=None)
@@ -139,7 +143,7 @@ def shown(symbol, parts: list[float]) -> list[float]:
         places = 3 if top >= 0.00995 else 4
     else:
         places = 2 - math.floor(math.log10(top))
-        if symbol.type == "money":  # answer_figures.gd, LEAST
+        if symbol.type == "money":
             parts = [p if abs(p) >= LEAST * top else 0.0 for p in parts]
     return [round(p, places) for p in parts]
 
@@ -494,6 +498,16 @@ class Stated(unittest.TestCase):
             self.assertAlmostEqual(sum(row["events_household_help_cost"] for row in payment) / 1e11, 11.3, delta=0.6)
             for row, better in ("own_support", 1), ("poverty_rate", -1), ("median_income", 1):
                 self.assertGreater(better * (payment[6][row] - none[6][row]), 0, row)
+
+
+class TheClient(unittest.TestCase):
+    def test_the_sheet_here_is_the_client_s(self):
+        """The kinds of stated figures stand in the client's order (main.gd), and each is better the same way."""
+        text = (ROOT / "client" / "scripts" / "main.gd").read_text(encoding="utf-8")
+        kinds, better = (json.loads(re.search(rf"^const {name} := ([\[{{].*?[\]}}])$", text, re.MULTILINE | re.DOTALL)[1])
+                         for name in ("EVENT_KINDS", "EVENT_BETTER"))
+        self.assertEqual([kind for kind in kinds if kind in EVENT_KINDS], list(EVENT_KINDS))
+        self.assertEqual({kind: way for kind, way in better.items() if kind in EVENT_KINDS}, BETTER)
 
 
 if __name__ == "__main__":

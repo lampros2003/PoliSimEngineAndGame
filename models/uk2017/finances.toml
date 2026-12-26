@@ -159,10 +159,10 @@ unit = "1"
 value = 1.0
 
 [param.bank_rate_smooth_months]
-doc = "Months over which Bank Rate closes the gap to its rule, exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with nine and a half, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
+doc = "Months over which Bank Rate closes the gap to its rule, exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with ten, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
 type = "real"
 unit = "1"
-value = 9.5
+value = 10.0
 
 [param.bank_rate_cut_2016]
 doc = "The cut of August 2016, from 0.5% to 0.25%, which the Bank took back in November 2017 (Bank of England, Bank Rate history)"

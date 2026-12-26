@@ -120,7 +120,7 @@ label = "Council tax"
 from = "households"
 to = "government"
 phase = "income"
-expr = "round(council_tax_bill * trend_index)"
+expr = "round(council_tax_bill * council_tax_index * council_tax_homes)"
 
 [var.disposable_income]
 label = "Household disposable income"

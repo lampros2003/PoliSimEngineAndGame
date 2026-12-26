@@ -9,7 +9,7 @@ type = "money"
 unit = "GBP/month"
 default = 11731889867
 leaning = "left"
-capital_weight = 540.1
+capital_weight = 536.8
 range = [0, 23463779734]
 # Child Benefit and Universal Credit come from the households.
 doc = "Benefits other than for unemployment, mostly the State Pension, in 2017 prices. Child Benefit and Universal Credit are separate policies."
@@ -27,7 +27,7 @@ type = "money"
 unit = "GBP/month/person"
 default = 349.65
 leaning = "left"
-capital_weight = 121.4
+capital_weight = 123.2
 range = [0, 1554]
 doc = "Paid for each unemployed person, in 2017 prices."
 
@@ -38,7 +38,7 @@ type = "money"
 unit = "GBP/month"
 default = 8063166667
 leaning = "left"
-capital_weight = 714.3
+capital_weight = 713.0
 range = [0, 24189500001]
 doc = "Gross public investment: roads, buildings, equipment, in 2017 prices. 2017: £96.8bn a year."
 
@@ -60,7 +60,7 @@ type = "money"
 unit = "GBP/month"
 default = 3523416667
 leaning = "left"
-capital_weight = 448.3
+capital_weight = 448.5
 range = [0, 10570250001]
 doc = "Payments abroad beside the aid target, mostly to the EU budget, in 2017 prices. Aid at 0.7% of national income is in it at the start; Overseas aid moves aid."
 
@@ -71,7 +71,7 @@ type = "real"
 unit = "1"
 default = 0.2
 leaning = "left"
-capital_weight = 719.3
+capital_weight = 717.4
 range = [0, 0.5]
 doc = "The rate of VAT on most goods and services: about 60% of household spending is taxed at it."
 
@@ -82,7 +82,7 @@ type = "real"
 unit = "1"
 default = 0.19
 leaning = "left"
-capital_weight = 369.7
+capital_weight = 369.6
 range = [0, 0.5]
 doc = "Main rate of corporation tax on company profits."
 
@@ -93,7 +93,7 @@ type = "money"
 unit = "GBP/month"
 default = 2641166667
 leaning = "left"
-capital_weight = 349.7
+capital_weight = 351.9
 range = [0, 7923500001]
 doc = "Total council tax, in 2017 prices. 2017: £31.7bn a year."
 

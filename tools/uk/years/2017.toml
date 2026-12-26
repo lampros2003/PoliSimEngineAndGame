@@ -1648,7 +1648,7 @@ unit = "1"
 value = 12.0
 
 [state.gdp_trend_ratio_smoothed]
-label = "Output against its trend, over a year"
+label = "GDP above or below its usual path"
 doc = "Output against the first month's grown at the trend, smoothed over a year"
 type = "real"
 unit = "1"
@@ -2542,10 +2542,10 @@ old = '''exponentially: the Bank moves in steps of a quarter or half a point at 
 type = "real"
 unit = "1"
 value = 6.0'''
-new = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with nine and a half, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
+new = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with ten, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
 type = "real"
 unit = "1"
-value = 9.5'''
+value = 10.0'''
 
 # ---- Stage S52: the State Pension age. Raising it changed National Insurance, Universal Credit and
 # who counts as a pensioner, and left every State Pension in payment. The rise from 65 to 66 (2018 to
@@ -2662,8 +2662,14 @@ value = 2641166667
 
 [[edit]]
 file = "households.toml"
-old = '''round(council_tax_net * price_index)"'''
-new = '''round(council_tax_net * price_index * (council_tax_bill / council_tax_base))"'''
+old = '''round(council_tax_net * council_tax_index)"'''
+new = '''round(council_tax_net * council_tax_index * (council_tax_bill / council_tax_base))"'''
+
+# The country's bill rises with each household's and with the homes there are to pay it (tools/uk/new_policies.py).
+[[edit]]
+file = "economy.toml"
+old = '''round(council_tax_bill * trend_index)'''
+new = '''round(council_tax_bill * council_tax_index * council_tax_homes)'''
 
 # ---- Stage S52: the carbon price below 2017's £18. Its receipts are the change from the start, and a
 # payment cannot be negative, so any price below £18 ended the run. A lower price now pays back.
@@ -2834,13 +2840,13 @@ doc = "The share of firms' carbon price they pass on to consumers; the rest fall
 # error. The additional rate now starts no lower than the higher rate.
 [[edit]]
 file = "households.toml"
-old = '''rate = "dividend_upper_rate" }, { from = "round(additional_threshold * consumer_price_index)"'''
-new = '''rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)"'''
+old = '''rate = "dividend_upper_rate" }, { from = "additional_threshold"'''
+new = '''rate = "dividend_upper_rate" }, { from = "max(additional_threshold, round(higher_threshold * consumer_price_index))"'''
 
 [[edit]]
 file = "households.toml"
-old = '''rate = "higher_rate" }, { from = "round(additional_threshold * consumer_price_index)"'''
-new = '''rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)"'''
+old = '''rate = "higher_rate" }, { from = "additional_threshold"'''
+new = '''rate = "higher_rate" }, { from = "max(additional_threshold, round(higher_threshold * consumer_price_index))"'''
 
 # National Insurance's upper limit under its lower one did the same.
 [[edit]]
@@ -2880,7 +2886,7 @@ file = "prices.toml"
 old = '''[var.wedge_inflation_annual]
 '''
 new = '''[var.wedge_inflation_annual]
-label = "Shop prices over home output prices"
+label = "Import prices and VAT"
 '''
 
 # ---- Stage S53: the hooks of the fifth batch of new policies (tools/uk/new_policies.py).
@@ -3352,7 +3358,7 @@ initial = 0.0
 next = "bank_rate_answer + (bank_rate_rule - bank_rate_path - bank_rate_answer) / bank_rate_smooth_months"
 
 [state.bank_rate_wanted]
-label = "Bank Rate the Bank wants"
+label = "Where Bank Rate is heading"
 doc = "The rate the Bank wants: its path with the economy as in 2017 and its answer to prices and jobs since. Bank Rate follows it in quarter points"
 type = "real"
 unit = "1"
@@ -3524,8 +3530,8 @@ new = '''housing_benefit * benefit_cash_index * lha_factor * spare_room_factor)'
 
 [[edit]]
 file = "households.toml"
-old = '''disability_award_rise, 0)) * price_index)'''
-new = '''disability_award_rise, 0)) * price_index * disability_policy_level)'''
+old = '''disability_award_rise, 0)) * disability_cash_index)'''
+new = '''disability_award_rise, 0)) * disability_cash_index * disability_policy_level)'''
 
 [[edit]]
 file = "households.toml"
@@ -3685,10 +3691,10 @@ expr = "0.0 - gilt_premium"
 [dilemma.gilt_crisis]
 '''
 
-# ================================================================= stage S95: three things a long game had left out
+# ================================================================= what a long game needs: home loans, Bank Rate as it is heading, more pensioners
 
-# Home loans. Households owed about £1.36 trillion on their homes and paid interest on it, but no new loan ever reached
-# them, so what they held in the bank fell by three tenths against the economy in ten years, and their spending with it.
+# Home loans. Households owe about £1.36 trillion on their homes. Without new loans what they hold in the bank falls by
+# three tenths against the economy in ten years, and their spending with it.
 # The Bank of England has £45.8bn, £44.7bn and £49.4bn of net lending secured on dwellings in 2017, 2018 and 2019
 # (LPMVTVJ; read), 3.4% of what was owed at the start of each year (LPMVTXK, £1,323bn, £1,368bn and £1,407bn; read).
 [[edit]]
@@ -3784,21 +3790,21 @@ file = "policies.toml"
 old = '''dividend_tax_change + entrepreneurs_relief_change"'''
 new = '''dividend_tax_change + entrepreneurs_relief_change + more_pensioners_tax"'''
 
-# With home loans in, unemployment is a tenth of a point lower on every path, and a slump after no deal stopped at 5.49%, just
-# under the 5.5% at which a bank gets into trouble. Stage S97: after no deal firms keep more of their workers, as the OBR has it, and
-# unemployment peaks at 5.0% to 5.5% (OBR: just over 5%). The question comes at 4.95% (a judgement, as 5.5% was); none of the eight games with a deal that were checked gets there.
+# A bank gets into trouble in a recession at 4.95% unemployment (a judgement, as 5.5% is in the 2025 game). After no deal firms
+# keep more of their workers, as the OBR has it, and unemployment peaks at 5.0% to 5.5% (OBR: just over 5%). A game with a deal does
+# not get there.
 [[edit]]
 file = "dilemmas.toml"
 old = '''(recession and unemployment_rate > 0.055)'''
 new = '''(recession and unemployment_rate > 0.0495)'''
 
-# ---- Stage S96: the tariffs of no deal are paid here (tools/uk/brexit.py), so the Budget has the line in plain words.
+# ---- The tariffs of no deal are paid here (tools/uk/brexit.py), so the Budget has the line in plain words.
 [[edit]]
 file = "trade.toml"
 old = '''label = "Customs duties"'''
 new = '''label = "Tariffs on imports"'''
 
-# ---- Stage S98: the State Pension age rises as the law of June 2017 had it (tools/uk/new_policies.py, "The State Pension
+# ---- The State Pension age rises as the law of June 2017 had it (tools/uk/new_policies.py, "The State Pension
 # age in law"). A rise by the timetable was settled before the game began, so voters feel only a part of it. The campaign over
 # women's pension ages "was never likely to rally a mass movement" (H. McCarthy, The Political Quarterly, digest; read).
 [[edit]]
@@ -3892,7 +3898,7 @@ file = "finances.toml"
 old = '''label = "Bank Rate the rule asks for"'''
 new = '''label = "What prices and jobs call for"'''
 
-# Stage S100. Names a player understands for what the cards of debt, prices, jobs and house prices moved with.
+# Names a player understands for what the cards of debt, prices, jobs and house prices moved with.
 [[edit]]
 file = "model.toml"
 old = '''label = "Trend size of the economy (2017 = 1)"'''
@@ -3900,18 +3906,8 @@ new = '''label = "The economy's usual growth"'''
 
 [[edit]]
 file = "economy.toml"
-old = '''label = "Output against its trend, over a year"'''
-new = '''label = "GDP above or below its usual path"'''
-
-[[edit]]
-file = "economy.toml"
 old = '''label = "Inflation, annual rate"'''
 new = '''label = "Prices of what the country makes"'''
-
-[[edit]]
-file = "prices.toml"
-old = '''label = "Shop prices over home output prices"'''
-new = '''label = "Import prices and VAT"'''
 
 [[edit]]
 file = "prices.toml"
@@ -3930,7 +3926,8 @@ old = '''[var.policy_labour_force_growth]'''
 new = '''[var.policy_labour_force_growth]
 label = "Workers your policies add"'''
 
+# What council tax brings beyond the economy's usual growth is spent by the councils (tools/uk/new_policies.py).
 [[edit]]
-file = "finances.toml"
-old = '''label = "Bank Rate the Bank wants"'''
-new = '''label = "Where Bank Rate is heading"'''
+file = "policies.toml"
+old = '''legal_aid_cost + post_study_cost"'''
+new = '''legal_aid_cost + post_study_cost + council_tax_spent"'''

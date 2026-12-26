@@ -520,7 +520,7 @@ phase = "accounts"
 initial = 1.0
 next = "state_pension_in_year * (1.0 + state_pension_rise / 12.0) / (1.0 + inflation_target + productivity_growth + labour_force_growth_now)"
 
-# Stage S95. The State Pension's bill rose with what each pensioner gets and not with their number (DWP: 12.8 million in
+# The State Pension's bill follows the number of pensioners too (DWP: 12.8 million in
 # 2017/18, 12.6 million in 2018/19 and 12.9 million in 2023/24, with the age at 66 by then; benefit expenditure and
 # caseload tables, Spring Statement 2019; read). The number follows people of 65 and over, less the women who wait
 # longer until November 2018, while their age rises to 65. What a higher age takes off is `state_pension_age_cost`.
@@ -575,7 +575,7 @@ unit = "GBP/month"
 phase = "income"
 expr = "round(pension_tax_share * benefits_bill * state_pension_share * state_pension_uprated * (pensioners_index - 1.0) * trend_index)"
 
-# ---- The State Pension age in law (stage S98)
+# ---- The State Pension age in law
 #
 # The age follows the law of June 2017 (`follows` in tools/uk/years/2017.toml) until the player sets it. People born from
 # 6 December 1953 reach the age later and later, and nobody reaches it from then to 6 March 2019; those born from
@@ -609,7 +609,7 @@ doc = "The age follows the timetable: the rises are not stopped, and no bill has
 type = "bool"
 unit = "1"
 phase = "accounts"
-expr = "pension_age_rises == 1 and (state_pension_age >= prev(state_pension_age_due) or state_pension_age >= curve(months_elapsed * 1.0, state_pension_age_timetable))"
+expr = "pension_age_rises == 1 and (state_pension_age >= prev(state_pension_age_due) or state_pension_age >= law_pension_age)"
 
 [var.pension_age_next_month_is]
 doc = "The State Pension age next month with no bill passed"
@@ -669,7 +669,7 @@ doc = "People in the labour force because the State Pension age is above the law
 type = "real"
 unit = "person"
 phase = "accounts"
-expr = "pension_age_labour * (state_pension_age - curve(months_elapsed * 1.0, state_pension_age_timetable))"
+expr = "pension_age_labour * (state_pension_age - law_pension_age)"
 
 [state.pension_age_workers_before]
 type = "real"
@@ -966,7 +966,7 @@ expr = "max(1.0 - police_officer_crime_elasticity * (police_officers_in_post / p
 # credits, Universal Credit, Income Support, Jobseeker's Allowance and income-based ESA came to
 # £43.7bn in Great Britain in 2017-18, against the households' £26bn; DWP benefit expenditure
 # tables and HMRC receipts; read), £18.7bn with Northern Ireland's, 13.4% of the bill.
-# Contributory ESA, held with the households' disability benefits, is left to move with prices.
+# Contributory ESA, held with the households' disability benefits, moves with them (disability_cash_index).
 
 [lever.working_age_uprating]
 label = "Working-age benefit uprating"
@@ -1009,6 +1009,95 @@ plain = true
 phase = "accounts"
 initial = 1.0
 next = "select(calendar_month == 3, benefit_cash_index * (1.0 + working_age_rise), benefit_cash_index)"
+
+# Disability benefits and Carer's Allowance were never frozen. They rise each April by consumer inflation of the September
+# before: 3.0% in 2018 and 2.4% in 2019 (DWP, Benefit and pension rates 2018 to 2019 and 2019 to 2020; read: the higher rate
+# of the Personal Independence Payment went from £83.10 to £85.60 and £87.65).
+[state.disability_cash_index]
+label = "Disability benefits against 2017"
+doc = "The cash amounts of disability benefits and Carer's Allowance against 2017-18's: 1 at the start. Each April they rise by last September's consumer inflation, as the law has it"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "select(calendar_month == 3, disability_cash_index * (1.0 + inflation_september), disability_cash_index)"
+
+# ---- Council tax
+# The average Band D bill in England rose 5.1% in April 2018 and 4.7% in April 2019, after 4.0% in April 2017 (Ministry of
+# Housing, Council tax levels set by local authorities in England 2019-20, table 3; read). Scotland's and Wales's are taken as the
+# same. The OBR has council tax at £32.1bn, £34.2bn, £36.3bn, £37.5bn, £38.7bn, £39.9bn and £41.1bn from 2017-18 to 2023-24
+# (Economic and fiscal outlook, March 2019, table 4.3; read). The homes that pay grow 1.3% a year, which with those rises gives its
+# first two years, and bills rise 1.9% each April after, which gives the rest.
+[param.council_tax_rise_2018]
+doc = "The rise in the average council tax bill in April 2018: 5.1% (Ministry of Housing, table 3; read)"
+type = "real"
+unit = "1"
+value = 0.051
+
+[param.council_tax_rise_2019]
+doc = "The rise in the average council tax bill in April 2019: 4.7% (the same; read)"
+type = "real"
+unit = "1"
+value = 0.047
+
+[param.council_tax_rise_later]
+doc = "The rise in the average council tax bill each April after 2019: 1.9%, fitted to the OBR's forecast of receipts, which grow 3.2% a year (Economic and fiscal outlook, March 2019; read)"
+type = "real"
+unit = "1"
+value = 0.019
+
+[param.council_tax_homes_growth]
+doc = "How fast the homes that pay council tax grow, a year: 1.3%, fitted to the OBR's receipts for 2018-19 and 2019-20 with the published rises"
+type = "real"
+unit = "1"
+value = 0.013
+
+[var.council_tax_rise]
+label = "Council tax's rise this April"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+expr = "select(calendar_month == 3, select(months_elapsed < 12, council_tax_rise_2018, select(months_elapsed < 24, council_tax_rise_2019, council_tax_rise_later)), 0.0)"
+
+[state.council_tax_index]
+label = "Average council tax bill against 2017"
+doc = "The average council tax bill against 2017-18's, with the councils' share of it left as it is: 1 at the start. It rises each April"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "council_tax_index * (1.0 + council_tax_rise)"
+
+[state.council_tax_homes]
+label = "Homes that pay council tax, against 2017"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "council_tax_homes * (1.0 + council_tax_homes_growth / 12.0)"
+
+# Councils spend what the rises bring: the OBR has changes in council tax "broadly neutral for borrowing" (paragraph 4.94;
+# read). Public services as they are at the start hold it up to the economy's usual growth. This is the rest, at 2017's bill:
+# what a player's own rise brings stays with the government.
+[var.council_tax_spent]
+label = "Council tax rises, spent by councils"
+doc = "What councils spend of council tax beyond the economy's usual growth since 2017"
+type = "money"
+unit = "GBP/month"
+phase = "labour"
+expr = "round(council_tax_base * max(council_tax_index * council_tax_homes - trend_index, 0.0))"
+
+[var.council_tax_rise_gain]
+label = "Council tax's yearly rise"
+doc = "What this April's rise adds to council tax, from the month after; nothing in the other months"
+type = "money"
+unit = "GBP/month"
+phase = "accounts"
+expr = "round(council_tax_bill * council_tax_index * council_tax_homes * council_tax_rise)"
 
 [var.working_age_bill_change]
 label = "Working-age uprating: the bill's part against the trend"

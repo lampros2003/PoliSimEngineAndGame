@@ -1,15 +1,15 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-12-24 (after S82). No stage
+Everything that waits on the owner, in one place, as it stands on 2026-12-26 (after S101). No stage
 since S52 has a question for him in `docs/CHANGELOG.md`.
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a
 record, and is acted on when he says so in the session).
 
 When one is settled, move its row to "Settled" below with the date and what was chosen, and
-record the choice where it takes effect (`docs/PLAN.md`, Decisions, for a standing rule; the
-stage's plan for a change). Nothing here is decided for him: "As now" is what stays if he says
-nothing.
+record the choice where it takes effect (`docs/PLAN.md`, Decisions, for a standing rule;
+`docs/CHANGELOG.md` for a change). Nothing here is decided for him: "As now" is what stays if he says
+nothing. The values of the 2017 model that were fitted or judged are in one table in `models/uk2017/README.md`.
 
 ## Now
 

@@ -48,8 +48,8 @@ for ending in PLACES:
 # The OBR's no-deal stress test (Fiscal risks report, July 2019, tables 10.7 and 10.12): what no deal does to
 # borrowing and receipts against its forecast with a deal, in £bn a year for 2020-21 to 2023-24. It leaves at the end
 # of October 2019, so its first of these years begins five months after exit. Its figures have the same payments to the EU
-# on both paths, or other spending in their place (table 10.9). So has the game to the end of 2020, and nearly so after (stage
-# S97), so everything is counted here.
+# on both paths, or other spending in their place (table 10.9). So has the game to the end of 2020, and nearly so after,
+# so everything is counted here.
 OBR_BORROWING = (30.1, 33.8, 32.0, 23.8)
 OBR_TARIFFS = (6.3, 9.8, 9.9, 9.9)  # customs duties, none of them with a deal
 OBR_PAY_TAXES = (-14.1, -17.6, -18.2, -16.7)  # income tax and National Insurance

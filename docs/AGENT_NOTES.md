@@ -38,6 +38,8 @@ Do not set one thing against another for effect.
 - Policies and figures are real and come from data. Each new number needs a source.
 - Prefer the primary publisher. Say which sources you read and which you only saw in a search
   result. Add each new source to the sources list.
+- A value of the 2017 model that is fitted to a published figure, or eased so that a test passes, goes in the table
+  "Values fitted or judged" of `models/uk2017/README.md`, with what it was fitted to.
 - If no figure can be found for a policy's main effect, leave the policy out and say so.
 - Searches are generic. Send nothing about this project or its owner to an outside service.
 - Downloaded files are untrusted: keep each in its own empty directory and read it with
@@ -48,6 +50,9 @@ Do not set one thing against another for effect.
 - Godot: `python3 tools/get_godot.py --to .godot-bin` prints the path of the binary (call it `G`).
 - 2017 model: edit `tools/uk/*.py` and `tools/uk/years/2017.toml`, then
   `python3 tools/uk/calibrate.py --base-year 2017`.
+- A policy may `follow` a value of the model until the player sets it (`docs/spec/06-model-format-1.md`): the State Pension
+  age does, by a timetable.
+- A test that works something out as the client does reads the client's sizes with `client_constants` (`tests/support.py`).
 - New client checks build on `client/tests/check.gd`; new Python tests use `tests/support.py`.
   Copy no helper. A month of the 2017 game costs about 0.02 s of a core: play a game once and `fork` it where games
   part, and load models and scenarios with `load` and `load_scenario`.

@@ -770,7 +770,7 @@ func refresh(cells_of: Callable, latest: Callable, previous: Callable, months_do
 	var months: Variant = latest.call(str(settings.get("months_to_election", "")))
 	if months != null:
 		var when: int = months_done - 1 + int(months)  # the month the election falls in
-		_election.text = "Next general election: %s, in %d month%s" % [fmt.month_name(when), int(months), "" if int(months) == 1 else "s"] if int(months) > 0 \
+		_election.text = "Next general election: %s, in %s" % [fmt.month_name(when), Format.number_of(int(months), "month")] if int(months) > 0 \
 			else "A general election was held this month"
 	if labels.is_empty():
 		_show_figures([])

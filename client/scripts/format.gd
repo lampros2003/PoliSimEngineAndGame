@@ -449,13 +449,14 @@ static func age(years: float) -> String:
 	var months := int(roundf(years * 12.0))
 	var parts := PackedStringArray()
 	if months >= 12:
-		parts.append(_counted(months / 12, "year"))
+		parts.append(number_of(months / 12, "year"))
 	if months % 12 > 0 or months == 0:
-		parts.append(_counted(months % 12, "month"))
+		parts.append(number_of(months % 12, "month"))
 	return " ".join(parts)
 
 
-static func _counted(n: int, thing: String) -> String:
+## "1 month", "4 months".
+static func number_of(n: int, thing: String) -> String:
 	return "%d %s%s" % [n, thing, "" if n == 1 else "s"]
 
 

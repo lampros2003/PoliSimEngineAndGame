@@ -462,7 +462,7 @@ class BillMarks extends HBoxContainer:
 			# Your own MPs who vote against it, as a figure on the line ("· 30 rebels").
 			if rebels > 0:
 				told += ", %d of your own MPs against" % rebels
-				vote.text += "  ·  %d rebel%s" % [rebels, "" if rebels == 1 else "s"]
+				vote.text += "  ·  " + Format.number_of(rebels, "rebel")
 			var needed := (_ayes + _noes) / 2 + 1
 			if not passes and _ayes < needed:
 				# Why it falls: how far short of a majority, and who votes against when the
