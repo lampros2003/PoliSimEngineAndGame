@@ -47,6 +47,17 @@ licence = "Open Government Licence v3.0 (Bank of England Database)"
 attribution = "Contains Bank of England data licensed under the Open Government Licence v3.0"
 format = "boe_monthly"
 
+[dataset.boe_home_lending]
+title = "Net secured lending to individuals: monthly change and amount outstanding (LPMVTVJ, LPMVTXK)"
+publisher = "Bank of England"
+url = "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/2015&Dateto=31/Dec/2020&SeriesCodes=LPMVTVJ,LPMVTXK&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N"
+page = "https://www.bankofengland.co.uk/boeapps/database"
+licence = "Open Government Licence v3.0 (Bank of England Database)"
+attribution = "Contains Bank of England data licensed under the Open Government Licence v3.0"
+format = "csv"
+file = "boe_home_lending.csv"
+note = "Read by hand for tools/uk/years/2017.toml: £45.8bn, £44.7bn and £49.4bn lent, net, in 2017, 2018 and 2019, 3.4% of what was owed at the start of each year; no generator reads it"
+
 [dataset.giltyield]
 title = "10 year nominal par yield on British government stock, monthly average (IUMAMNPY)"
 publisher = "Bank of England"
@@ -422,7 +433,40 @@ licence = "Open Government Licence v3.0"
 attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Economic and fiscal outlook, March 2019"
 format = "pdf"
 file = "obr_efo_march_2019.pdf"
-note = "Read by hand for tools/uk/years/2017.toml and tests/test_uk2017_long_run.py: unemployment 4.0% to 4.1% and inflation near 2% to 2023 (table 1.1), the labour force (table 3.1) and Bank Rate at 1.16% in early 2024 (paragraph 3.22); no generator reads it"
+note = "Read by hand for tools/uk/years/2017.toml and tests/test_uk2017_long_run.py: unemployment 4.0% to 4.1% and inflation near 2% to 2023 (table 1.1), the labour force (table 3.1) demand and supply broadly in balance with Bank Rate at 0.75% (paragraph 3.21) and Bank Rate at 1.16% in early 2024 (paragraph 3.22); no generator reads it"
+
+[dataset.dwp_caseload_spring_2019]
+title = "Benefit expenditure and caseload tables, outturn and forecast, Spring Statement 2019"
+publisher = "Department for Work and Pensions"
+url = "https://assets.publishing.service.gov.uk/media/5cbf2256e5274a74e0b11bc8/outturn-and-forecast-spring-statement-2019.xlsx"
+page = "https://www.gov.uk/government/publications/benefit-expenditure-and-caseload-tables-2019"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Department for Work and Pensions, Benefit expenditure and caseload tables 2019"
+format = "xlsx"
+file = "dwp_caseload_spring_2019.xlsx"
+note = "Read by hand for tools/uk/new_policies.py: 12.81 million paid the State Pension in 2017/18, 12.59 million in 2018/19 and 12.88 million in 2023/24 (table 1c), and £93.8bn, £96.8bn and £118.5bn (table 1a); no generator reads it"
+
+[dataset.obr_fsr_july_2018]
+title = "Fiscal sustainability report, July 2018"
+publisher = "Office for Budget Responsibility"
+url = "https://obr.uk/docs/dlm_uploads/FSR-July-2018-1.pdf"
+page = "https://obr.uk/docs/dlm_uploads/FSR-July-2018-1.pdf"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility"
+format = "pdf"
+file = "obr_fsr_july_2018.pdf"
+note = "Read by hand for tests/test_uk2017_renewed.py: State Pension age 66 by 2020 and 67 by 2028 in law (table 3.8); state pensions 5.1% of GDP in 2017-18, 5.0% in 2022-23 and 5.0% in 2027-28 (table 3.10); no generator reads it"
+
+[dataset.pensions_act_2011]
+title = "Pensions Act 2011, section 1"
+publisher = "The National Archives"
+url = "https://www.legislation.gov.uk/ukpga/2011/19/section/1/enacted"
+page = "https://www.legislation.gov.uk/ukpga/2011/19/section/1/enacted"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Pensions Act 2011"
+format = "html"
+file = "pensions_act_2011.html"
+note = "Read by hand for tools/uk/new_policies.py: women born to 5 July 1953 had reached State Pension age by May 2017, and those born to 5 December 1953 reach it by 6 November 2018; no generator reads it"
 
 [dataset.obr_efo_march_2022]
 title = "Economic and fiscal outlook, March 2022"
@@ -477,7 +521,7 @@ licence = "Bank of England website terms (figures quoted, no data copied)"
 attribution = "Source: Bank of England"
 format = "pdf"
 file = "boe_mpr_january_2020.pdf"
-note = "Read by hand for tools/uk/years/2017.toml: labour supply grows 0.5% a year and output per head of it 0.5% from 2020 to early 2023 (table 1.B); unemployment of 4.25% in the long run (section 4); Bank Rate of 0.5% to 0.6% to early 2023, as markets had it (table 1.A); no generator reads it"
+note = "Read by hand for tools/uk/years/2017.toml: labour supply grows 0.5% a year and output per head of it 0.5% from 2020 to early 2023 (table 1.B); unemployment of 4.25% in the long run (section 4); Bank Rate of 0.5% to 0.6% to early 2023, as markets had it (table 1.A); any rise at a gradual pace and to a limited extent (section 2); no generator reads it"
 
 [dataset.obr_restated_march_2019]
 title = "Restated March 2019 forecast, December 2019"

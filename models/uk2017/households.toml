@@ -732,7 +732,7 @@ doc = "State Pensions paid to people newly over the age, less those no longer pa
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated) * trend_index)"
+expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * pensioners_index) * trend_index)"
 
 [lever.state_pension_age]
 label = "State Pension age"

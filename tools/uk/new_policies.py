@@ -500,12 +500,67 @@ phase = "accounts"
 initial = 1.0
 next = "select(calendar_month == 3, state_pension_uprated * (1.0 + state_pension_rise) * trend_last_april / trend_index, state_pension_uprated)"
 
+# Stage S95. The State Pension's bill rose with what each pensioner gets and not with their number (DWP: 12.8 million in
+# 2017/18, 12.6 million in 2018/19 and 12.9 million in 2023/24, with the age at 66 by then; benefit expenditure and
+# caseload tables, Spring Statement 2019; read). The game leaves the age at 65 for the player to raise, so the number
+# follows people of 65 and over, less the women who wait longer until November 2018, while their age rises to 65.
+[param.women_waiting_for_pension]
+doc = "The share of the pensioners of May 2017 whose places stay empty while women's State Pension age rises from 63 years and 10 months to 65: 14 months of women aged 64, about 410,000, of 12.8 million (Pensions Act 2011; ONS, population by age, mid-2017; DWP, caseload)"
+type = "real"
+unit = "1"
+value = 0.032
+
+[param.women_waiting_months]
+doc = "Months from the start of the game to November 2018, when women's State Pension age reaches 65"
+type = "int"
+unit = "1"
+value = 18
+
+[var.people_of_65]
+label = "People aged 65 and over"
+type = "real"
+unit = "person"
+phase = "accounts"
+expr = "sum(select(coord(age) >= 65, population, 0.0), region, sex, age)"
+
+[state.people_of_65_first]
+doc = "People aged 65 and over in the first month; -1 until it is known"
+type = "real"
+unit = "person"
+phase = "accounts"
+initial = -1.0
+next = "select(people_of_65_first < 0.0, people_of_65, people_of_65_first)"
+
+[state.pensioners_index]
+label = "Pensioners against 2017"
+doc = "How many people draw the State Pension at 2017's age, against the first month: it follows the people aged 65 and over, less the women whose pension age is still rising to 65"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "select(people_of_65_first < 0.0, 1.0, people_of_65 / people_of_65_first) - women_waiting_for_pension * min((months_elapsed + 1.0) / women_waiting_months, 1.0)"
+
+[param.pension_tax_share]
+doc = "Income tax on each £1 more of State Pension: 12p, as the household records pay it at the rates of 2017-18"
+type = "real"
+unit = "1"
+value = 0.12
+
+[var.more_pensioners_tax]
+label = "Income tax from more pensioners"
+doc = "Income tax on the State Pensions of the pensioners added since 2017, whom the household records do not hold"
+type = "money"
+unit = "GBP/month"
+phase = "income"
+expr = "round(pension_tax_share * benefits_bill * state_pension_share * state_pension_uprated * (pensioners_index - 1.0) * trend_index)"
+
 [var.state_pension_uprating_cost]
 label = "State Pension uprating: cost against the trend"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(benefits_bill * state_pension_share * (state_pension_uprated - 1.0) * trend_index)"
+expr = "round(benefits_bill * state_pension_share * (state_pension_uprated * pensioners_index - 1.0) * trend_index)"
 
 # ---- Overseas aid
 

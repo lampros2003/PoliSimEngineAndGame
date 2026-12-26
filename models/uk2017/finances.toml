@@ -83,11 +83,11 @@ expr = "clamp(lender_premium_effect * borrowing_gap, 0.0 - lender_discount_most,
 [var.gilt_yield_now]
 label = "Government borrowing rate"
 # The assumption, the lenders' premium and (stage S14.5) half of Bank Rate's move.
-doc = "The annual rate the government pays on new government bonds: where the market has it, with the lenders' premium and half of any move in Bank Rate. The average rate on the debt follows it over the gilts' lives"
+doc = "The annual rate the government pays on new government bonds: where the market has it, with the lenders' premium and half of any move in the rate the Bank wants beyond its slow rise. The average rate on the debt follows it over the gilts' lives"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "gilt_yield + gilt_yield_shift + gilt_premium + gilt_bank_rate_effect * (bank_rate - bank_rate_2024)"
+expr = "gilt_yield + gilt_yield_shift + gilt_premium + gilt_bank_rate_effect * (bank_rate_wanted - bank_neutral_risen - bank_rate_2024)"
 
 # Stage S14.5: the chance each month that lenders refuse the gilts (dilemmas.toml, gilt_crisis),
 # against smoothed borrowing above its level at the start, in shares of output: nil at or
@@ -159,10 +159,10 @@ unit = "1"
 value = 1.0
 
 [param.bank_rate_smooth_months]
-doc = "Months over which Bank Rate closes the gap to its rule, exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement; it raised Bank Rate in November 2017 and August 2018)"
+doc = "Months over which Bank Rate closes the gap to its rule, exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with nine and a half, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
 type = "real"
 unit = "1"
-value = 2.5
+value = 9.5
 
 [param.bank_rate_cut_2016]
 doc = "The cut of August 2016, from 0.5% to 0.25%, which the Bank took back in November 2017 (Bank of England, Bank Rate history)"
@@ -171,10 +171,56 @@ unit = "1"
 value = 0.0025
 
 [param.bank_rate_cut_months]
-doc = "Months until the Bank wants the cut of 2016 back: one. Bank Rate follows over four months, and stood at 0.5% in November 2017"
+doc = "Months from the start of the game to November 2017, when the Bank took the cut of 2016 back"
+type = "int"
+unit = "1"
+value = 6
+
+[param.bank_neutral_step]
+doc = "How far the neutral rate had risen by August 2018, from about 0.5% to 0.75%: with Bank Rate at 0.75% the Bank judged that demand and supply were broadly in balance (the Bank's committee, February 2019, in the OBR's Economic and fiscal outlook, March 2019, paragraph 3.21)"
 type = "real"
 unit = "1"
-value = 1.0
+value = 0.0025
+
+[param.bank_neutral_step_month]
+doc = "Months from the start of the game to August 2018"
+type = "int"
+unit = "1"
+value = 15
+
+[param.bank_neutral_rise]
+doc = "How much further the neutral rate rises, from 0.75% to 1.16%, where markets had Bank Rate in early 2024 (the OBR, March 2019, paragraph 3.22)"
+type = "real"
+unit = "1"
+value = 0.0041
+
+[param.bank_neutral_rise_from]
+doc = "Months from the start of the game to March 2020, when the neutral rate starts to rise again (a judgement: Bank Rate was held at 0.75% until then)"
+type = "int"
+unit = "1"
+value = 34
+
+[param.bank_neutral_rise_to]
+doc = "Months from the start of the game to February 2024, when the neutral rate is at 1.16% (the OBR, March 2019, paragraph 3.22)"
+type = "int"
+unit = "1"
+value = 81
+
+[var.bank_neutral_risen]
+label = "Rise in the neutral rate since 2017"
+doc = "How far the neutral rate, at which Bank Rate neither holds back demand nor adds to it, will have risen by next month: to 0.75% by August 2018 and 1.16% in the seventh year"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "select(months_elapsed + 1 >= bank_neutral_step_month, bank_neutral_step, 0.0) + bank_neutral_rise * clamp((months_elapsed + 1.0 - bank_neutral_rise_from) / (bank_neutral_rise_to - bank_neutral_rise_from), 0.0, 1.0)"
+
+[var.bank_rate_path]
+label = "Bank Rate with the economy as in 2017"
+doc = "Next month's Bank Rate if prices and jobs stood as they did in May 2017: 0.25%, 0.5% once the cut of 2016 is taken back, then up with the neutral rate"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "bank_rate_2024 + select(months_elapsed + 1 >= bank_rate_cut_months, bank_rate_cut_2016, 0.0) + bank_neutral_risen"
 
 [param.bank_natural_revision]
 doc = "How far the Bank's own estimate of the natural rate of unemployment stood above the later one until February 2018: 4.5% against 4.25% (Bank of England, Inflation Report, May 2018)"
@@ -214,16 +260,25 @@ doc = "The neutral rate, plus 1.5 points for each point consumer inflation runs 
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) + bank_rate_slack_weight * jobs_pressure, bank_rate_floor, bank_rate_ceiling))"
+expr = "select(bank_rate_neutral < -0.5, bank_rate, clamp(bank_rate_neutral + bank_rate_path - bank_rate_2024 - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) + bank_rate_slack_weight * jobs_pressure, bank_rate_floor, bank_rate_ceiling))"
+
+[state.bank_rate_answer]
+label = "The Bank's answer to prices and jobs"
+doc = "How far prices and jobs have moved the rate the Bank wants since May 2017: it follows the rule smoothly"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "bank_rate_answer + (bank_rate_rule - bank_rate_path - bank_rate_answer) / bank_rate_smooth_months"
 
 [state.bank_rate_wanted]
 label = "Bank Rate the Bank wants"
-doc = "The rate the Bank wants: it follows the rule smoothly, and Bank Rate follows it in quarter points"
+doc = "The rate the Bank wants: its path with the economy as in 2017 and its answer to prices and jobs since. Bank Rate follows it in quarter points"
 type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.0025
-next = "clamp(bank_rate_wanted + (bank_rate_rule - bank_rate_wanted) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"
+next = "clamp(bank_rate_path + bank_rate_answer + (bank_rate_rule - bank_rate_path - bank_rate_answer) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"
 
 [param.bank_rate_step]
 doc = "Bank Rate stands at whole quarters of a point, as it did from 1998 to March 2020 (Bank of England, Bank Rate history)"
@@ -236,6 +291,34 @@ doc = "How much of a step the rate the Bank wants must be away before it moves (
 type = "real"
 unit = "1"
 value = 0.55
+
+[param.bank_rate_gap_to_wait]
+doc = "The same for a rise while the terms of leaving the EU are unsettled, from Bank Rate's rise of August 2018 to March 2020: two steps. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
+type = "real"
+unit = "1"
+value = 2.0
+
+[param.bank_rate_wait_ends]
+doc = "Months from the start of the game to March 2020, the last month of that wait"
+type = "int"
+unit = "1"
+value = 34
+
+[var.bank_rate_gap_now]
+label = "How long the Bank waits"
+doc = "How much of a step the rate the Bank wants must be away this month before it moves"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "select(months_elapsed > bank_neutral_step_month and months_elapsed <= bank_rate_wait_ends and bank_rate_wanted > bank_rate, bank_rate_gap_to_wait, bank_rate_gap_to_move)"
+
+[var.bank_rate_steps]
+label = "How far the Bank moves at once"
+doc = "The steps Bank Rate moves by when it moves: one at a time, as in 2017 and 2018, and more once the rate the Bank wants is three steps away or further"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "select(bank_rate_wanted > bank_rate, 1.0, -1.0) * max(abs(round(bank_rate_wanted / bank_rate_step) - round(bank_rate / bank_rate_step)) - 1.0, 1.0)"
 
 [var.bank_rate_meeting]
 label = "The Bank's committee meets"
@@ -252,7 +335,7 @@ type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.0025
-next = "select(bank_rate_meeting and abs(bank_rate_wanted - bank_rate) > bank_rate_gap_to_move * bank_rate_step, max(bank_rate_step * round(bank_rate_wanted / bank_rate_step), bank_rate_floor), bank_rate)"
+next = "select(bank_rate_meeting and abs(bank_rate_wanted - bank_rate) > bank_rate_gap_now * bank_rate_step, max(bank_rate_step * (round(bank_rate / bank_rate_step) + bank_rate_steps), bank_rate_floor), bank_rate)"
 
 [param.gilt_bank_rate_effect]
 doc = "Points of yield on new gilts for each point Bank Rate is above 2017's: long yields price the Bank Rate expected over a gilt's life, and a rule's move is expected to unwind; from 2021 to 2023 Bank Rate rose 5.15 points and ten-year yields about 3.5 (a judgement: a half)"
@@ -278,6 +361,28 @@ type = "money"
 unit = "GBP"
 value = 1360000000000
 
+[param.home_loans_growth]
+doc = "New home loans less those paid back, a year, as a share of the first month's stock grown at the trend: 3.4% (Bank of England, net lending secured on dwellings: £45.8bn, £44.7bn and £49.4bn in 2017, 2018 and 2019, over what was owed at the start of each year)"
+type = "real"
+unit = "1"
+value = 0.034
+
+[flow.new_home_loans]
+label = "New home loans, less those paid back"
+from = "households"
+to = "banks"
+instrument = "home_loans"
+phase = "finance"
+expr = "round(home_loans_growth * mortgage_stock_2024 * trend_index / interest_months)"
+
+[flow.home_loans_money]
+financial = true
+label = "Home loans paid to households"
+from = "banks"
+to = "households"
+phase = "finance"
+expr = "new_home_loans"
+
 [param.mortgage_bank_rate_share]
 doc = "How much of a new mortgage's rate follows Bank Rate rather than the gilt yield: two-year fixes and trackers price off Bank Rate, five-year fixes off longer yields (a judgement: a half)"
 type = "real"
@@ -296,7 +401,7 @@ doc = "May 2017's average rate, moved by Bank Rate and the gilt yield (with any 
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "mortgage_rate_2024 + mortgage_bank_rate_share * (bank_rate - bank_rate_2024) + (1.0 - mortgage_bank_rate_share) * (gilt_yield_now - gilt_yield)"
+expr = "mortgage_rate_2024 + mortgage_bank_rate_share * (bank_rate_wanted - bank_rate_2024) + (1.0 - mortgage_bank_rate_share) * (gilt_yield_now - gilt_yield)"
 
 [state.mortgage_rate]
 label = "Mortgage rate"
@@ -339,13 +444,19 @@ to = "firms"
 phase = "income"
 expr = "round(max(bank_rate_2024 - bank_rate, 0.0) * bank_loans / interest_months)"
 
+[param.bank_gilts_bought]
+doc = "Government bonds the Bank of England holds: £435bn from 2017 to March 2020 (Asset Purchase Facility quarterly reports)"
+type = "money"
+unit = "GBP"
+value = 435000000000
+
 [var.reserves_interest]
 label = "Interest on the Bank's reserves, against the first month"
 doc = "The debt bought with reserves pays Bank Rate, so Bank Rate reaches debt interest at once (part of debt interest to UK holders)"
 type = "money"
 unit = "GBP/month"
 phase = "income"
-expr = "round(reserves_share * (bank_gilts + foreign_gilts) * (bank_rate - bank_rate_2024) / interest_months)"
+expr = "round(min(reserves_share * (bank_gilts + foreign_gilts), bank_gilts_bought) * (bank_rate - bank_rate_2024) / interest_months)"
 
 [var.mortgage_share]
 label = "Chance the household has a mortgage"
@@ -386,7 +497,7 @@ doc = "Half Bank Rate (bank loans) and half the gilt yield (bonds), less consume
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "0.5 * bank_rate + 0.5 * gilt_yield_now - (consumer_inflation_annual - pound_inflation)"
+expr = "0.5 * bank_rate_wanted + 0.5 * gilt_yield_now - (consumer_inflation_annual - pound_inflation) - 0.5 * bank_neutral_risen"
 
 [state.borrowing_cost_at_start]
 doc = "The real cost of borrowing in the base month; -1 until it is known"

@@ -2329,7 +2329,7 @@ new = '''bank_rate_2024 - bank_rate_inflation_weight * (consumer_inflation_annua
 [[edit]]
 file = "finances.toml"
 old = '''clamp(bank_rate_neutral + bank_rate_inflation_weight * (consumer_inflation_annual - inflation_goal)'''
-new = '''clamp(bank_rate_neutral + bank_rate_cut_2016 * min(months_elapsed / bank_rate_cut_months, 1.0) - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal)'''
+new = '''clamp(bank_rate_neutral + bank_rate_path - bank_rate_2024 - select(months_elapsed >= bank_natural_revised, bank_rate_slack_weight * bank_natural_revision, 0.0) + bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal)'''
 
 # The Bank read each point of unemployment as two points of output (Okun), whoever hired. A public job adds four
 # tenths of the output a private one does (public_job_weight), so £6bn for the NHS raised output by 0.2% and the
@@ -2356,10 +2356,56 @@ unit = "1"
 value = 0.0025
 
 [param.bank_rate_cut_months]
-doc = "Months until the Bank wants the cut of 2016 back: one. Bank Rate follows over four months, and stood at 0.5% in November 2017"
+doc = "Months from the start of the game to November 2017, when the Bank took the cut of 2016 back"
+type = "int"
+unit = "1"
+value = 6
+
+[param.bank_neutral_step]
+doc = "How far the neutral rate had risen by August 2018, from about 0.5% to 0.75%: with Bank Rate at 0.75% the Bank judged that demand and supply were broadly in balance (the Bank's committee, February 2019, in the OBR's Economic and fiscal outlook, March 2019, paragraph 3.21)"
 type = "real"
 unit = "1"
-value = 1.0
+value = 0.0025
+
+[param.bank_neutral_step_month]
+doc = "Months from the start of the game to August 2018"
+type = "int"
+unit = "1"
+value = 15
+
+[param.bank_neutral_rise]
+doc = "How much further the neutral rate rises, from 0.75% to 1.16%, where markets had Bank Rate in early 2024 (the OBR, March 2019, paragraph 3.22)"
+type = "real"
+unit = "1"
+value = 0.0041
+
+[param.bank_neutral_rise_from]
+doc = "Months from the start of the game to March 2020, when the neutral rate starts to rise again (a judgement: Bank Rate was held at 0.75% until then)"
+type = "int"
+unit = "1"
+value = 34
+
+[param.bank_neutral_rise_to]
+doc = "Months from the start of the game to February 2024, when the neutral rate is at 1.16% (the OBR, March 2019, paragraph 3.22)"
+type = "int"
+unit = "1"
+value = 81
+
+[var.bank_neutral_risen]
+label = "Rise in the neutral rate since 2017"
+doc = "How far the neutral rate, at which Bank Rate neither holds back demand nor adds to it, will have risen by next month: to 0.75% by August 2018 and 1.16% in the seventh year"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "select(months_elapsed + 1 >= bank_neutral_step_month, bank_neutral_step, 0.0) + bank_neutral_rise * clamp((months_elapsed + 1.0 - bank_neutral_rise_from) / (bank_neutral_rise_to - bank_neutral_rise_from), 0.0, 1.0)"
+
+[var.bank_rate_path]
+label = "Bank Rate with the economy as in 2017"
+doc = "Next month's Bank Rate if prices and jobs stood as they did in May 2017: 0.25%, 0.5% once the cut of 2016 is taken back, then up with the neutral rate"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "bank_rate_2024 + select(months_elapsed + 1 >= bank_rate_cut_months, bank_rate_cut_2016, 0.0) + bank_neutral_risen"
 
 [param.bank_natural_revision]
 doc = "How far the Bank's own estimate of the natural rate of unemployment stood above the later one until February 2018: 4.5% against 4.25% (Bank of England, Inflation Report, May 2018)"
@@ -2487,7 +2533,7 @@ next = "spending_room + spending_room_speed'''
 [[edit]]
 file = "finances.toml"
 old = '''expr = "0.5 * bank_rate + 0.5 * gilt_yield_now - consumer_inflation_annual"'''
-new = '''expr = "0.5 * bank_rate + 0.5 * gilt_yield_now - (consumer_inflation_annual - pound_inflation)"'''
+new = '''expr = "0.5 * bank_rate_wanted + 0.5 * gilt_yield_now - (consumer_inflation_annual - pound_inflation) - 0.5 * bank_neutral_risen"'''
 
 [[edit]]
 file = "finances.toml"
@@ -2495,10 +2541,10 @@ old = '''exponentially: the Bank moves in steps of a quarter or half a point at 
 type = "real"
 unit = "1"
 value = 6.0'''
-new = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement; it raised Bank Rate in November 2017 and August 2018)"
+new = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with nine and a half, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
 type = "real"
 unit = "1"
-value = 2.5'''
+value = 9.5'''
 
 # ---- Stage S52: the State Pension age. Raising it changed National Insurance, Universal Credit and
 # who counts as a pensioner, and left every State Pension in payment. The rise from 65 to 66 (2018 to
@@ -2555,7 +2601,7 @@ doc = "State Pensions paid to people newly over the age, less those no longer pa
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated) * trend_index)"
+expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * pensioners_index) * trend_index)"
 
 [lever.state_pension_age]'''
 
@@ -3279,14 +3325,23 @@ new = '''expr = "round(other_receipts_share * private_demand_first * price_index
 file = "finances.toml"
 old = '''[state.bank_rate]
 label = "Bank Rate"'''
-new = '''[state.bank_rate_wanted]
+new = '''[state.bank_rate_answer]
+label = "The Bank's answer to prices and jobs"
+doc = "How far prices and jobs have moved the rate the Bank wants since May 2017: it follows the rule smoothly"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+next = "bank_rate_answer + (bank_rate_rule - bank_rate_path - bank_rate_answer) / bank_rate_smooth_months"
+
+[state.bank_rate_wanted]
 label = "Bank Rate the Bank wants"
-doc = "The rate the Bank wants: it follows the rule smoothly, and Bank Rate follows it in quarter points"
+doc = "The rate the Bank wants: its path with the economy as in 2017 and its answer to prices and jobs since. Bank Rate follows it in quarter points"
 type = "real"
 unit = "1"
 phase = "accounts"
 initial = 0.0025
-next = "clamp(bank_rate_wanted + (bank_rate_rule - bank_rate_wanted) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"
+next = "clamp(bank_rate_path + bank_rate_answer + (bank_rate_rule - bank_rate_path - bank_rate_answer) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"
 
 [param.bank_rate_step]
 doc = "Bank Rate stands at whole quarters of a point, as it did from 1998 to March 2020 (Bank of England, Bank Rate history)"
@@ -3299,6 +3354,34 @@ doc = "How much of a step the rate the Bank wants must be away before it moves (
 type = "real"
 unit = "1"
 value = 0.55
+
+[param.bank_rate_gap_to_wait]
+doc = "The same for a rise while the terms of leaving the EU are unsettled, from Bank Rate's rise of August 2018 to March 2020: two steps. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
+type = "real"
+unit = "1"
+value = 2.0
+
+[param.bank_rate_wait_ends]
+doc = "Months from the start of the game to March 2020, the last month of that wait"
+type = "int"
+unit = "1"
+value = 34
+
+[var.bank_rate_gap_now]
+label = "How long the Bank waits"
+doc = "How much of a step the rate the Bank wants must be away this month before it moves"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "select(months_elapsed > bank_neutral_step_month and months_elapsed <= bank_rate_wait_ends and bank_rate_wanted > bank_rate, bank_rate_gap_to_wait, bank_rate_gap_to_move)"
+
+[var.bank_rate_steps]
+label = "How far the Bank moves at once"
+doc = "The steps Bank Rate moves by when it moves: one at a time, as in 2017 and 2018, and more once the rate the Bank wants is three steps away or further"
+type = "real"
+unit = "1"
+phase = "accounts"
+expr = "select(bank_rate_wanted > bank_rate, 1.0, -1.0) * max(abs(round(bank_rate_wanted / bank_rate_step) - round(bank_rate / bank_rate_step)) - 1.0, 1.0)"
 
 [var.bank_rate_meeting]
 label = "The Bank's committee meets"
@@ -3314,7 +3397,7 @@ label = "Bank Rate"'''
 [[edit]]
 file = "finances.toml"
 old = '''next = "clamp(bank_rate + (bank_rate_rule - bank_rate) / bank_rate_smooth_months, bank_rate_floor, bank_rate_ceiling)"'''
-new = '''next = "select(bank_rate_meeting and abs(bank_rate_wanted - bank_rate) > bank_rate_gap_to_move * bank_rate_step, max(bank_rate_step * round(bank_rate_wanted / bank_rate_step), bank_rate_floor), bank_rate)"'''
+new = '''next = "select(bank_rate_meeting and abs(bank_rate_wanted - bank_rate) > bank_rate_gap_now * bank_rate_step, max(bank_rate_step * (round(bank_rate / bank_rate_step) + bank_rate_steps), bank_rate_floor), bank_rate)"'''
 
 # ---- House prices follow what households earn, as well as prices and the homes built.
 [[edit]]
@@ -3583,3 +3666,109 @@ expr = "0.0 - gilt_premium"
 
 [dilemma.gilt_crisis]
 '''
+
+# ================================================================= stage S95: three things a long game had left out
+
+# Home loans. Households owed about £1.36 trillion on their homes and paid interest on it, but no new loan ever reached
+# them, so what they held in the bank fell by three tenths against the economy in ten years, and their spending with it.
+# The Bank of England has £45.8bn, £44.7bn and £49.4bn of net lending secured on dwellings in 2017, 2018 and 2019
+# (LPMVTVJ; read), 3.4% of what was owed at the start of each year (LPMVTXK, £1,323bn, £1,368bn and £1,407bn; read).
+[[edit]]
+file = "model.toml"
+old = '''[account.household_money]'''
+new = '''[instrument.home_loans]
+unit = "GBP"
+issuer = "households"
+
+[account.household_home_loans]
+label = "Households' home loans"
+sector = "households"
+instrument = "home_loans"
+
+[account.bank_home_loans]
+label = "Home loans owed to lenders"
+sector = "banks"
+instrument = "home_loans"
+initial = 1360000000000
+
+[account.household_money]'''
+
+[[edit]]
+file = "finances.toml"
+old = '''[param.mortgage_bank_rate_share]'''
+new = '''[param.home_loans_growth]
+doc = "New home loans less those paid back, a year, as a share of the first month's stock grown at the trend: 3.4% (Bank of England, net lending secured on dwellings: £45.8bn, £44.7bn and £49.4bn in 2017, 2018 and 2019, over what was owed at the start of each year)"
+type = "real"
+unit = "1"
+value = 0.034
+
+[flow.new_home_loans]
+label = "New home loans, less those paid back"
+from = "households"
+to = "banks"
+instrument = "home_loans"
+phase = "finance"
+expr = "round(home_loans_growth * mortgage_stock_2024 * trend_index / interest_months)"
+
+[flow.home_loans_money]
+financial = true
+label = "Home loans paid to households"
+from = "banks"
+to = "households"
+phase = "finance"
+expr = "new_home_loans"
+
+[param.mortgage_bank_rate_share]'''
+
+# Firms and lenders look at where Bank Rate is heading, not at the quarter point it stands on. Read off Bank Rate
+# itself, a small change in spending that tipped it over a step a year sooner or later was worth a quarter of a point to
+# firms for all that time, and £1 more a year for schools raised output by 40p to 45p in its sixth and seventh years.
+# The OBR has nothing left after five (Economic and fiscal outlook, June 2010, box "Fiscal multipliers"; read).
+[[edit]]
+file = "finances.toml"
+old = '''gilt_bank_rate_effect * (bank_rate - bank_rate_2024)"'''
+new = '''gilt_bank_rate_effect * (bank_rate_wanted - bank_neutral_risen - bank_rate_2024)"'''
+
+# Lenders in 2017 already knew that the neutral rate would rise slowly, so their yield had that rise in it. It is left out
+# of what moves the yield: from 2017 to 2019 Bank Rate rose half a point and ten-year yields fell, from 1.2% to 0.9% on
+# average (Bank of England, IUMAMNPY; read).
+[[edit]]
+file = "finances.toml"
+old = '''with the lenders' premium and half of any move in Bank Rate.'''
+new = '''with the lenders' premium and half of any move in the rate the Bank wants beyond its slow rise.'''
+
+# The Bank held £435bn of government bonds from 2017 to March 2020 and bought no more, so the debt that costs Bank Rate
+# does not grow with the rest (Bank of England, Asset Purchase Facility quarterly reports).
+[[edit]]
+file = "finances.toml"
+old = '''[var.reserves_interest]'''
+new = '''[param.bank_gilts_bought]
+doc = "Government bonds the Bank of England holds: £435bn from 2017 to March 2020 (Asset Purchase Facility quarterly reports)"
+type = "money"
+unit = "GBP"
+value = 435000000000
+
+[var.reserves_interest]'''
+
+[[edit]]
+file = "finances.toml"
+old = '''round(reserves_share * (bank_gilts + foreign_gilts) *'''
+new = '''round(min(reserves_share * (bank_gilts + foreign_gilts), bank_gilts_bought) *'''
+
+[[edit]]
+file = "finances.toml"
+old = '''mortgage_bank_rate_share * (bank_rate - bank_rate_2024)'''
+new = '''mortgage_bank_rate_share * (bank_rate_wanted - bank_rate_2024)'''
+
+# More pensioners pay more income tax: the records hold the same people from month to month.
+[[edit]]
+file = "policies.toml"
+old = '''dividend_tax_change + entrepreneurs_relief_change"'''
+new = '''dividend_tax_change + entrepreneurs_relief_change + more_pensioners_tax"'''
+
+# With home loans in, unemployment is a tenth of a point lower on every path, and a slump after no deal stopped at 5.49%, just
+# under the 5.5% at which a bank gets into trouble. The question comes at 5.4% (a judgement, as 5.5% was).
+[[edit]]
+file = "dilemmas.toml"
+old = '''(recession and unemployment_rate > 0.055)'''
+new = '''(recession and unemployment_rate > 0.054)'''

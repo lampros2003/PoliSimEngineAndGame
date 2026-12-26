@@ -126,7 +126,7 @@ value = 26
 doc = "Days lost to strikes, against 2017's, above which rail workers strike"
 type = "real"
 unit = "1"
-value = 1.0
+value = 1.002
 
 [param.events_rival_room]
 doc = "How far from their place the main opposition's wings still back the deal"
@@ -738,7 +738,7 @@ doc = "Whether this question is put next month (1) or not (0)"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(select(bank_rescue_open, bank_rescue == 0, ((recession and unemployment_rate > 0.055) and bank_rescue_room) and bank_rescue_choice == 0), 1, 0)"
+expr = "select(select(bank_rescue_open, bank_rescue == 0, ((recession and unemployment_rate > 0.054) and bank_rescue_room) and bank_rescue_choice == 0), 1, 0)"
 
 [var.events_opens_steelworks]
 doc = "Whether this question is put next month (1) or not (0)"
@@ -8526,6 +8526,9 @@ next = "sterling + (prev(events_sterling_target) - sterling) / events_sterling_m
 
 [patch.var.productivity_target]
 expr = "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring"
+
+[patch.flow.new_home_loans]
+expr = "round({base} * max(1.0 - 1.8 * (1.0 - prev(events_homes_sold)), 0.0))"
 
 [patch.flow.consumption]
 expr = "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))"
