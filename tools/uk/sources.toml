@@ -433,7 +433,7 @@ licence = "Open Government Licence v3.0"
 attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Economic and fiscal outlook, March 2019"
 format = "pdf"
 file = "obr_efo_march_2019.pdf"
-note = "Read by hand for tools/uk/years/2017.toml and tests/test_uk2017_long_run.py: unemployment 4.0% to 4.1% and inflation near 2% to 2023 (table 1.1), the labour force (table 3.1) demand and supply broadly in balance with Bank Rate at 0.75% (paragraph 3.21) and Bank Rate at 1.16% in early 2024 (paragraph 3.22); no generator reads it"
+note = "Read by hand for tools/uk/years/2017.toml and tests/test_uk2017_long_run.py: unemployment 4.0% to 4.1% and inflation near 2% to 2023 (table 1.1), the labour force (table 3.1) demand and supply broadly in balance with Bank Rate at 0.75% (paragraph 3.21) and Bank Rate at 1.16% in early 2024 (paragraph 3.22), and council tax from 2017-18 to 2023-24 (table 4.3) and how councils spend it (paragraph 4.94); no generator reads it"
 
 [dataset.dwp_caseload_spring_2019]
 title = "Benefit expenditure and caseload tables, outturn and forecast, Spring Statement 2019"
@@ -929,3 +929,47 @@ attribution = "Contains public sector information licensed under the Open Govern
 format = "html"
 file = "hmrc_allowance_2019.html"
 note = "Read by hand for tools/uk/make_rules.py: thresholds rose with the consumer prices index by law, and the Budget of October 2018 set £12,500 and £50,000 from April 2019; no generator reads it"
+
+[dataset.mhclg_council_tax_2019]
+title = "Council tax levels set by local authorities in England 2019-20"
+publisher = "Ministry of Housing, Communities and Local Government"
+url = "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/789613/Council_tax_levels_set_by_local_authorities_in_England_2019-20.pdf"
+page = "https://www.gov.uk/government/statistics/council-tax-levels-set-by-local-authorities-in-england-2019-to-2020"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Ministry of Housing, Communities and Local Government"
+format = "pdf"
+file = "mhclg_council_tax_2019.pdf"
+note = "Read by hand for tools/uk/new_policies.py: the average Band D bill rose 4.0% in 2017-18, 5.1% in 2018-19 and 4.7% in 2019-20 (table 3); no generator reads it"
+
+[dataset.dwp_rates_2018]
+title = "Proposed benefit and pension rates 2018 to 2019"
+publisher = "Department for Work and Pensions"
+url = "https://assets.publishing.service.gov.uk/media/5ac4abbae5274a0b107ead7e/proposed-benefit-and-pension-rates-2018-to-2019.pdf"
+page = "https://www.gov.uk/government/publications/proposed-benefit-and-pension-rates-2018-to-2019"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Department for Work and Pensions"
+format = "pdf"
+file = "dwp_rates_2018.pdf"
+note = "Read by hand for tools/uk/new_policies.py: the enhanced daily living rate of the Personal Independence Payment from £83.10 to £85.60, and Carer's Allowance from £62.70 to £64.60; no generator reads it"
+
+[dataset.dwp_rates_2019]
+title = "Benefit and pension rates 2019 to 2020"
+publisher = "Department for Work and Pensions"
+url = "https://www.gov.uk/government/publications/benefit-and-pension-rates-2019-to-2020/proposed-benefit-and-pension-rates-2019-to-2020"
+page = "https://www.gov.uk/government/publications/benefit-and-pension-rates-2019-to-2020"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Department for Work and Pensions"
+format = "html"
+file = "dwp_rates_2019.html"
+note = "Read by hand for tools/uk/new_policies.py: the enhanced daily living rate of the Personal Independence Payment from £85.60 to £87.65, and Carer's Allowance from £64.60 to £66.15; no generator reads it"
+
+[dataset.ifs_freezes_2022]
+title = "Reforms, roll-outs and freezes in the tax and benefit system"
+publisher = "Institute for Fiscal Studies"
+url = "https://ifs.org.uk/sites/default/files/2022-10/Reforms,%20roll-outs%20and%20freezes%20in%20the%20tax%20and%20benefit%20system_0.pdf"
+page = "https://ifs.org.uk/publications/reforms-roll-outs-and-freezes-tax-and-benefit-system"
+licence = "Institute for Fiscal Studies website terms (figures quoted, no data copied)"
+attribution = "Source: Institute for Fiscal Studies"
+format = "pdf"
+file = "ifs_freezes_2022.pdf"
+note = "Read by hand for tools/uk/make_rules.py: £100,000 and £150,000 frozen since 2010 and the Child Benefit charge's £50,000 since 2013; no generator reads it"

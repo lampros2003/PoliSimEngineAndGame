@@ -230,13 +230,19 @@ def group_of(name: str) -> str:
     return ""
 
 
+# In the 2017 model the thresholds of taxes follow consumer prices, as the law has the allowance and the higher rate
+# threshold do. The rest stay the same in cash until a law moves them: the allowance's withdrawal from £100,000, the additional
+# rate from £150,000 (Scotland's top rate too, and the band below it, which 2017's law did not have) and the Child
+# Benefit charge from £50,000 to £60,000. The first two had not moved since 2010 and the charge not since 2013 (Institute for
+# Fiscal Studies, Reforms, roll-outs and freezes in the tax and benefit system, 2022; read). The cash limits of the dividend allowance and the Employment Allowance still follow prices.
+PRICED_THRESHOLDS = {"personal_allowance", "higher_threshold", "scottish_basic_threshold", "intermediate_threshold",
+                     "scottish_higher_threshold", "dividend_free_amount", "ni_primary_threshold",
+                     "ni_upper_limit", "ni_secondary_threshold", "class4_lower", "class4_upper", "employment_allowance_per_job"}
+CASH_THRESHOLDS = {"allowance_taper_start", "additional_threshold", "advanced_threshold", "top_threshold", "hicbc_start", "hicbc_width"}
+
 # Raising these moves policy to the right (a tax cut or a benefit cut); raising
 # any other lever here (a tax rate, the upper earnings and profits limits, a benefit
 # amount) moves it to the left.
-TAX_THRESHOLDS = {"personal_allowance", "allowance_taper_start", "higher_threshold", "additional_threshold", "scottish_basic_threshold",
-                  "intermediate_threshold", "scottish_higher_threshold", "advanced_threshold", "top_threshold", "dividend_free_amount",
-                  "ni_primary_threshold", "ni_upper_limit", "ni_secondary_threshold", "class4_lower", "class4_upper",
-                  "employment_allowance_per_job", "hicbc_start", "hicbc_width"}
 RIGHTWARD = {"personal_allowance", "allowance_taper_start", "ni_primary_threshold", "ni_secondary_threshold",
              "class4_lower", "hicbc_start", "hicbc_width", "uc_taper", "state_pension_age"}
 
@@ -493,9 +499,11 @@ def build(integrated: bool, pay_base: str = "", alignment: dict[str, float] | No
 
     def up(name: str) -> str:
         """A money threshold or amount, uprated with prices inside the UK model (unchanged
-        policy means thresholds and benefits keep their real value). In the 2017 model the thresholds of
-        taxes follow consumer prices, as the law has the allowance and the higher rate threshold do."""
-        index = "consumer_price_index" if year == "2017" and name in TAX_THRESHOLDS else "price_index"
+        policy means thresholds and benefits keep their real value), or as PRICED_THRESHOLDS and
+        CASH_THRESHOLDS say in the 2017 model."""
+        if year == "2017" and name in CASH_THRESHOLDS:
+            return name
+        index = "consumer_price_index" if year == "2017" and name in PRICED_THRESHOLDS else "price_index"
         return f"round({name} * {index})" if integrated else name
 
     def cash(name: str) -> str:
@@ -821,16 +829,15 @@ expr = "{expr}"
 '''
     adults_net = " + ".join(f"earn{i} + pens{i} - income_tax{i} - employee_ni{i}" for i in range(1, ADULTS + 1))
     if further:
-        # Housing Benefit and disability benefits move with prices, as other benefit
-        # amounts do; council tax too.
+        # In the game each follows its own rule (tools/uk/new_policies.py); in the households' model alone, prices.
         rules += var("housing_benefit_year", "round(housing_benefit * benefit_cash_index * lha_factor)" if levers_too else cash("housing_benefit"), doc="Working-age Housing Benefit, a year")
         # In the game, awards lost or raised by the rules on who qualifies (tools/uk/new_policies.py).
         rules += var("disability_benefits_year",
                      "round(select(disability_benefits <= 0 or disability_order < disability_awards_lost, 0, disability_benefits"
-                     " + select(disability_order >= 1.0 - disability_awards_raised, disability_award_rise, 0)) * price_index)"
+                     " + select(disability_order >= 1.0 - disability_awards_raised, disability_award_rise, 0)) * disability_cash_index)"
                      if levers_too else up("disability_benefits"),
                      doc="Working-age disability benefits and Carer's Allowance, a year")
-        rules += var("council_tax_year", up("council_tax_net"), doc="Council tax after any reduction, a year")
+        rules += var("council_tax_year", "round(council_tax_net * council_tax_index)" if levers_too else up("council_tax_net"), doc="Council tax after any reduction, a year")
         adults_net += " + " + " + ".join(f"sav{i} + div{i}" for i in range(1, ADULTS + 1))
         adults_net += " + housing_benefit_year + disability_benefits_year - council_tax_year"
     rules += var("net_income", f"round(({adults_net} + child_benefit_year - hicbc_year) / year) + universal_credit",

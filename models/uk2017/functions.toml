@@ -40,7 +40,7 @@ unit = "GBP/month"
 default = 13103570953
 range = [0, 26207141906]
 leaning = "left"
-capital_weight = 515.5
+capital_weight = 514.8
 # Its pay and purchases keep their 2017 split.
 doc = "The NHS and other health services: their staff and what they buy, in 2017 prices"
 
@@ -52,7 +52,7 @@ unit = "GBP/month"
 default = 7656166132
 range = [0, 15312332264]
 leaning = "left"
-capital_weight = 296.5
+capital_weight = 295.8
 # Its pay and purchases keep their 2017 split.
 doc = "Schools, colleges, universities and the rest of education, in 2017 prices"
 
@@ -64,7 +64,7 @@ unit = "GBP/month"
 default = 2641861626
 range = [0, 5283723252]
 leaning = "left"
-capital_weight = 196.5
+capital_weight = 196.3
 # Its pay and purchases keep their 2017 split.
 doc = "The armed forces, their equipment and the rest of defence, in 2017 prices"
 
@@ -76,7 +76,7 @@ unit = "GBP/month"
 default = 2831776076
 range = [0, 5663552152]
 leaning = "left"
-capital_weight = 166.6
+capital_weight = 166.0
 # Its pay and purchases keep their 2017 split.
 doc = "Public order and safety: the police, fire services, courts and prisons, in 2017 prices"
 
@@ -88,7 +88,7 @@ unit = "GBP/month"
 default = 881882218
 range = [0, 1763764436]
 leaning = "left"
-capital_weight = 86.2
+capital_weight = 86.0
 # Its pay and purchases keep their 2017 split.
 doc = "Roads, railways and the rest of transport, in 2017 prices"
 
@@ -100,7 +100,7 @@ unit = "GBP/month"
 default = 2873390774
 range = [0, 5746781548]
 leaning = "left"
-capital_weight = 205.3
+capital_weight = 204.9
 # Its pay and purchases keep their 2017 split.
 doc = "Adult and children's social care and related services (benefits are separate), in 2017 prices"
 
@@ -112,7 +112,7 @@ unit = "GBP/month"
 default = 851413817
 range = [0, 1702827634]
 leaning = "left"
-capital_weight = 120.9
+capital_weight = 120.7
 # Its pay and purchases keep their 2017 split.
 doc = "Waste, pollution, nature, housing and local amenities, in 2017 prices"
 
@@ -124,7 +124,7 @@ unit = "GBP/month"
 default = 837802203
 range = [0, 1675604406]
 leaning = "left"
-capital_weight = 70.8
+capital_weight = 70.6
 # Its pay and purchases keep their 2017 split.
 doc = "Museums, libraries, sport, broadcasting and the arts, in 2017 prices"
 
@@ -136,7 +136,7 @@ unit = "GBP/month"
 default = 1337552868
 range = [0, 2675105736]
 leaning = "left"
-capital_weight = 117.1
+capital_weight = 116.9
 # Its pay and purchases keep their 2017 split.
 doc = "Running government, foreign affairs, and support for business, science, jobs and farming, in 2017 prices"
 

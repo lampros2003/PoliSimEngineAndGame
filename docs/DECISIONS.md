@@ -1,6 +1,6 @@
 # Open decisions
 
-Everything that waits on the owner, in one place, as it stands on 2026-12-26 (after S100). No stage
+Everything that waits on the owner, in one place, as it stands on 2026-12-26 (after S101). No stage
 since S52 has a question for him in `docs/CHANGELOG.md`.
 The same list is a page he can answer by clicking:
 https://claude.ai/artifact/LrUXLNbj745WBfUBahneKo (private to him; an answer there is a

@@ -2542,10 +2542,10 @@ old = '''exponentially: the Bank moves in steps of a quarter or half a point at 
 type = "real"
 unit = "1"
 value = 6.0'''
-new = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with nine and a half, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
+new = '''exponentially: the Bank moves in steps of a quarter or half a point at its eight meetings a year (a judgement: with ten, £6bn a year more for the NHS moves it by about 0.2 points, inside HM Treasury's range of 0.15 to 0.35)"
 type = "real"
 unit = "1"
-value = 9.5'''
+value = 10.0'''
 
 # ---- Stage S52: the State Pension age. Raising it changed National Insurance, Universal Credit and
 # who counts as a pensioner, and left every State Pension in payment. The rise from 65 to 66 (2018 to
@@ -2662,8 +2662,14 @@ value = 2641166667
 
 [[edit]]
 file = "households.toml"
-old = '''round(council_tax_net * price_index)"'''
-new = '''round(council_tax_net * price_index * (council_tax_bill / council_tax_base))"'''
+old = '''round(council_tax_net * council_tax_index)"'''
+new = '''round(council_tax_net * council_tax_index * (council_tax_bill / council_tax_base))"'''
+
+# The country's bill rises with each household's and with the homes there are to pay it (tools/uk/new_policies.py).
+[[edit]]
+file = "economy.toml"
+old = '''round(council_tax_bill * trend_index)'''
+new = '''round(council_tax_bill * council_tax_index * council_tax_homes)'''
 
 # ---- Stage S52: the carbon price below 2017's £18. Its receipts are the change from the start, and a
 # payment cannot be negative, so any price below £18 ended the run. A lower price now pays back.
@@ -2834,13 +2840,13 @@ doc = "The share of firms' carbon price they pass on to consumers; the rest fall
 # error. The additional rate now starts no lower than the higher rate.
 [[edit]]
 file = "households.toml"
-old = '''rate = "dividend_upper_rate" }, { from = "round(additional_threshold * consumer_price_index)"'''
-new = '''rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)"'''
+old = '''rate = "dividend_upper_rate" }, { from = "additional_threshold"'''
+new = '''rate = "dividend_upper_rate" }, { from = "max(additional_threshold, round(higher_threshold * consumer_price_index))"'''
 
 [[edit]]
 file = "households.toml"
-old = '''rate = "higher_rate" }, { from = "round(additional_threshold * consumer_price_index)"'''
-new = '''rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)"'''
+old = '''rate = "higher_rate" }, { from = "additional_threshold"'''
+new = '''rate = "higher_rate" }, { from = "max(additional_threshold, round(higher_threshold * consumer_price_index))"'''
 
 # National Insurance's upper limit under its lower one did the same.
 [[edit]]
@@ -3524,8 +3530,8 @@ new = '''housing_benefit * benefit_cash_index * lha_factor * spare_room_factor)'
 
 [[edit]]
 file = "households.toml"
-old = '''disability_award_rise, 0)) * price_index)'''
-new = '''disability_award_rise, 0)) * price_index * disability_policy_level)'''
+old = '''disability_award_rise, 0)) * disability_cash_index)'''
+new = '''disability_award_rise, 0)) * disability_cash_index * disability_policy_level)'''
 
 [[edit]]
 file = "households.toml"
@@ -3919,3 +3925,9 @@ file = "policies.toml"
 old = '''[var.policy_labour_force_growth]'''
 new = '''[var.policy_labour_force_growth]
 label = "Workers your policies add"'''
+
+# What council tax brings beyond the economy's usual growth is spent by the councils (tools/uk/new_policies.py).
+[[edit]]
+file = "policies.toml"
+old = '''legal_aid_cost + post_study_cost"'''
+new = '''legal_aid_cost + post_study_cost + council_tax_spent"'''

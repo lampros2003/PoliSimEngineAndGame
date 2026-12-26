@@ -242,7 +242,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 11500
 leaning = "right"
-capital_weight = 552.0
+capital_weight = 549.5
 doc = "The income a person may have each year before paying income tax"
 range = [0, 50000]
 
@@ -253,7 +253,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 100000
 leaning = "right"
-capital_weight = 49.6
+capital_weight = 58.9
 doc = "Income above which the personal allowance is withdrawn, £1 for every £2"
 range = [0, 1000000]
 
@@ -264,7 +264,7 @@ type = "real"
 unit = "1"
 default = 0.2
 leaning = "left"
-capital_weight = 816.9
+capital_weight = 816.8
 doc = "Income tax on taxable income above the personal allowance, outside Scotland"
 range = [0, 1]
 
@@ -275,7 +275,7 @@ type = "real"
 unit = "1"
 default = 0.4
 leaning = "left"
-capital_weight = 267.4
+capital_weight = 265.5
 doc = "Income tax on taxable income above the higher-rate threshold, outside Scotland"
 range = [0, 1]
 
@@ -286,7 +286,7 @@ type = "real"
 unit = "1"
 default = 0.45
 leaning = "left"
-capital_weight = 68.4
+capital_weight = 68.2
 doc = "Income tax on taxable income above the additional-rate threshold, outside Scotland"
 range = [0, 1]
 
@@ -297,7 +297,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 33500
 leaning = "right"
-capital_weight = 1245.2
+capital_weight = 1243.7
 doc = "Taxable income at which the higher rate starts"
 range = [0, 1000000]
 
@@ -308,7 +308,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 150000
 leaning = "right"
-capital_weight = 191.9
+capital_weight = 202.4
 doc = "Taxable income at which the additional rate starts"
 range = [0, 10000000]
 
@@ -440,7 +440,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 8164
 leaning = "right"
-capital_weight = 447.5
+capital_weight = 447.4
 doc = "Employee National Insurance primary threshold: £157 a week x 52"
 range = [0, 100000]
 
@@ -451,7 +451,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 45032
 leaning = "left"
-capital_weight = 387.9
+capital_weight = 385.3
 doc = "Upper earnings limit: £866 a week x 52"
 range = [0, 1000000]
 
@@ -462,7 +462,7 @@ type = "real"
 unit = "1"
 default = 0.12
 leaning = "left"
-capital_weight = 939.0
+capital_weight = 938.8
 doc = "Employee National Insurance main rate"
 range = [0, 1]
 
@@ -473,7 +473,7 @@ type = "real"
 unit = "1"
 default = 0.02
 leaning = "left"
-capital_weight = 209.6
+capital_weight = 208.3
 doc = "Employee National Insurance rate above the upper earnings limit"
 range = [0, 1]
 
@@ -484,7 +484,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 8164
 leaning = "right"
-capital_weight = 539.0
+capital_weight = 538.6
 doc = "Employer National Insurance secondary threshold: £157 a week x 52"
 range = [0, 100000]
 
@@ -495,7 +495,7 @@ type = "real"
 unit = "1"
 default = 0.138
 leaning = "left"
-capital_weight = 1186.3
+capital_weight = 1186.0
 doc = "Employer National Insurance rate"
 range = [0, 1]
 
@@ -506,7 +506,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 8164
 leaning = "right"
-capital_weight = 38.3
+capital_weight = 38.2
 doc = "Self-employed Class 4 lower profits limit"
 range = [0, 100000]
 
@@ -517,7 +517,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 45000
 leaning = "left"
-capital_weight = 18.1
+capital_weight = 18.2
 doc = "Self-employed Class 4 upper profits limit"
 range = [0, 1000000]
 
@@ -539,7 +539,7 @@ type = "real"
 unit = "1"
 default = 0.02
 leaning = "left"
-capital_weight = 55.4
+capital_weight = 55.3
 doc = "Class 4 rate above the upper profits limit"
 range = [0, 1]
 
@@ -550,7 +550,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 1076.40
 leaning = "left"
-capital_weight = 360.0
+capital_weight = 356.8
 doc = "Child Benefit for the eldest child: £20.70 a week x 52"
 range = [0, 10000]
 
@@ -561,7 +561,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 712.40
 leaning = "left"
-capital_weight = 92.8
+capital_weight = 90.3
 doc = "Child Benefit for each other child: £13.70 a week x 52"
 range = [0, 10000]
 
@@ -572,7 +572,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 50000
 leaning = "right"
-capital_weight = 80.4
+capital_weight = 91.0
 doc = "Income at which the High Income Child Benefit Charge starts"
 range = [0, 1000000]
 
@@ -583,7 +583,7 @@ type = "money"
 unit = "GBP/year/household"
 default = 10000
 leaning = "right"
-capital_weight = 58.0
+capital_weight = 69.3
 doc = "Income over which the charge rises to the whole benefit"
 range = [1, 1000000]
 
@@ -594,7 +594,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 251.77
 leaning = "left"
-capital_weight = 96.2
+capital_weight = 95.9
 doc = "Means-tested benefits standard allowance, single under 25"
 range = [0, 10000]
 
@@ -605,7 +605,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 317.82
 leaning = "left"
-capital_weight = 1630.4
+capital_weight = 1628.4
 doc = "Means-tested benefits standard allowance, single 25 or over"
 range = [0, 10000]
 
@@ -616,7 +616,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 395.20
 leaning = "left"
-capital_weight = 24.5
+capital_weight = 24.4
 doc = "Means-tested benefits standard allowance, couple both under 25"
 range = [0, 10000]
 
@@ -627,7 +627,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 498.89
 leaning = "left"
-capital_weight = 493.9
+capital_weight = 492.2
 doc = "Means-tested benefits standard allowance, couple one or both 25 or over"
 range = [0, 10000]
 
@@ -638,7 +638,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 231.67
 leaning = "left"
-capital_weight = 363.1
+capital_weight = 360.3
 doc = "Means-tested benefits child element"
 range = [0, 10000]
 
@@ -649,7 +649,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 277.08
 leaning = "left"
-capital_weight = 599.1
+capital_weight = 596.5
 doc = "Means-tested benefits child element for a first child born before April 2017"
 range = [0, 10000]
 
@@ -660,7 +660,7 @@ type = "money"
 unit = "GBP/month/household"
 default = 397.00
 leaning = "left"
-capital_weight = 263.2
+capital_weight = 262.0
 doc = "Means-tested benefits work allowance with children, no housing costs"
 range = [0, 10000]
 
@@ -671,7 +671,7 @@ type = "real"
 unit = "1"
 default = 0.63
 leaning = "right"
-capital_weight = 90.7
+capital_weight = 90.3
 doc = "Means-tested benefits lost for each pound of net earnings above the work allowance"
 range = [0, 1]
 
@@ -682,7 +682,7 @@ type = "int"
 unit = "1"
 default = 2
 leaning = "left"
-capital_weight = 10.0
+capital_weight = 10.1
 doc = "How many children benefits pay for, among those born since April 2017. Older children all count, so a change grows with each year of births: ending the limit costs about £300m in its first year and over £1bn in its fourth."
 range = [1, 4]
 
@@ -757,7 +757,7 @@ type = "real"
 unit = "1"
 default = 65.0
 leaning = "right"
-capital_weight = 115.7
+capital_weight = 114.4
 doc = "The age from which people can draw the State Pension: 65 for men in 2017, women's rising to it"
 range = [55, 75]
 
@@ -828,17 +828,17 @@ expr = "pow((1.0 - additional_rate) / (1.0 - additional_rate_2017), top_income_e
 [table.dividend_tax]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "0", rate = "dividend_ordinary_rate" }, { from = "round(higher_threshold * consumer_price_index)", rate = "dividend_upper_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)", rate = "dividend_additional_rate" }]
+bands = [{ from = "0", rate = "dividend_ordinary_rate" }, { from = "round(higher_threshold * consumer_price_index)", rate = "dividend_upper_rate" }, { from = "max(additional_threshold, round(higher_threshold * consumer_price_index))", rate = "dividend_additional_rate" }]
 
 [table.rest_of_uk_income_tax]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "0", rate = "basic_rate" }, { from = "round(higher_threshold * consumer_price_index)", rate = "higher_rate" }, { from = "round(max(additional_threshold, higher_threshold) * consumer_price_index)", rate = "additional_rate" }]
+bands = [{ from = "0", rate = "basic_rate" }, { from = "round(higher_threshold * consumer_price_index)", rate = "higher_rate" }, { from = "max(additional_threshold, round(higher_threshold * consumer_price_index))", rate = "additional_rate" }]
 
 [table.scottish_income_tax]
 kind = "marginal"
 unit = "GBP/year/household"
-bands = [{ from = "0", rate = "starter_rate" }, { from = "round(scottish_basic_threshold * consumer_price_index)", rate = "scottish_basic_rate" }, { from = "round(intermediate_threshold * consumer_price_index)", rate = "intermediate_rate" }, { from = "round(scottish_higher_threshold * consumer_price_index)", rate = "scottish_higher_rate" }, { from = "round(advanced_threshold * consumer_price_index)", rate = "advanced_rate" }, { from = "round(top_threshold * consumer_price_index)", rate = "top_rate" }]
+bands = [{ from = "0", rate = "starter_rate" }, { from = "round(scottish_basic_threshold * consumer_price_index)", rate = "scottish_basic_rate" }, { from = "round(intermediate_threshold * consumer_price_index)", rate = "intermediate_rate" }, { from = "round(scottish_higher_threshold * consumer_price_index)", rate = "scottish_higher_rate" }, { from = "advanced_threshold", rate = "advanced_rate" }, { from = "top_threshold", rate = "top_rate" }]
 
 [table.employee_ni]
 kind = "marginal"
@@ -908,7 +908,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn1 + pens1 + sav1 + div1 > round(additional_threshold * consumer_price_index)"
+expr = "earn1 + pens1 + sav1 + div1 > additional_threshold"
 
 [var.income1]
 type = "money"
@@ -931,7 +931,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income1 + dividend1 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income1 + dividend1 - allowance_taper_start, 0), 1, 2), 0)"
 
 [var.taxable1]
 type = "money"
@@ -1023,7 +1023,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn2 + pens2 + sav2 + div2 > round(additional_threshold * consumer_price_index)"
+expr = "earn2 + pens2 + sav2 + div2 > additional_threshold"
 
 [var.income2]
 type = "money"
@@ -1046,7 +1046,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income2 + dividend2 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income2 + dividend2 - allowance_taper_start, 0), 1, 2), 0)"
 
 [var.taxable2]
 type = "money"
@@ -1138,7 +1138,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn3 + pens3 + sav3 + div3 > round(additional_threshold * consumer_price_index)"
+expr = "earn3 + pens3 + sav3 + div3 > additional_threshold"
 
 [var.income3]
 type = "money"
@@ -1161,7 +1161,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income3 + dividend3 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income3 + dividend3 - allowance_taper_start, 0), 1, 2), 0)"
 
 [var.taxable3]
 type = "money"
@@ -1253,7 +1253,7 @@ type = "bool"
 unit = "1"
 phase = "income"
 entity = "household"
-expr = "earn4 + pens4 + sav4 + div4 > round(additional_threshold * consumer_price_index)"
+expr = "earn4 + pens4 + sav4 + div4 > additional_threshold"
 
 [var.income4]
 type = "money"
@@ -1276,7 +1276,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income4 + dividend4 - round(allowance_taper_start * consumer_price_index), 0), 1, 2), 0)"
+expr = "max(round(personal_allowance * consumer_price_index) - muldiv(max(income4 + dividend4 - allowance_taper_start, 0), 1, 2), 0)"
 
 [var.taxable4]
 type = "money"
@@ -1360,7 +1360,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round((1.0 * child_benefit_year) * clamp((1.0 * top_income - round(hicbc_start * consumer_price_index)) / (1.0 * round(hicbc_width * consumer_price_index)), 0.0, 1.0))"
+expr = "round((1.0 * child_benefit_year) * clamp((1.0 * top_income - hicbc_start) / (1.0 * hicbc_width), 0.0, 1.0))"
 doc = "High Income Child Benefit Charge, a year"
 
 [var.uc_couple_unit]
@@ -1442,7 +1442,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(select(disability_benefits <= 0 or disability_order < disability_awards_lost, 0, disability_benefits + select(disability_order >= 1.0 - disability_awards_raised, disability_award_rise, 0)) * price_index * disability_policy_level)"
+expr = "round(select(disability_benefits <= 0 or disability_order < disability_awards_lost, 0, disability_benefits + select(disability_order >= 1.0 - disability_awards_raised, disability_award_rise, 0)) * disability_cash_index * disability_policy_level)"
 doc = "Working-age disability benefits and Carer's Allowance, a year"
 
 [param.council_tax_base]
@@ -1456,7 +1456,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(council_tax_net * price_index * (council_tax_bill / council_tax_base))"
+expr = "round(council_tax_net * council_tax_index * (council_tax_bill / council_tax_base))"
 doc = "Council tax after any reduction, a year"
 
 [var.net_income]
