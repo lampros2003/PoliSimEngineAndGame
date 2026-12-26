@@ -4824,9 +4824,7 @@ func select(key: String) -> void:
 func effects_done() -> void:
 	if not _stale_levers.is_empty():
 		# Only lines that a changed lever drew are old. Others stay as they are while looked at.
-		var key := focus_key()
-		var levers: Array = Array(nodes.get(key, {}).get("levers", []))
-		var old := not key.begins_with("policy:") or levers.any(func(l): return _stale_levers.has(l))
+		var old := _waits_for_table(focus_key())
 		_stale_levers.clear()
 		if old:
 			_show_fresh_links()
@@ -4844,6 +4842,15 @@ func forget_effects(lever: String) -> void:
 	_scales.clear()
 	_stale_levers[lever] = true
 	_show_fresh_links()
+
+
+## Whether the links of `key` hold a lever changed since the table was whole. They are drawn once, when the
+## table is whole again, so they change one time and not twice.
+func _waits_for_table(key: String) -> bool:
+	if _stale_levers.is_empty():
+		return false
+	var levers: Array = Array(nodes.get(key, {}).get("levers", []))
+	return not key.begins_with("policy:") or levers.any(func(l): return _stale_levers.has(l))
 
 
 func _show_fresh_links() -> void:
@@ -4878,7 +4885,7 @@ func effects_changed() -> void:
 		return
 	# A line from the standing table is measured from the start and does not wait for
 	# the effects; only lines measured from the effects hold the set steady.
-	if _links.any(func(l): return not l.get("table", false)):
+	if _links.any(func(l): return not l.get("table", false)) or _waits_for_table(key):
 		return
 	_set_links(fresh)
 	link_sets += 1
