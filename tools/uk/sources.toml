@@ -468,6 +468,17 @@ format = "html"
 file = "pensions_act_2011.html"
 note = "Read by hand for tools/uk/new_policies.py: women born to 5 July 1953 had reached State Pension age by May 2017, and those born to 5 December 1953 reach it by 6 November 2018; no generator reads it"
 
+[dataset.pensions_act_2014]
+title = "Pensions Act 2014, section 26"
+publisher = "The National Archives"
+url = "https://www.legislation.gov.uk/ukpga/2014/19/section/26/enacted"
+page = "https://www.legislation.gov.uk/ukpga/2014/19/section/26/enacted"
+licence = "Open Government Licence v3.0"
+attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Pensions Act 2014"
+format = "html"
+file = "pensions_act_2014.html"
+note = "Read by hand for models/uk2017/README.md: State Pension age rises from 66 to 67 for those born from 6 April 1960 to 5 March 1961; no generator reads it"
+
 [dataset.obr_efo_march_2022]
 title = "Economic and fiscal outlook, March 2022"
 publisher = "Office for Budget Responsibility"
@@ -554,7 +565,7 @@ licence = "Open Government Licence v3.0"
 attribution = "Contains public sector information licensed under the Open Government Licence v3.0. Source: Office for Budget Responsibility, Fiscal risks report, July 2019"
 format = "pdf"
 file = "obr_fiscal_risks_2019.pdf"
-note = "Read by hand for tools/uk/brexit.py: house prices (paragraph 10.15), homes sold and household spending (table 10.4), taxes on homes and capital (tables 10.6 and 10.7), borrowing (table 10.12), business investment and unemployment (table 10.2), output per hour (paragraph 10.12) and trade (paragraph 10.11) after no deal; no generator reads it"
+note = "Read by hand for tools/uk/brexit.py: house prices (paragraph 10.15), homes sold and household spending (table 10.4), taxes on homes and capital (tables 10.6 and 10.7), borrowing (table 10.12), business investment and unemployment (table 10.2), output per hour (paragraph 10.12), trade (paragraph 10.11) and customs duties (box 10.1 and table 10.6) after no deal; no generator reads it"
 
 [dataset.boe_withdrawal_scenarios]
 title = "EU withdrawal scenarios and monetary and financial stability, November 2018"

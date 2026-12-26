@@ -332,6 +332,30 @@ type = "real"
 unit = "1"
 value = 1.64
 
+[param.events_tariff_eu_first]
+doc = "Tariffs in the first year after no deal, as a share of all imports from the EU: £2.85bn a year (OBR, Fiscal risks report, July 2019, box 10.1)"
+type = "real"
+unit = "1"
+value = 0.008
+
+[param.events_tariff_rest_first]
+doc = "Tariffs in the first year after no deal, as a share of all imports from outside the EU: £0.95bn a year (the same)"
+type = "real"
+unit = "1"
+value = 0.0029
+
+[param.events_tariff_eu]
+doc = "Tariffs from the second year after no deal, as a share of all imports from the EU: £6.3bn a year (the same)"
+type = "real"
+unit = "1"
+value = 0.0178
+
+[param.events_tariff_rest]
+doc = "Tariffs from the second year after no deal, as a share of all imports from outside the EU: £3.3bn a year (the same)"
+type = "real"
+unit = "1"
+value = 0.0102
+
 [param.events_kept_share]
 doc = "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"
 type = "real"
@@ -6802,6 +6826,22 @@ phase = "politics"
 initial = 0
 expr = "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_money, 0.0, 1.0))), 0)"
 
+[var.events_tariff_on_eu]
+doc = "Tariffs on imports from the EU, as a share of them: none before exit or with a deal"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2, select(events_out_months < 12.0, events_tariff_eu_first, events_tariff_eu) * select(events_deal_place > 3.001, 1.0, 0.0), 0.0)"
+
+[var.events_tariff_on_rest]
+doc = "Tariffs on imports from outside the EU, as a share of them: none before exit or with a deal"
+type = "real"
+unit = "1"
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2, select(events_out_months < 12.0, events_tariff_rest_first, events_tariff_rest), 0.0)"
+
 [var.events_settlement_part]
 doc = "The settlement left after the transition, as a share of what £35bn leaves, by the money part of the deal"
 type = "real"
@@ -7924,7 +7964,7 @@ again_after = 1
 [[dilemma.events_repair_talks.option]]
 name = "deal"
 label = "Pay and seek a basic deal"
-doc = "Barriers fall. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down"
+doc = "Barriers fall and tariffs with the EU end. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down"
 effect = { subsidies = "round({base} * select(events_repair_talks_age < 24, 1.04, 1.0))", business_confidence_target = "{base} + select(events_repair_talks_age < 12, 4.0, 0.0)", government_standing = "{base} + select(events_repair_talks_age < 12, -0.02 * group_member[group: leave], 0.0)" }
 
 [[dilemma.events_repair_talks.option]]
@@ -8485,8 +8525,22 @@ expr = "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * 
 [patch.var.tariff_home_goods]
 expr = "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)"
 
+[var.events_tariffs]
+doc = "Tariffs paid this month after leaving with no deal"
+type = "money"
+unit = "GBP/month"
+phase = "spending"
+initial = 0
+expr = "round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0] + prev(events_tariff_on_rest) * (sum(imports_by_partner, partner) - imports_by_partner[partner: 0]))"
+
+[patch.flow.customs_duties]
+expr = "{base} + events_tariffs"
+
+[patch.var.operating_profit]
+expr = "{base} - round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0])"
+
 [patch.var.tax_wedge_target]
-expr = "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"
+expr = "{base} + (cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] - tariff_pass_through * events_tariffs) / private_demand"
 
 [patch.flow.transfers_abroad]
 expr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"

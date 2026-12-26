@@ -286,6 +286,14 @@ NO_DEAL_INVESTMENT = [(0.0, 0.0), (8.0, 0.02), (20.0, 0.042), (32.0, 0.046), (44
 # 1% more. With this it is 2.7%, 2.7%, 2.5% and 2.4% less.
 NO_DEAL_SPENDING = [(0.0, 0.0), (5.0, 0.018), (11.0, 0.026), (23.0, 0.024), (35.0, 0.032), (47.0, 0.04), (84.0, 0.0)]
 
+# Tariffs on imports after no deal, as a share of all that is bought from the EU and from elsewhere. The OBR has them
+# raise £3.8bn in the first twelve months, on the government's list of March 2019, three quarters of it on goods from
+# the EU; then, at the rates the EU charges others, £6.3bn a year on goods from the EU, beside what the rest of the
+# world's goods paid already, £3.3bn in 2018-19 (Fiscal risks report, July 2019, box 10.1; read). The shares are of
+# 2017's imports of goods and services, £354.5bn from the EU and £323.2bn from elsewhere
+# (models/uk2017/data/trade_partners.csv), so the money moves with trade.
+TARIFFS = {"eu_first": 0.75 * 3.8 / 354.5, "rest_first": 0.25 * 3.8 / 323.2, "eu": 6.3 / 354.5, "rest": 3.3 / 323.2}
+
 # Uncertainty over Brexit in mid-2017 (the state's first value and the level business
 # investment and the pound are measured from).
 UNCERTAINTY_START = 0.4
@@ -361,6 +369,10 @@ PARAMS = [
     # slower path (it was 1.2).
     ("no_deal_loss_months", "real", 120.0, "Months over which what no deal takes off output per job builds up"),
     ("no_deal_extra", "real", 1.64, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
+    ("tariff_eu_first", "real", round(TARIFFS["eu_first"], 4), "Tariffs in the first year after no deal, as a share of all imports from the EU: £2.85bn a year (OBR, Fiscal risks report, July 2019, box 10.1)"),
+    ("tariff_rest_first", "real", round(TARIFFS["rest_first"], 4), "Tariffs in the first year after no deal, as a share of all imports from outside the EU: £0.95bn a year (the same)"),
+    ("tariff_eu", "real", round(TARIFFS["eu"], 4), "Tariffs from the second year after no deal, as a share of all imports from the EU: £6.3bn a year (the same)"),
+    ("tariff_rest", "real", round(TARIFFS["rest"], 4), "Tariffs from the second year after no deal, as a share of all imports from outside the EU: £3.3bn a year (the same)"),
     ("kept_share", "real", 0.5, "The share of the net payments to the EU still made in the single market (as Norway pays for its access)"),
     ("settlement_months", "int", 96, "Months over which the rest of the settlement is paid after a deal's transition"),
     ("force_ending", "int", 0, "For the checks and the measures: the ending on exit day whatever the Commons does (1 a deal, 2 no deal, 4 stayed); 0 for none"),
@@ -699,7 +711,7 @@ QUESTIONS = [
      "doc": "The country has left with no deal. Lorries queue at the ports and trade with the EU is down. The EU will talk, if the country pays what it owes and keeps the Irish border open",
      "plate": {"icon": "trade-barriers", "tone": "brick", "beside": ["exports", "exports"]},
      "options": [
-         O("deal", "Pay and seek a basic deal", "Barriers fall. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down",
+         O("deal", "Pay and seek a basic deal", "Barriers fall and tariffs with the EU end. Subsidies are 4% higher for two years. Business confidence rises for a year. Leave voters feel let down",
            {"subsidies": "round({base} * select({age} < 24, 1.04, 1.0))",
             "business_confidence_target": "{base} + select({age} < 12, 4.0, 0.0)",
             "government_standing": standing(12, leave=-0.02)}, move=-1.0, capital=8.0),
@@ -1443,6 +1455,11 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_payments_ended", "bool", "events_out_months >= 0.0", initial=False, doc="Whether net payments to the EU have ended")
     var("events_payments_saved", "money", "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_money, 0.0, 1.0))), 0)",
         unit="GBP/month", initial=0, doc="Net payments to the EU no longer made this month: all of them, or part in the single market")
+    # Tariffs after no deal. Those on goods from the EU end if talks reach a basic deal (the trade place down to 3, a free
+    # trade deal). Before exit the duty on goods from elsewhere went to the EU, so it was in prices and not in receipts.
+    for name, other in (("eu", " * select(events_deal_place > 3.001, 1.0, 0.0)"), ("rest", "")):
+        var(f"events_tariff_on_{name}", "real", f"select(events_brexit_stage == 2, select(events_out_months < 12.0, events_tariff_{name}_first, events_tariff_{name}){other}, 0.0)",
+            initial=0.0, doc=f"Tariffs on imports from {'the EU' if name == 'eu' else 'outside the EU'}, as a share of them: none before exit or with a deal")
     var("events_settlement_part", "real", f"max(events_deal_bill - {TRANSITION_BILL}, 0.0) / {MONEY_BILL[2] - TRANSITION_BILL}", initial=1.0,
         doc="The settlement left after the transition, as a share of what £35bn leaves, by the money part of the deal")
     var("events_settlement_now", "money",
@@ -1605,13 +1622,19 @@ def write(out_dir: Path) -> tuple[str, str]:
     # An election called early judges the pledges in full, on their course so far.
     patch("var", "pledge_weight", "select(events_election_month > 0 and events_month == events_election_month"
           " and pledge_term and not pledge_opening, 1.0, {base})")
-    # The barriers of Brexit are frictions (checks, rules of origin, rules on services),
-    # not tariffs: they cut trade with the EU each way and raise import prices, and raise no revenue.
+    # The barriers of Brexit are what checks, rules and tariffs cost, as a share of prices: they cut trade with the EU each
+    # way and raise import prices. After no deal the tariffs among them are paid to the government.
     patch("var", "exports_by_partner", "{base} * select(coord(partner) == 0, max(1.0 - events_export_response * prev(events_barrier), 0.0), 1.0)")
     patch("var", "imports_by_partner", "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * prev(events_barrier), 0.0), 1.0)")
     # Firms at home sell in place of the imports the barriers keep out, and take workers for it, as under a tariff.
     patch("var", "tariff_home_goods", "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)")
-    patch("var", "tax_wedge_target", "{base} + cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand")
+    var("events_tariffs", "money", "round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0] + prev(events_tariff_on_rest) * (sum(imports_by_partner, partner) - imports_by_partner[partner: 0]))",
+        unit="GBP/month", initial=0, phase="spending", doc="Tariffs paid this month after leaving with no deal")
+    patch("flow", "customs_duties", "{base} + events_tariffs")
+    # Tariffs on goods from the EU are a new cost to firms, so their profits and corporation tax are lower. Those on the rest are not new.
+    patch("var", "operating_profit", "{base} - round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0])")
+    # The barriers have raised prices by the tariffs already, so what is paid in tariffs does not raise them again.
+    patch("var", "tax_wedge_target", "{base} + (cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] - tariff_pass_through * events_tariffs) / private_demand")
     patch("flow", "transfers_abroad", "{base} - prev(events_payments_saved) + prev(events_settlement_now)")
     patch("var", "policy_migration_factor", "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))")
     # A new term's pledge asks for a fifth less than where net migration is going, not than where it stands: with a deal

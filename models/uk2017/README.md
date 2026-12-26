@@ -119,8 +119,14 @@ elements are `events_...` and the client states their figures as it does the 202
   over three years after the transition, or one year after no deal. They cut exports to the EU
   by 2.5 times the barrier and imports from it by 1.2 times, so both fall by about as much. Firms at home
   take workers to make what the barriers keep out. The barriers raise import prices, and they lower output
-  per job by up to 5.2% at the far end. No deal takes 1.64 times as much, building up over ten years. They
-  raise no revenue.
+  per job by up to 5.2% at the far end. No deal takes 1.64 times as much, building up over ten years. With a
+  deal they raise no revenue.
+- Tariffs after no deal (stage S96): `events_tariffs`, the line "Tariffs on imports" in the Budget. They follow the
+  OBR's box 10.1: the government's list of March 2019 for a year (£3.8bn a year), then the rates the EU charges others
+  (£6.3bn a year on goods from the EU, and £3.3bn on the rest). Each is a share of imports, so it moves with trade: £5.8bn,
+  £10.1bn, £10.4bn and £10.7bn in the OBR's four years (OBR: £6.3bn, £9.8bn, £9.9bn and £9.9bn). They are nil before exit and
+  with a deal. A basic deal in the talks after exit ends those on goods from the EU. The barriers have raised prices by the
+  tariffs already, so prices do not rise again. Tariffs on goods from the EU lower firms' profits and corporation tax.
 - Uncertainty over Brexit (`events_uncertainty`, 0 to 1) rises as exit day nears without a
   ratified deal, and with a harder aim and lost votes. It lowers business investment by up to
   15%. A deal settles most of it; no deal keeps it high for years.
@@ -132,10 +138,20 @@ elements are `events_...` and the client states their figures as it does the 202
   after 2016 (`events_spending_kept`), and stamp duty, capital gains tax and inheritance tax fall
   with house prices and sales (`events_house_fall`, `events_homes_sold`). Business investment and
   household spending fall further for some years (`events_investment_kept`, `events_spending_kept`),
-  near the OBR's stress test. Against a deal, borrowing
-  is £8bn higher in the first full year and £24bn to £29bn a year after. The OBR's stress test of
-  July 2019 has £30bn, then £34bn to £24bn. It counts tariffs of £6bn to £10bn a year, which the
-  game has not, and no saving of the payments to the EU, which the game has.
+  near the OBR's stress test.
+- Borrowing after no deal, against a close deal, in the four years that start five months after exit (stage S96), in £bn:
+
+  | | Year 1 | Year 2 | Year 3 | Year 4 |
+  |---|---|---|---|---|
+  | Before tariffs were in | 15 | 28 to 30 | 30 to 33 | 28 to 31 |
+  | With tariffs | 10 | 18 to 20 | 19 to 22 | 16 to 19 |
+  | With tariffs, payments to the EU left out | 20 | 23 to 25 | 22 to 25 | 19 to 22 |
+  | OBR's stress test, July 2019 | 30 | 34 | 32 | 24 |
+
+  The game saves the payments to the EU. The OBR has them, or other spending in their place, on both paths. That is £10bn in
+  the first year and £3bn to £5bn a year after, as a deal ends them too from 2021. The rest is taxes:
+  income tax and National Insurance fall by £5bn to £14bn a year where the OBR has £14bn to £18bn, and VAT, corporation tax
+  and the taxes on capital fall by less too in most years.
 - Net payments of £750m a month stop at exit, half of them kept at the close end of the line.
   A deal pays the settlement by its money part: at £35bn, £200m a month for eight years after the transition (about
   £19bn). Free movement ends by the borders part, wholly from 3 on and with no deal; EU net migration then falls by up
@@ -510,6 +526,12 @@ rail workers strike at 1.002 times 2017's lost days, not 1.0.
   21p. The OBR has nothing left after five years.
 - Stage S95: the State Pension age stays at 65 unless the player raises it. In law it was 66 from 2020 and 67 by 2028. A
   player who promises a smaller deficit in the third term has to raise it to keep the promise.
+- Stage S96: the law of June 2017 took the age from 65 to 66 between December 2018 and October 2020 (Pensions Act 2011,
+  section 1), and from 66 to 67 between April 2026 and March 2028 (Pensions Act 2014, section 26). The engine moves a policy only by a bill or by
+  the answer to a question (`raise`), so a policy cannot follow a timetable. It needs a lever that can follow a state of the
+  model, a second setting on the card to stop the rises, and the pensions of people of 65 taken off step by step. With the
+  age raised by hand on about those dates and nothing else done, the deficit in year five is £41bn and not £45bn, and in year ten £64bn
+  and not £73bn, with a deal.
 
 - Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
   to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which

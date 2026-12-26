@@ -14,7 +14,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from tests.support import CONSERVATIVE, ENDINGS_2017, MODS_2017, SIDES_2017, load_scenario, opened
+from tests.support import CONSERVATIVE, ENDINGS_2017, MODS_2017, SIDES_2017, load_scenario, opened, played
 from engine import Model, run_side_by_side
 from brexit import ECONOMY, QUESTIONS
 
@@ -47,9 +47,10 @@ for ending in PLACES:
 
 # The OBR's no-deal stress test (Fiscal risks report, July 2019, tables 10.7 and 10.12): what no deal does to
 # borrowing and receipts against its forecast with a deal, in £bn a year for 2020-21 to 2023-24. It leaves at the end
-# of October 2019, so its first of these years begins five months after exit. Its figures count tariffs, £6bn to
-# £10bn a year, which the game has not, and no saving of the payments to the EU, which the game has.
+# of October 2019, so its first of these years begins five months after exit. Its figures have the same payments to the EU
+# on both paths, or other spending in their place (table 10.9), where the game saves them, so payments are left out here.
 OBR_BORROWING = (30.1, 33.8, 32.0, 23.8)
+OBR_TARIFFS = (6.3, 9.8, 9.9, 9.9)  # customs duties, none of them with a deal
 OBR_PAY_TAXES = (-14.1, -17.6, -18.2, -16.7)  # income tax and National Insurance
 OBR_CAPITAL_TAXES = (-9.3, -11.1, -10.1, -9.2)  # on property sales, capital gains and estates
 CAPITAL_TAXES = ("policy_stamp_duties", "cgt_change", "inheritance_tax_change")
@@ -147,13 +148,33 @@ class NoDealFinances(unittest.TestCase):
                 for game, (none, deal) in self.games.items()}
 
     def test_borrowing_is_near_the_obrs(self):
+        """With payments to the EU left out on both paths, as the OBR has them (stage S96: the tariffs are in the game now, so
+        this is the one difference in what is counted)."""
         obr = sum(OBR_BORROWING) / 4
+        saved, settled = self.gaps("events_payments_saved"), self.gaps("events_settlement_now")
         for game, balance in self.gaps("budget_balance").items():
-            more = [-x for x in balance]
+            more = [paid - kept - x for x, paid, kept in zip(balance, saved[game], settled[game])]
             self.assertTrue(0.6 * obr <= sum(more) / 4 <= 1.4 * obr, (game, more))
             self.assertGreater(more[0], 3.0, (game, more))
             for year, published in zip(more[1:], OBR_BORROWING[1:]):
                 self.assertTrue(published - 15.0 <= year <= published + 15.0, (game, more))
+
+    def test_tariffs_are_paid_after_no_deal_alone(self):
+        for game, paid in self.gaps("customs_duties").items():
+            for year, published in zip(paid, OBR_TARIFFS):
+                self.assertTrue(0.85 * published <= year <= 1.15 * published, (game, paid))
+        for game, (none, deal) in self.games.items():
+            self.assertFalse(any(row["customs_duties"] for row in deal), game)
+            self.assertFalse(any(row["customs_duties"] for row in none[:EXIT_MONTH + 1]), game)
+
+    def test_a_basic_deal_ends_the_tariffs_on_goods_from_the_eu(self):
+        put_off = {"events_deal_vote": 4, "events_deadline": 4}
+
+        def after(model, answer):
+            sim = opened(load_scenario(CONSERVATIVE), model, SEED, ENDINGS_2017["no_deal"] | {"side_swing": -0.4})
+            return [row for row, _ in played(sim, EXIT_MONTH + 30, lambda row, name, n: ({"events_repair_talks": answer} | put_off).get(name, 1))][-1]
+        basic, world = run_side_by_side(CONSERVATIVE, (1, 3), after, mods=MODS_2017["conservative"])
+        self.assertTrue(0.25 <= basic["customs_duties"] / world["customs_duties"] <= 0.45, (basic["customs_duties"], world["customs_duties"]))
 
     def test_the_taxes_fall_as_the_obr_has_it(self):
         capital = self.gaps(*CAPITAL_TAXES)

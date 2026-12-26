@@ -3772,3 +3772,9 @@ new = '''dividend_tax_change + entrepreneurs_relief_change + more_pensioners_tax
 file = "dilemmas.toml"
 old = '''(recession and unemployment_rate > 0.055)'''
 new = '''(recession and unemployment_rate > 0.054)'''
+
+# ---- Stage S96: the tariffs of no deal are paid here (tools/uk/brexit.py), so the Budget has the line in plain words.
+[[edit]]
+file = "trade.toml"
+old = '''label = "Customs duties"'''
+new = '''label = "Tariffs on imports"'''

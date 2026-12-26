@@ -212,6 +212,7 @@ stepped = ["bank_rate"]
 # months before the statistic moves (an account paid the month after).
 causes = [
   { row = "events_payments_saved", after = 1, moves = "budget_balance", label = "Payments to the EU end" },
+  { row = "events_tariffs", moves = "budget_balance", label = "Tariffs on imports begin" },
   { row = "events_settlement_now", after = 1, moves = "budget_balance", sign = -1, label = "The settlement with the EU" },
 ]
 

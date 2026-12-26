@@ -317,7 +317,21 @@ func _no_deal_faults() -> String:
 			var at := told.find("Budget balance")
 			if at < 0 or told.find("Payments to the EU end") != at + 1 or not main.report.visible:
 				return "no deal: payments to the EU have stopped and the report says %s" % [told]
+			if told.find("Tariffs on imports begin") != at + 2:
+				return "no deal: tariffs are paid and the report says %s" % [told]
 			await _shot("payments-end")
+			# The Budget has them as a line of its revenue, which was not there before.
+			main.report.dismiss()
+			main._dialog.close()  # election night, where one was called
+			main.open_overlay("budget")
+			await _settle()
+			var tariffs: Array = main.budget._lines.filter(func(line): return str(line["name"]) == "customs_duties")
+			if tariffs.size() != 1 or not tariffs[0]["button"].visible or str(tariffs[0]["button"].text) != "Tariffs on imports" \
+					or not str(tariffs[0]["cells"][0].text).begins_with("£"):
+				return "no deal: the Budget has no line of tariffs on imports"
+			await _shot("budget-tariffs")
+			main.close_overlay()
+			await _settle()
 	for d in main.unanswered_dilemmas():
 		if str(d["name"]) == "events_repair_talks" and str(d["doc"]).contains("months after"):
 			return "no deal: two months after exit day the sheet says \"%s\"" % d["doc"]  # it can wait: no count of months

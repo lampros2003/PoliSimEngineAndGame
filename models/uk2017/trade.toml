@@ -120,7 +120,7 @@ phase = "spending"
 expr = "import_share * import_propensity * (1.0 + sterling_import_lift) * (private_demand - vat_new) * sum(import_share_by_partner * min(tariff_import_response * partner_barrier, 1.0), partner)"
 
 [flow.customs_duties]
-label = "Customs duties"
+label = "Tariffs on imports"
 from = "firms"
 to = "government"
 phase = "spending"
