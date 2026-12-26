@@ -296,8 +296,9 @@ NO_DEAL_SPENDING = [(0.0, 0.0), (5.0, 0.018), (11.0, 0.027), (20.0, 0.03), (32.0
 # How much less each hour of work makes after no deal beside the slow loss of the barriers, by months since exit. Firms keep
 # workers they have less work for. The OBR has output per hour 0.2% below its forecast with a deal in 2019, 1.8% in 2020,
 # 2.2% in 2021, 1.9% in 2022, 1.3% in 2023 and 1.1% in early 2024 (table 10.2 and paragraph 10.12; read). The slow loss gives
-# 0.3%, 0.6%, 0.9% and 1.1% of it, and this is the rest. Pay follows, so more keep their jobs: the OBR has 0.4 million fewer in
-# work at most. It was less from the twentieth month until stage S102, as the tests' no deal kept the barriers of a deal.
+# 0.3%, 0.6%, 0.9% and 1.1% of it, and this is the rest: 1.5%, 1.6%, 1.0% and 0.2%. From the 32nd month it is a little less than
+# the rest, 0.8% and then nothing, so that no deal still costs some jobs in the sixth year, as the OBR has it. Pay follows, so
+# more keep their jobs: the OBR has 0.4 million fewer in work at most.
 NO_DEAL_HOARDING = [(0.0, 0.0), (8.0, 0.015), (20.0, 0.016), (32.0, 0.008), (44.0, 0.0)]
 
 # How much less VAT comes in after no deal beside what lower spending takes, as a share of it, by months since exit. The OBR
@@ -503,8 +504,12 @@ NOT_DECIDED = "not (events_crossroads_choice >= 4 or events_deadline_choice == 4
 # date; `brexit`: a round of the talks (it sets events_talks_stage to `stage`).
 # How much more the state buys for defence with an answer on Ukraine: arms for two years, or arms and more for good.
 UKRAINE_MORE = {"arms": 0.012, "defence": 0.045}
-# How much faster emissions per pound fall each month with net zero in law (1.2% a year).
+# How much faster emissions per pound fall each month with net zero in law (1.2% a year, a judgement), and how many months
+# after the law. The law of June 2019 named no measure. The government's projections made after it have emissions fall no faster to 2022 than
+# those made before (15.8% from 2017 in the edition of 2019, 15.3% in 2018's: BEIS, annex A of each; read). The measures came
+# with the Net Zero Strategy of October 2021. Until stage S102 the fall began at once, and took 17 million tonnes a year by May 2022.
 NET_ZERO_FALL = 0.001
+NET_ZERO_WAIT = 29
 
 QUESTIONS = [
     # The terms of supply, put on election night to a government short of a majority (the
@@ -819,11 +824,11 @@ QUESTIONS = [
      "doc": "The government's climate advisers recommend a legal target of net zero emissions by 2050. School pupils have been striking for the climate on Fridays",
      "plate": {"icon": "emissions", "tone": "sage", "beside": ["wind", "wind"]},
      "options": [
-         O("law", "Put net zero by 2050 into law", "Emissions per pound fall a further 1.2% a year. Public investment is 0.5% higher for good. The young and environmentalists approve",
-           {"emission_intensity": f"{{base}} * {1 - NET_ZERO_FALL}", "public_investment": "round({base} * 1.005)",
+         O("law", "Put net zero by 2050 into law", "Emissions per pound fall a further 1.2% a year once the measures come, in about two and a half years. Public investment is 0.5% higher for good. The young and environmentalists approve",
+           {"emission_intensity": f"{{base}} * select({{age}} < {NET_ZERO_WAIT}, 1.0, {1 - NET_ZERO_FALL})", "public_investment": "round({base} * 1.005)",
             "government_standing": standing(24, other="select(type_age <= 1, 0.01, 0.0) + 0.01 * group_member[group: environmentalists]"),
             "business_confidence_target": "{base} - select({age} < 6, 1.0, 0.0)"}, capital=4.0, party=side(-2.0, 4.0),
-           stated={"emissions": f"pow({1 - NET_ZERO_FALL}, 120.0) - 1.0"}),
+           stated={"emissions": f"pow({1 - NET_ZERO_FALL}, {120.0 - NET_ZERO_WAIT}) - 1.0"}),
          O("goal", "A goal, not a law", "Environmentalists think a little better of the government",
            {"government_standing": standing(12, other="0.005 * group_member[group: environmentalists]")}, capital=2.0),
          O("keep", "Keep the present target", "The young and environmentalists think less of the government for a year",

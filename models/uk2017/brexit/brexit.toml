@@ -5071,7 +5071,7 @@ unit = "1"
 plain = true
 phase = "politics"
 initial = 0.0
-expr = "pow(0.999, 120.0) - 1.0"
+expr = "pow(0.999, 91.0) - 1.0"
 
 [var.events_net_zero_emissions_2]
 label = "Emissions in ten years"
@@ -8202,8 +8202,8 @@ again_after = 1
 [[dilemma.events_net_zero.option]]
 name = "law"
 label = "Put net zero by 2050 into law"
-doc = "Emissions per pound fall a further 1.2% a year. Public investment is 0.5% higher for good. The young and environmentalists approve"
-effect = { emission_intensity = "{base} * 0.999", public_investment = "round({base} * 1.005)", government_standing = "{base} + select(events_net_zero_age < 24, select(type_age <= 1, 0.01, 0.0) + 0.01 * group_member[group: environmentalists], 0.0)", business_confidence_target = "{base} - select(events_net_zero_age < 6, 1.0, 0.0)" }
+doc = "Emissions per pound fall a further 1.2% a year once the measures come, in about two and a half years. Public investment is 0.5% higher for good. The young and environmentalists approve"
+effect = { emission_intensity = "{base} * select(events_net_zero_age < 29, 1.0, 0.999)", public_investment = "round({base} * 1.005)", government_standing = "{base} + select(events_net_zero_age < 24, select(type_age <= 1, 0.01, 0.0) + 0.01 * group_member[group: environmentalists], 0.0)", business_confidence_target = "{base} - select(events_net_zero_age < 6, 1.0, 0.0)" }
 
 [[dilemma.events_net_zero.option]]
 name = "goal"

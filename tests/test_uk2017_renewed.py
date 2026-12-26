@@ -25,7 +25,7 @@ from tests.support import ENDINGS_2017, MODS_2017, SIDES_2017, load_scenario, op
 from tests.test_uk2017_balance import RESERVE, careful_answer, num
 from tests.test_uk2017_later import SWING
 from tests.test_uk2017_long_run import ENDINGS
-from tests.test_uk2017_terms import PLANS, offered
+from tests.test_uk2017_terms import PLANS, PLEDGES_2017, offered
 from engine import run_side_by_side
 
 TRIES = 8  # how often a bill is brought in a term
@@ -181,6 +181,15 @@ class Renewed(unittest.TestCase):
             with self.subTest(key):
                 self.assertLessEqual(times.count(False), 0 if key[2] == "budget_balance" else 1, times)
         self.assertEqual({row for _, _, row in kept}, set(PLANS))
+
+    def test_doing_nothing_misses_the_first_terms_goal_for_emissions(self):
+        """With a deal, by 2% or more, with net zero put into law as well: the law's measures come after 29 months. After no deal
+        output is lower, and doing nothing can keep it."""
+        goal = next(goal for row, _, _, _, goal, _ in PLEDGES_2017 if row == "emissions")
+        for (side, ending, _, _), pledges in self.games.items():
+            if ending != "no_deal":
+                with self.subTest(side=side, ending=ending):
+                    self.assertGreater(pledges["late", 2, "emissions"][0], 1.02 * goal)
 
     def test_the_deficit_after_no_deal(self):
         """The plan of March 2022, 1.1% of GDP, and the 1.0% the OBR's stress test has no deal add in its last year (Fiscal
