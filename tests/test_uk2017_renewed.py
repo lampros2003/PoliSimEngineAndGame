@@ -173,7 +173,7 @@ class Renewed(unittest.TestCase):
         """In every game but one at the most, whether the terms before were played with care or not.
 
         The one is the Conservatives' budget pledge of 2027 after no deal and ten years of nothing: these taxes (LADDER) end
-        £1.4bn to £2.6bn short of it on two of three seeds. With the basic rate at 25p, the higher at 45p and VAT at 25% it is kept."""
+        £0.2bn short of it on one of three seeds. With the basic rate at 25p, the higher at 45p and VAT at 25% it is kept."""
         kept = {}
         for pledges in self.games.values():
             for (way, term, row), (_, goal, _, care) in pledges.items():

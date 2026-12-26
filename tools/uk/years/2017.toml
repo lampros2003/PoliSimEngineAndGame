@@ -2595,28 +2595,20 @@ phase = "labour"
 entity = "household"
 expr = "select(age4 >= state_pension_age_2017, 0 - round(state_pension4 * clamp(state_pension_age - age4, 0.0, 1.0)), round(state_pension_average * clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0)))"
 
-[var.pension_age_people]
-label = "People between the State Pension age and 2017's"
-doc = "People of 65 and over who are under the State Pension age, or people under 65 who are over it, in the population as it ages"
-type = "real"
-unit = "person"
-phase = "labour"
-expr = "sum(population * select(coord(age) >= state_pension_age_2017, clamp(state_pension_age - coord(age), 0.0, 1.0), clamp(coord(age) + 1.0 - state_pension_age, 0.0, 1.0)), region, sex, age)"
-
-[var.pension_age_people_in_records]
-doc = "The same people in the household records, which hold too many aged 65: 757,000, and the population 671,000 in mid-2017 (ONS)"
-type = "real"
-unit = "person"
-phase = "labour"
-expr = "wsum(household, (select(adults >= 1, select(age1 >= state_pension_age_2017, clamp(state_pension_age - age1, 0.0, 1.0), clamp(age1 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 2, select(age2 >= state_pension_age_2017, clamp(state_pension_age - age2, 0.0, 1.0), clamp(age2 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 3, select(age3 >= state_pension_age_2017, clamp(state_pension_age - age3, 0.0, 1.0), clamp(age3 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0) + select(adults >= 4, select(age4 >= state_pension_age_2017, clamp(state_pension_age - age4, 0.0, 1.0), clamp(age4 + 1.0 - state_pension_age, 0.0, 1.0)), 0.0)) * person_each)"
-
 [var.state_pension_age_cost]
 label = "State Pension age: change in what is paid"
 doc = "State Pensions paid to people newly over the age, less those no longer paid to people under it"
 type = "money"
 unit = "GBP/month"
 phase = "labour"
-expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * safe_div(pension_age_people, pension_age_people_in_records, 1.0)) * trend_index)"
+expr = "round(wsum(household, state_pension_age_change1 + state_pension_age_change2 + state_pension_age_change3 + state_pension_age_change4) / year * (benefits_bill / state_pension_base * state_pension_uprated * pensioners_index) * trend_index)"
+
+[var.law_pension_age]
+doc = "The State Pension age by the timetable of the law of 2017, whatever the player does"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "curve(months_elapsed * 1.0, state_pension_age_timetable)"
 
 [var.pension_saved_by_law]
 label = "State Pension saved by the law of 2017"
@@ -2624,7 +2616,7 @@ doc = "State Pensions the rises of the timetable save, whatever the age is now. 
 type = "real"
 unit = "GBP/month"
 phase = "labour"
-expr = "sum(population * select(coord(age) >= state_pension_age_2017, clamp(curve(months_elapsed * 1.0, state_pension_age_timetable) - coord(age), 0.0, 1.0), 0.0), region, sex, age) * state_pension_average / person_each / year * (benefits_bill / state_pension_base * state_pension_uprated) * trend_index"
+expr = "wsum(household, select(age1 >= state_pension_age_2017, state_pension1 * clamp(law_pension_age - age1, 0.0, 1.0), 0.0) + select(age2 >= state_pension_age_2017, state_pension2 * clamp(law_pension_age - age2, 0.0, 1.0), 0.0) + select(age3 >= state_pension_age_2017, state_pension3 * clamp(law_pension_age - age3, 0.0, 1.0), 0.0) + select(age4 >= state_pension_age_2017, state_pension4 * clamp(law_pension_age - age4, 0.0, 1.0), 0.0)) / year * (benefits_bill / state_pension_base * state_pension_uprated * pensioners_index) * trend_index"
 
 [lever.state_pension_age]
 follows = "state_pension_age_due"'''
@@ -3862,3 +3854,14 @@ new = '''expr = "disposable_income + pension_saved_by_law - income_usual'''
 file = "economy.toml"
 old = '''expr = "benefits - maintenance_grants_cost - benefits_usual'''
 new = '''expr = "benefits - maintenance_grants_cost + pension_saved_by_law - benefits_usual'''
+
+# The lenders: they knew the law too, so what the timetable saves earns no lower rate from them.
+[[edit]]
+file = "finances.toml"
+old = '''doc = "Smoothed borrowing less borrowing in the first month, as shares of GDP: positive when the government borrows more than it did"'''
+new = '''doc = "Smoothed borrowing less borrowing in the first month, as shares of GDP: positive when the government borrows more than it did. The State Pensions the law of 2017 saves are left out, as lenders knew of them"'''
+
+[[edit]]
+file = "finances.toml"
+old = '''borrowing_smoothed - borrowing_at_start)"'''
+new = '''borrowing_smoothed + pension_saved_by_law / gdp - borrowing_at_start)"'''

@@ -560,10 +560,10 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
   | | Year 2 | Year 3 | Year 4 | Year 5 | Year 10 |
   |---|---|---|---|---|---|
   | Before stage S98 | 98.4 | 102.2 | 106.2 | 110.7 | 135.8 |
-  | Now | 98.1 | 99.4 | 101.0 | 104.9 | 126.4 |
+  | Now | 98.1 | 99.1 | 100.3 | 104.2 | 125.2 |
   | DWP | 96.8 | 98.9 | 101.6 | 106.4 | - |
 
-- The deficit with a deal and nothing done, in £bn (Conservative / Labour): £43bn / £44bn in year 3, £40bn / £40bn in year 5 and £66bn / £62bn in year 10. It was
+- The deficit with a deal and nothing done, in £bn (Conservative / Labour): £43bn / £43bn in year 3, £40bn / £40bn in year 5 and £66bn / £64bn in year 10. It was
   £45bn / £46bn, £46bn / £46bn and £75bn / £74bn.
 - Voters. A rise by the timetable was settled before the game began. 77% of people aged 54 to 64 expected their pension
   within a year of the age the law gave them (DWP, Research Report 1067, 2018), so 23% of the pension lost by the timetable
@@ -576,11 +576,11 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
   growth of the labour force is the forecasters', who had the law in it, so only an age off the law's timetable moves it: 55,000
   for each year of age. That the year to 67 is worth the same is a judgement.
 - Household spending. The forecasters had the law in their growth too, so the pensions the timetable saves take nothing off what households
-  spend (`pension_saved_by_law`). An age off the timetable does. This is a judgement. Without it output was 0.05% lower in year 5.
+  spend (`pension_saved_by_law`). An age off the timetable does. The lenders knew the law as well, so what it saves earns the government no lower rate (`borrowing_gap`). Both
+  are judgements. Without them voters and firms would feel a cut in spending that every forecast of 2017 already held.
 - The pledge on the deficit is £32bn, not £35bn. With a deal and nothing done the deficit in May 2022 is £36bn, where it was £41bn (the government's
   own plan of March 2017 was £37bn on this measure). At £35bn the pledge was kept in 16 of 16 games with £5bn more for police and
   a rise in two taxes, where it was kept in 5. At £32bn it is kept in 12.
-- The household records hold 757,000 people of 65 and the population 671,000, so what the rises save is counted on the population.
 - Political capital. Stopping the rises costs 15: the floor of 3, and 2 for each £1bn of the £5.9bn a year that the rise to 66 saves.
 
 ## Known weaknesses
@@ -592,6 +592,8 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
 - Stage S98: a bill that raises the State Pension age raises it at once. A real one would give years of notice.
 - Stage S98: a household record with someone of 65 loses a part of a pension while the age rises through that year of age. In
   life some of them lose all of it and some none.
+- Stage S98: the household records hold 757,000 people of 65 and the population 671,000 (mid-2017), so the rises save about a tenth too much at
+  first.
 
 - Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
   to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which

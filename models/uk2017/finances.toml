@@ -66,11 +66,11 @@ next = "select(debt_at_start < -0.5, debt_to_gdp, debt_at_start)"
 
 [var.borrowing_gap]
 label = "Borrowing against its level at the start"
-doc = "Smoothed borrowing less borrowing in the first month, as shares of GDP: positive when the government borrows more than it did"
+doc = "Smoothed borrowing less borrowing in the first month, as shares of GDP: positive when the government borrows more than it did. The State Pensions the law of 2017 saves are left out, as lenders knew of them"
 type = "real"
 unit = "1"
 phase = "accounts"
-expr = "select(borrowing_at_start < -0.5 or borrowing_smoothed < -0.5, 0.0, borrowing_smoothed - borrowing_at_start)"
+expr = "select(borrowing_at_start < -0.5 or borrowing_smoothed < -0.5, 0.0, borrowing_smoothed + pension_saved_by_law / gdp - borrowing_at_start)"
 
 [var.gilt_premium]
 label = "Lenders' premium on new government bonds"
