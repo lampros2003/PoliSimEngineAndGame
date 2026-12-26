@@ -170,7 +170,7 @@ def bills(out_dir: Path) -> list[tuple[str, str, float, float, float]]:
             spec = levers.get(lever, {})
             if "leaning" not in spec or "range" not in spec:
                 continue  # no bill: the trade barriers
-            base = float(beliefs["param"][f"stance_base_{lever}"]["value"])
+            base = float(spec["default"])
             step = float(beliefs["param"][f"stance_step_{lever}"]["value"])
             lo, hi = (float(v) for v in spec["range"])
             out.append((lever, key, float(coef), (lo - base) / step, (hi - base) / step))
@@ -477,6 +477,14 @@ def write(out_dir: Path, year: str = "2024") -> tuple[str, str]:
         'effect = { capital_earned = "{base} - select(party_challenge_age == 0, party_buy_capital, 0.0)", party_relief = "{base} + select(party_challenge_age == 0, party_buy_relief, 0.0)" }',
         "",
     ]
+    if year == "2017":
+        # A pay rise given in one challenge stays whatever the answer to the next: facing a vote two years later took it
+        # back, £6.6bn a year, and a second rise gave nothing more (stage S103).
+        add("var", "pay_award", label="Pay rises given to the party", type="real", unit="1", plain=True, phase="income", initial=1.0,
+            doc="How much higher public pay is for the rises given in leadership challenges so far",
+            expr="prev(party_pay_award) * select(party_challenge_choice == 1 and party_challenge_age == 0, 1.0 + party_pay_rise, 1.0)")
+        add_table(lines, "patch.flow.public_pay", {"expr": "round({base} * party_pay_award)"})
+        question = [line.replace('public_pay = "round({base} * (1.0 + party_pay_rise))", ', "") for line in question]
     if year == "2017":  # Words for either party
         question = [line.replace("The unions and the members want a change of course",
                                  "Your back benchers and members want a change of course")

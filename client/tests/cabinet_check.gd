@@ -347,6 +347,16 @@ func _initialize() -> void:
 	if main.overlay_open() != "cabinet" or panel.choosing != str(post["key"]):
 		return _fail("the empty post's pennant opens %s at %s" % [main.overlay_open(), panel.choosing])
 	main.close_overlay()
+	# Many empty posts are one pennant (five ran off the strip's left edge), which still opens the back benches.
+	var posts: Array = main._cabinet["posts"]
+	var held: Array = posts.map(func(p): return p["holder"])
+	for p: Dictionary in posts:
+		p["holder"] = 0
+	var empty_ones: Array = main._cabinet_flags().filter(func(f): return str(f["key"]).begins_with("cabinet_empty_"))
+	for i in posts.size():
+		posts[i]["holder"] = held[i]
+	if empty_ones.size() != 1 or not str(empty_ones[0]["text"]).ends_with("cabinet posts empty") or str(empty_ones[0]["post"]) == "":
+		return _fail("with every post empty the strip says %s" % [empty_ones.map(func(f): return f["text"])])
 	print("cabinet_check: seven posts by C, the Chancellor's part on a policy card, a reshuffle by the keyboard with Esc back, the report's appointment, a scandal naming its minister, a restless minister on the strip and in the report, a resignation and an empty post, which waits on the strip before every situation and opens its back benches; the bill's loyalty moves on its card and next month's loyalty on the sheet, last month's moves, the Bills coin, a change kept through a save, losses signed in the report, all six on the back benches")
 	quit(0)
 

@@ -1183,7 +1183,7 @@ doc = "What this term of the vote does to your party's approval now, against the
 type = "real"
 unit = "1"
 phase = "politics"
-expr = "sum(scandal_effect[bloc: player_bloc] * own_slope_own - voters * (choice[option: player_bloc] + own_support * choice[option: abstain]) * (choice[option: centre_left] * select(player_bloc == 0, 0.0, scandal_effect[bloc: centre_left]) + choice[option: centre_right] * select(player_bloc == 1, 0.0, scandal_effect[bloc: centre_right])) / own_likely_voters, voter_type)"
+expr = "sum(scandal_effect[bloc: player_bloc] * own_slope_own - voters * (choice[option: player_bloc] + own_support * choice[option: abstain]) * (choice[option: centre_left] * select(player_bloc == 0, 0.0, scandal_effect[bloc: centre_left]) + choice[option: centre_right] * select(player_bloc == 1, 0.0, scandal_effect[bloc: centre_right]) + choice[option: liberal] * scandal_effect[bloc: liberal] + choice[option: populist_right] * scandal_effect[bloc: populist_right] + choice[option: green] * scandal_effect[bloc: green] + choice[option: scottish_nationalist] * scandal_effect[bloc: scottish_nationalist] + choice[option: welsh_nationalist] * scandal_effect[bloc: welsh_nationalist] + choice[option: northern_ireland] * scandal_effect[bloc: northern_ireland]) / own_likely_voters, voter_type)"
 
 [var.approval_part_pledges]
 label = "Pledges"

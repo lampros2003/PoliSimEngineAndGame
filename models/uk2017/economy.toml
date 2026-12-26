@@ -215,10 +215,10 @@ unit = "1"
 value = 18.0
 
 [param.public_job_weight]
-doc = "How much a public job adds to the pressure on the economy, against a private one: four tenths, as a public job adds its pay to output, about £31,000 a year, and a private one about £65,000 (the model's accounts for 2017)"
+doc = "How much a public job adds to the pressure on the economy, against a private one: 0.43, as a public job adds its pay to output, £31,200 a year, and a private one £73,200 (the model's accounts for 2017: public pay, and the rest of GDP, over their jobs)"
 type = "real"
 unit = "1"
-value = 0.4
+value = 0.43
 
 [param.public_employment_first]
 doc = "Public sector employment in the first month"

@@ -85,7 +85,7 @@ type = "real"
 unit = "1"
 plain = "households"
 phase = "accounts"
-expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - homeless_social_share * social_homes_total / home_unit - lha_homeless_fewer, 0.0)"
+expr = "max(temporary_accommodation_2024 * (1.0 - homeless_rent_controls * rent_controls + select(poverty_at_start < -0.5 or unemployment_at_start < -0.5, 0.0, homeless_poverty_effect * (working_age_poverty_rate - poverty_at_start) + homeless_unemployment_effect * (unemployment_rate - unemployment_at_start)) + homeless_mortgage_effect * (mortgage_rate - mortgage_rate_2024) + homeless_rent_effect * (real_rents - 1.0)) - lha_homeless_fewer, 0.0) * pow(2.718281828, 0.0 - homeless_social_share * social_homes_total / home_unit / temporary_accommodation_2024)"
 
 [param.home_unit]
 doc = "Turns a number of homes into a number of households"

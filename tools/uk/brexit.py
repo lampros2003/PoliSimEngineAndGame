@@ -270,9 +270,11 @@ BARRIER_ON_PRICES = "cost_pass_through * prev(events_barrier) * imports_by_partn
 # fall as much as exports do: the OBR has "the UK's export market share and the import intensity of demand hit by
 # similar amounts" (Fiscal risks report, July 2019, paragraph 10.11; read). Exports alone took jobs before, so a deal
 # raised unemployment to 5.7%. They are now 0.052 and 1.64 (no deal's loss builds over ten years), for the same GDP; prices end up as the figures below say.
+# Stage S103: demand for exports grows 3.5% a year from 2021, not 4%, so no deal costs 8.4% of GDP in the model. The figure said is
+# 8.1%, between that and HM Government's 7.7%.
 ECONOMY = {
-    "gdp": {"deal": [-0.010, -0.032, -0.040, -0.048, -0.056], "no_deal": -0.079},
-    "prices": {"deal": [0.007, 0.017, 0.023, 0.029, 0.034], "no_deal": 0.062},
+    "gdp": {"deal": [-0.010, -0.032, -0.040, -0.048, -0.056], "no_deal": -0.081},
+    "prices": {"deal": [0.008, 0.019, 0.025, 0.031, 0.037], "no_deal": 0.068},
 }
 
 # How far fewer homes are sold after no deal, by months since exit (OBR, Fiscal risks report, July 2019, table
@@ -1736,6 +1738,9 @@ def write(out_dir: Path) -> tuple[str, str]:
     # free movement ends in the months about the election of 2022, and the fall it brings kept the pledge with nothing done.
     row = "pledge_net_migration_annual"
     patch("var", f"{row}_change", f"{{base}} - (1.0 - {row}_stride) * events_eu_migration_due")
+    # An election before the way out is settled does not offer it: no one can say where net migration is going, and leaving
+    # with no deal took it from 224,000 to 146,000 with nothing done, under a goal of 179,000 (stage S103).
+    patch("var", f"{row}_open", "{base} and (pledge_opening or events_brexit_stage != 0)")
     # After no deal a new term's pledge on the deficit asks for what the plan of March 2022 had (tools/uk/pledges.py) and what no
     # deal adds to it. It is offered only while the OBR's stress test runs: no published path says how far a country
     # that left with no deal could cut its deficit after that.

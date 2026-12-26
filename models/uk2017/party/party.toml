@@ -2812,6 +2812,19 @@ expr = "party_ousted or party_vote_lost"
 
 # ---------------------------------------------------------------- the question
 
+[var.party_pay_award]
+label = "Pay rises given to the party"
+type = "real"
+unit = "1"
+plain = true
+phase = "income"
+initial = 1.0
+doc = "How much higher public pay is for the rises given in leadership challenges so far"
+expr = "prev(party_pay_award) * select(party_challenge_choice == 1 and party_challenge_age == 0, 1.0 + party_pay_rise, 1.0)"
+
+[patch.flow.public_pay]
+expr = "round({base} * party_pay_award)"
+
 [dilemma.party_challenge]
 label = "Leadership challenge"
 doc = "Enough of your own MPs have signed to force a vote on your leadership. Your back benchers and members want a change of course"
@@ -2822,7 +2835,7 @@ again_after = 12
 name = "base"
 label = "Raise public sector pay"
 doc = "Public sector pay rises 3% for good. The party rallies"
-effect = { public_pay = "round({base} * (1.0 + party_pay_rise))", party_relief = "{base} + select(party_challenge_age == 0, party_pay_relief, 0.0)" }
+effect = { party_relief = "{base} + select(party_challenge_age == 0, party_pay_relief, 0.0)" }
 
 [[dilemma.party_challenge.option]]
 name = "vote"

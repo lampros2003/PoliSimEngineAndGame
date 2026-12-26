@@ -909,12 +909,29 @@ expr = "2017.375 + months_elapsed / 12.0"'''
 [[edit]]
 file = "policies.toml"
 old = '''curve((ev_year - 2025.0) / (petrol_ban_year - 2025.0), ev_path_shape)'''
-new = '''curve((ev_year - 2017.375) / (petrol_ban_year - 2017.375), ev_path_shape)'''
+new = '''curve(ev_way, ev_path_shape)'''
 
 [[edit]]
 file = "policies.toml"
 old = '''curve((ev_year - 2025.0) / (petrol_ban_2024 - 2025.0), ev_path_shape)'''
 new = '''curve((ev_year - 2017.375) / (petrol_ban_2024 - 2017.375), ev_path_shape)'''
+
+# An earlier ban speeds the switch from the day it is set (stage S103). The way to the ban was counted from May 2017 whatever the
+# year it was set in, so a ban moved to 2030 in 2023 raised the electric share of new cars by 15 points in a month.
+[[edit]]
+file = "policies.toml"
+old = '''[param.ev_grant_reference]'''
+new = '''[state.ev_way]
+label = "Way to the ban on petrol and diesel cars"
+doc = "How far new cars have come from the first month (0) to the ban's year (1): each month a step of the way left, over the months left"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 0.0
+next = "clamp(ev_way + (1.0 - ev_way) / max((petrol_ban_year - ev_year) * 12.0, 1.0), 0.0, 1.0)"
+
+[param.ev_grant_reference]'''
 
 # New cars registered in 2017: 2.54 million (DfT, vehicle licensing statistics; remembered).
 [[edit]]
@@ -2009,10 +2026,10 @@ unit = "1"
 value = 18.0
 
 [param.public_job_weight]
-doc = "How much a public job adds to the pressure on the economy, against a private one: four tenths, as a public job adds its pay to output, about £31,000 a year, and a private one about £65,000 (the model's accounts for 2017)"
+doc = "How much a public job adds to the pressure on the economy, against a private one: 0.43, as a public job adds its pay to output, £31,200 a year, and a private one £73,200 (the model's accounts for 2017: public pay, and the rest of GDP, over their jobs)"
 type = "real"
 unit = "1"
-value = 0.4
+value = 0.43
 
 [param.public_employment_first]
 doc = "Public sector employment in the first month"
@@ -2662,8 +2679,8 @@ value = 2641166667
 
 [[edit]]
 file = "households.toml"
-old = '''round(council_tax_net * council_tax_index)"'''
-new = '''round(council_tax_net * council_tax_index * (council_tax_bill / council_tax_base))"'''
+old = '''round(council_tax_net * council_tax_in_year)"'''
+new = '''round(council_tax_net * council_tax_in_year * (council_tax_bill / council_tax_base))"'''
 
 # The country's bill rises with each household's and with the homes there are to pay it (tools/uk/new_policies.py).
 [[edit]]
@@ -2929,7 +2946,7 @@ new = '''- help_to_buy_unlent - maintenance_loans_unlent"'''
 [[edit]]
 file = "statistics.toml"
 old = '''- homeless_social_share * social_homes_total / home_unit, 0.0)"'''
-new = '''- homeless_social_share * social_homes_total / home_unit - lha_homeless_fewer, 0.0)"'''
+new = '''- lha_homeless_fewer, 0.0) * pow(2.718281828, 0.0 - homeless_social_share * social_homes_total / home_unit / temporary_accommodation_2024)"'''
 
 [[edit]]
 file = "statistics.toml"
@@ -3379,10 +3396,10 @@ unit = "1"
 value = 0.55
 
 [param.bank_rate_gap_to_wait]
-doc = "The same for a rise from 0.75% or more while the terms of leaving the EU are unsettled, from August 2018 to March 2020: two steps. Where policy has already brought the rise of August 2018 forward, that month does not bring a second one. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
+doc = "The same for a rise from 0.75% or more while the terms of leaving the EU are unsettled, from August 2018 to March 2020: a little over two steps, as the gap to move is a little over half a step. Where policy has already brought the rise of August 2018 forward, that month does not bring a second one. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
 type = "real"
 unit = "1"
-value = 2.0
+value = 2.2
 
 [param.bank_rate_wait_ends]
 doc = "Months from the start of the game to March 2020, the last month of that wait"
@@ -3565,6 +3582,26 @@ type = "int"
 unit = "1"
 value = 32
 
+[param.export_growth_until]
+doc = "Months from the start of the game to the end of 2020"
+type = "int"
+unit = "1"
+value = 44
+
+[param.export_growth_later]
+doc = "Monthly growth of demand for UK exports after that, in cash: 3.5% a year, from volumes of 1.4% to 1.7% before the barriers and prices of about 2% (OBR, Economic and fiscal outlook, March 2019, table 3.8; read)"
+type = "real"
+unit = "1"
+value = 0.00287090
+
+[var.export_demand_growth]
+label = "Growth of demand for UK exports"
+doc = "How fast demand abroad for UK exports grows this month: with world trade to the end of 2020, then more slowly, as the UK's share of its markets falls"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "select(months_elapsed < export_growth_until, world_growth, export_growth_later)"
+
 [var.labour_force_growth_now]
 label = "Growth of the labour force"
 doc = "The labour force's growth this month, with policies unchanged"
@@ -3584,6 +3621,20 @@ new = '''inflation_target + productivity_growth + labour_force_growth_now)"'''
 file = "model.toml"
 old = '''labour_force * (1.0 + labour_force_growth + labour_force_shock'''
 new = '''labour_force * (1.0 + labour_force_growth_now + labour_force_shock'''
+
+# Exports (stage S103). Demand for them grew with world trade for good, 4% a year in cash against 3% for the UK's economy, so by 2032
+# the country sold £60bn a year more abroad than it bought, where it had bought £25bn more. The OBR has the trade deficit grow to 2020
+# and then stay as it is (Economic and fiscal outlook, March 2019, paragraph 3.87; read). Export volumes grow 1.4% and 1.7% in 2019
+# and 2020, the last years before the barriers count (table 3.8; read), and prices about 2%: 3.5% a year from 2021.
+[[edit]]
+file = "model.toml"
+old = '''world_index * (1.0 + world_growth)'''
+new = '''world_index * (1.0 + export_demand_growth)'''
+
+[[edit]]
+file = "trade.toml"
+old = '''partner_index * (1.0 + world_growth + partner_growth_premium)'''
+new = '''partner_index * (1.0 + export_demand_growth + partner_growth_premium)'''
 
 # What money an answer spends on, or takes from, purchases does to the services it pays for (brexit.py, `services`, and the
 # emergency budget below): the same as the money on the departments' own lines, whose service heads for what it spends. Of a
@@ -3931,3 +3982,9 @@ label = "Workers your policies add"'''
 file = "policies.toml"
 old = '''legal_aid_cost + post_study_cost"'''
 new = '''legal_aid_cost + post_study_cost + council_tax_spent"'''
+
+# What councils spend of council tax reaches the services by the rule for all purchases (`service_bought` above).
+[[edit]]
+file = "functions.toml"
+old = '''(real_spending_by_function / function_spending) / (people_served / people_served_first)"'''
+new = '''(real_spending_by_function / function_spending) / (people_served / people_served_first) + council_tax_services * service_bought"'''

@@ -82,12 +82,13 @@ PLEDGES_2017 = [
     # for police and courts 10.79 million. It was 10.85 million, which those police missed by a hair.
     ("crime_incidents", "real", "incident/year", 11030000.0, 10900000.0,
      "Cut crime to 10.9 million incidents a year"),
-    # It is 16% down in five years. The government's own projections had 10% to 12% down from 2017 to 2022 (Energy and emissions
-    # projections 2017, annex A: existing policies and the reference scenario; read). With nothing done the game has 489 to 494 million
-    # tonnes with a deal, 13% down. After no deal output is lower, and it has 472 to 476 million.
-    # It was 470 million.
-    ("emissions", "real", "tonne/month", 47199500.0, 39500000.0,
-     "Cut emissions to 474 million tonnes a year"),
+    # It is 17% down in five years. The government's own projections had 10% to 12% down from 2017 to 2022 (Energy and emissions
+    # projections 2017, annex A: existing policies and the reference scenario; read), and 16% in 2019's. With nothing done the game
+    # has 489 to 494 million tonnes with a deal, 13% down. After no deal, for a government that still holds office in 2022, output
+    # is lower and it has 470 to 473 million. A carbon budget is a fixed total in law, so a recession does make it easier: the goal
+    # stays fixed and is set under what the recession brings. It was 470 million, then 474, which doing nothing then kept.
+    ("emissions", "real", "tonne/month", 47199500.0, 39000000.0,
+     "Cut emissions to 468 million tonnes a year"),
     # With nothing done 146,000 to 213,000; a visa salary threshold of £35,000 brings 113,000 to 140,000.
     # It was 100,000, the "tens of thousands" of 2017, which that threshold never reached.
     ("net_migration_annual", "real", "person/year", 202444.0, 125000.0,
@@ -380,7 +381,7 @@ def later_terms(text: str, row: str) -> str:
     stride, most = f"pledge_{row}_stride", f"pledge_{row}_most"
     if row in SHARE:
         text = asks(text, row, f"0.0 - {stride} * {row}", ("The share a new term asks off the statistic, from where it stands then", "1", SHARE[row]),
-                    f"(1.0 - {stride}) * {row} > {most}" if row == "emissions" else None)
+                    f"(1.0 - {stride}) * {row} > {most}" if row == "emissions" else "true")  # tools/uk/brexit.py says when
     if row == "homes_built":
         text = asks(text, row, f"min({stride}, {most} - {row})", offered=f"{row} < {1 - NEAR} * {most}")
     if row == "budget_balance":

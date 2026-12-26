@@ -101,6 +101,8 @@ var entries := {}  # name -> catalogue entry
 var rows := {}  # row name -> catalogue entry
 var play := {}
 var term := 60
+const OPENING_YEAR := 12
+const LAST_YEAR := 12
 ## Months from one election to the next: the term, unless the scenario's `parliament` says.
 var parliament := 60
 var scenario_path := ""
@@ -4061,9 +4063,18 @@ func game_over() -> bool:
 ## True when a sheet is open, or the end of the term is about to be shown: months
 ## pressed for while the engine was busy do not run past it.
 func _month_opened_sheet() -> bool:
-	if game.steps_done() >= term and not term_announced and not lost:
+	if term_over(_elections(), game.steps_done(), term) and not term_announced and not lost:
 		return true
 	return _sheet_shown()
+
+
+## Whether the first term is over after `steps` months: at its election, `held` being each month's, or where
+## none was held, at its planned end. An election called early ended the term, and the sheet still came at the
+## planned end, in a month with no election. One in the first year is the one the game opens with, and one in
+## the last year is the planned one: the 2025 game's is in July and its term runs to December.
+static func term_over(held: PackedFloat64Array, steps: int, planned: int) -> bool:
+	var ended := held.find(1.0, OPENING_YEAR)
+	return steps > ended if ended >= 0 and ended < planned - LAST_YEAR else steps >= planned
 
 
 func _sheet_shown() -> bool:
@@ -5545,7 +5556,7 @@ func _build_report() -> void:
 	var pledged := _pledge_turns(from.get("pledges", {}))
 	var cabinet_news := _cabinet_turns(from.get("cabinet", {}), int(from["changes"]))
 	var party_news := _party_turns(from.get("party", {}), int(from["changes"]), int(from["step"]))
-	var top: Array = moves.slice(0, 4).map(func(m): return m[1])
+	var top := most_affected(moves)
 	var known := _known_causes(moves, top, months)
 	var others := not (known.is_empty() and bills.is_empty() and sits.is_empty() and pledged.is_empty() and elections.is_empty() and stopped.is_empty()
 			and not cabinet_news.any(func(line): return line.get("news", false))
@@ -6375,13 +6386,18 @@ func _drop_pledge_sheet() -> void:
 ## A model that says it (`pledge_months_ahead`, the 2017 game's pledges made before the
 ## election of its first month) gives the months itself.
 func _pledge_months() -> Variant:
-	var ahead: Variant = game.latest("pledge_months_ahead")
+	return months_to_judged(_election_now() and game.latest("pledge_opening") != true, game.latest("pledge_months_ahead"), _months_left(), _parliament_ahead())
+
+
+## The same, from whether an election that ends a term is held this month (`held`), the model's own count (`ahead`), the months left to
+## the next election and the length of a parliament. In the month of an election called early the months left
+## still ran to the one it came before: the pledges of March 2019 were "judged at the election, May 2022".
+static func months_to_judged(held: bool, ahead: Variant, left: Variant, next: int) -> Variant:
+	if held:
+		return next
 	if ahead != null and int(ahead) > 0:
 		return int(ahead)
-	var months: Variant = _months_left()
-	if months != null and int(months) <= 0:
-		return _parliament_ahead()
-	return months
+	return next if left != null and int(left) <= 0 else left
 
 
 ## Months from an election held this month to the next, as the model gives it (`parliament_next`: the
@@ -6877,7 +6893,7 @@ func _take_stepped() -> void:
 	_announce_election()
 	_announce_leadership()
 	_ask_after_month.call_deferred()
-	if game.steps_done() >= term and not term_announced and not lost:
+	if term_over(_elections(), game.steps_done(), term) and not term_announced and not lost:
 		_announce_term.call_deferred()
 
 
@@ -6978,7 +6994,7 @@ func _take_forecast(event: Dictionary) -> void:
 func _take_loaded(event: Dictionary) -> void:
 	_drop_shown_game()
 	_forget_game()
-	term_announced = game.steps_done() >= term
+	term_announced = term_over(_elections(), game.steps_done(), term)
 	lost = _player_lost()
 	if in_steps:
 		_begin_steps()
@@ -7157,6 +7173,10 @@ func _cabinet_undo(post: String) -> void:
 	_refresh()
 
 
+## The most empty posts named each on its own pennant.
+const EMPTY_NAMED := 2
+
+
 ## A pennant for each restless minister in post: "Chancellor may resign in 3 months".
 func _cabinet_flags() -> Array:
 	var out := []
@@ -7167,6 +7187,10 @@ func _cabinet_flags() -> Array:
 		if int(p["holder"]) == 0 and not bool(p.get("closed", false)) and not _cabinet_picks.has(str(p["key"])):
 			out.append({"key": "cabinet_empty_" + str(p["key"]), "text": "%s empty" % str(p["label"]), "tone": "ask",
 				"cabinet": true, "post": str(p["key"])})
+	# Many at once are one pennant, which opens the first: five ran off the strip's left edge and pushed every other word off it.
+	if out.size() > EMPTY_NAMED:
+		out[0]["text"] = "%d cabinet posts empty" % out.size()
+		out.resize(1)
 	for m in _cabinet.get("ministers", []):
 		if not bool(m["restless"]) or int(m["post"]) < 0:
 			continue
@@ -7415,6 +7439,17 @@ const NIGHT_WIDTH := 1130.0
 ## The move in approval, in points, the month's report explains, and the most causes it names.
 const APPROVAL_CLEAR := 0.5
 const APPROVAL_CAUSES := 3
+
+## How far past its usual and its course a figure has to go to stand under "Most affected" (1 is on them).
+const ON_COURSE := 1.05
+
+
+## The four figures under "Most affected", from the moves in order ([how far past its usual and its course, its line]).
+## A figure that only keeps to its course gives way: rail journeys rose by the same 3.2 million every month, and a quiet
+## month's report closed with them, month after month. The first stays, so that the section is never empty.
+static func most_affected(moves: Array) -> Array:
+	var news := moves.filter(func(m): return m[0] > ON_COURSE)
+	return (moves.slice(0, 1) if news.is_empty() else news.slice(0, 4)).map(func(m): return m[1])
 
 
 ## What moved the party's standing over the months from `first` to the last one

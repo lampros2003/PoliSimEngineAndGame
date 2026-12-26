@@ -827,7 +827,30 @@ unit = "GBP/year/person"
 default = 5000
 range = [0, 10000]
 leaning = "right"
-doc = "Dividends a person may receive each year before dividend tax: £5,000 since April 2016. The government cut it to £2,000 from April 2018, which raised about £800m a year from 2.3 million people, mostly company owners who pay themselves in dividends."
+doc = "Dividends a person may receive each year before dividend tax: £5,000 since April 2016 and £2,000 from April 2018, which raises about £800m a year from 2.3 million people, mostly company owners who pay themselves in dividends."
+follows = "dividend_allowance_due"
+
+# The Budget of March 2017 cut it from April 2018, and the second Finance Act of 2017 made the cut law. A player who has moved
+# it by then has it where they put it. Neither the voters nor the party take the law's own cut for a move of the player's.
+[var.dividend_allowance_by_law]
+doc = "The dividend allowance the law of 2017 sets: £5,000, and £2,000 from April 2018 (GOV.UK, Dividend allowance reduction, 2017; read)"
+type = "money"
+unit = "GBP/year/person"
+phase = "labour"
+expr = "select(months_elapsed < 11, dividend_allowance_2017, dividend_allowance_2018)"
+
+[var.dividend_allowance_due]
+doc = "The dividend allowance next month: the law's cut in April 2018 where the player has not moved it, or as it is"
+type = "money"
+unit = "GBP/year/person"
+phase = "labour"
+expr = "select(months_elapsed == 10 and dividend_allowance == dividend_allowance_2017, dividend_allowance_2018, dividend_allowance)"
+
+[param.dividend_allowance_2018]
+doc = "The dividend allowance from April 2018: £2,000 (the same; read)"
+type = "money"
+unit = "GBP/year/person"
+value = 2000
 
 [param.dividend_allowance_2017]
 doc = "The dividend allowance in May 2017: £5,000"
@@ -1071,6 +1094,18 @@ phase = "accounts"
 initial = 1.0
 next = "council_tax_index * (1.0 + council_tax_rise)"
 
+# The records' incomes are a year's (as for the State Pension above), so each April's rise comes into a home's bill over the twelve
+# months around it. All at once in April, it moved pensioner poverty by a tenth of a point in May.
+[state.council_tax_in_year]
+label = "Council tax of the year around the month, against 2017's"
+doc = "The average council tax bill the household records hold: a year's, so each April's rise comes in over the twelve months around it, from October to September"
+type = "real"
+unit = "1"
+plain = true
+phase = "accounts"
+initial = 1.0
+next = "council_tax_in_year * (1.0 + select(months_elapsed < 5, 0.0, select(months_elapsed < 17, council_tax_rise_2018, select(months_elapsed < 29, council_tax_rise_2019, council_tax_rise_later))) / 12.0)"
+
 [state.council_tax_homes]
 label = "Homes that pay council tax, against 2017"
 type = "real"
@@ -1082,7 +1117,8 @@ next = "council_tax_homes * (1.0 + council_tax_homes_growth / 12.0)"
 
 # Councils spend what the rises bring: the OBR has changes in council tax "broadly neutral for borrowing" (paragraph 4.94;
 # read). Public services as they are at the start hold it up to the economy's usual growth. This is the rest, at 2017's bill:
-# what a player's own rise brings stays with the government.
+# what a player's own rise brings stays with the government. The money reaches the services as any purchases do (years/2017.toml,
+# `service_bought`).
 [var.council_tax_spent]
 label = "Council tax rises, spent by councils"
 doc = "What councils spend of council tax beyond the economy's usual growth since 2017"
@@ -1090,6 +1126,14 @@ type = "money"
 unit = "GBP/month"
 phase = "labour"
 expr = "round(council_tax_base * max(council_tax_index * council_tax_homes - trend_index, 0.0))"
+
+[var.council_tax_services]
+label = "Council tax rises, spent by councils"
+doc = "What councils spend of council tax beyond the economy's usual growth, as a share of all public purchases"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "safe_div(council_tax_spent * 1.0, procurement_bill * trend_index, 0.0)"
 
 [var.council_tax_rise_gain]
 label = "Council tax's yearly rise"
@@ -1162,7 +1206,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["voter_type"]
-expr = "-0.02 * group_member[group: high_income] * (cgt_higher_rate - cgt_rate_2017) / 0.1 - (0.02 * group_member[group: self_employed] + 0.01 * group_member[group: high_income]) * (dividend_allowance_2017 - dividend_allowance) / dividend_step"
+expr = "-0.02 * group_member[group: high_income] * (cgt_higher_rate - cgt_rate_2017) / 0.1 - (0.02 * group_member[group: self_employed] + 0.01 * group_member[group: high_income]) * (dividend_allowance_by_law - dividend_allowance) / dividend_step"
 
 [var.standing_s49_10]
 doc = "The minimum unit price: drinkers -0.02 (a judgement, at the scale of the terms above; the alcohol duty's own term holds drinkers' reaction to the price of a drink)"

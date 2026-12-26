@@ -299,9 +299,17 @@ class SecondBatch(unittest.TestCase):
         self.assertLess(change({"cgt_higher_rate": 0.3}, "cgt_change", 12), 0.0)
 
     def test_dividend_allowance(self):
-        moved, base = long_run({"dividend_allowance": 2000}, "dividend_tax_change")
-        self.near((moved - base) * 12 / PENCE_PER_MILLION, 810.0)
-        self.near(run((("dividend_allowance", 2000),))[LONG - 1]["dividend_payers_hit"], 2.27e6)
+        """The law cut it to £2,000 from April 2018 (Finance (No. 2) Act 2017), so the cut is read against a game without it."""
+        rows = run()
+        self.assertEqual({row["dividend_allowance"] for row in rows[:10]}, {500000})
+        self.assertEqual({row["dividend_allowance"] for row in rows[11:LONG]}, {200000})
+        kept = Simulation(load(UK2017), seed=SEED, params={"dividend_allowance_2018": 5000}).run(LONG)[-1]
+        self.assertEqual(kept["dividend_allowance"], 500000)
+        cut = rows[LONG - 1]
+        self.near((cut["dividend_tax_change"] / cut["trend_index"] - kept["dividend_tax_change"] / kept["trend_index"]) * 12 / PENCE_PER_MILLION, 810.0)
+        self.near(cut["dividend_payers_hit"], 2.27e6)
+        # A player's own setting stands through that April.
+        self.assertEqual({row["dividend_allowance"] for row in play({4: {"dividend_allowance": 3000}}, 14)[5:]}, {300000})
         # A higher allowance costs money.
         self.assertLess(change({"dividend_allowance": 8000}, "dividend_tax_change", 12), 0.0)
 

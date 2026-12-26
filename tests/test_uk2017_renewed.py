@@ -153,6 +153,21 @@ def games(items) -> dict:
     return out
 
 
+
+def untouched(model, item) -> list:
+    """The elections of a game with nothing done and its ending left to come: (month, emissions, the goal of the pledge then
+    renewed, or None where it is not offered), and for net migration the figure, how Brexit stands, whether it is offered and its goal."""
+    path, seed = item
+    out = []
+    for row, _ in played(opened(load_scenario(path), model, seed, {}), 86):
+        if row["election_now"] and row["step"] > 3:
+            shut = row.get("pledge_emissions_open") is False
+            out.append((row["step"], row["emissions"], None if shut else row["emissions"] + row["pledge_emissions_change"],
+                        row["net_migration_annual"], row["events_brexit_stage"], row["pledge_net_migration_annual_open"],
+                        row["net_migration_annual"] + row["pledge_net_migration_annual_change"]))
+    return out
+
+
 class Renewed(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -183,13 +198,37 @@ class Renewed(unittest.TestCase):
         self.assertEqual({row for _, _, row in kept}, set(PLANS))
 
     def test_doing_nothing_misses_the_first_terms_goal_for_emissions(self):
-        """With a deal, by 2% or more, with net zero put into law as well: the law's measures come after 29 months. After no deal
-        output is lower, and doing nothing can keep it."""
+        """With a deal by 2% or more, with net zero put into law as well: the law's measures come after 29 months. After no deal
+        output is lower and the goal is nearer, and doing nothing still misses it."""
         goal = next(goal for row, _, _, _, goal, _ in PLEDGES_2017 if row == "emissions")
         for (side, ending, _, _), pledges in self.games.items():
-            if ending != "no_deal":
-                with self.subTest(side=side, ending=ending):
-                    self.assertGreater(pledges["late", 2, "emissions"][0], 1.02 * goal)
+            with self.subTest(side=side, ending=ending):
+                self.assertGreater(pledges["late", 2, "emissions"][0], (1.0 if ending == "no_deal" else 1.02) * goal)
+
+    def test_doing_nothing_misses_the_goals_in_the_game_a_player_gets(self):
+        """With no ending set by the test, every opening that offers the pledge on emissions misses it with nothing done, and so does
+        the term that an early election starts. The goal is a fixed total, as a carbon budget is in law, so a recession does make it
+        easier. Net migration's pledge is not offered at an election before the way out of the EU is settled, as the way out decides it."""
+        first = next(goal for row, _, _, _, goal, _ in PLEDGES_2017 if row == "emissions")
+        judged = 0
+        for side, mods in MODS_2017.items():
+            paths = [path for path in sorted(SIDES_2017[side].parent.glob(f"2017_{side}*.toml")) if "emissions" in offered(path)]
+            for path in paths:
+                for seed, counts in zip((1, 2), run_side_by_side(path, [(path, 1), (path, 2)], untouched, mods=mods)):
+                    goal, people = first, None
+                    for month, figure, later, moved, stage, open_now, asked in counts:
+                        with self.subTest(opening=path.stem, seed=seed, month=month, pledge="net migration"):
+                            self.assertEqual(open_now, stage != 0)
+                            if people is not None:
+                                self.assertGreater(moved, people)
+                        people = asked if open_now else None
+                        judged += 1
+                        with self.subTest(opening=path.stem, seed=seed, month=month):
+                            self.assertGreater(figure, 1.01 * goal)
+                        if later is None:
+                            break
+                        goal = later
+        self.assertGreater(judged, 7)
 
     def test_the_deficit_after_no_deal(self):
         """The plan of March 2022, 1.1% of GDP, and the 1.0% the OBR's stress test has no deal add in its last year (Fiscal

@@ -262,6 +262,26 @@ type = "int"
 unit = "1"
 value = 32
 
+[param.export_growth_until]
+doc = "Months from the start of the game to the end of 2020"
+type = "int"
+unit = "1"
+value = 44
+
+[param.export_growth_later]
+doc = "Monthly growth of demand for UK exports after that, in cash: 3.5% a year, from volumes of 1.4% to 1.7% before the barriers and prices of about 2% (OBR, Economic and fiscal outlook, March 2019, table 3.8; read)"
+type = "real"
+unit = "1"
+value = 0.00287090
+
+[var.export_demand_growth]
+label = "Growth of demand for UK exports"
+doc = "How fast demand abroad for UK exports grows this month: with world trade to the end of 2020, then more slowly, as the UK's share of its markets falls"
+type = "real"
+unit = "1"
+phase = "labour"
+expr = "select(months_elapsed < export_growth_until, world_growth, export_growth_later)"
+
 [var.labour_force_growth_now]
 label = "Growth of the labour force"
 doc = "The labour force's growth this month, with policies unchanged"
@@ -287,7 +307,7 @@ unit = "1"
 plain = true
 phase = "accounts"
 initial = 1.0
-next = "world_index * (1.0 + world_growth)"
+next = "world_index * (1.0 + export_demand_growth)"
 
 [state.labour_force]
 label = "Labour force"
