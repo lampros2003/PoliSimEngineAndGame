@@ -1459,7 +1459,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # trade deal). Before exit the duty on goods from elsewhere went to the EU, so it was in prices and not in receipts.
     for name, other in (("eu", " * select(events_deal_place > 3.001, 1.0, 0.0)"), ("rest", "")):
         var(f"events_tariff_on_{name}", "real", f"select(events_brexit_stage == 2, select(events_out_months < 12.0, events_tariff_{name}_first, events_tariff_{name}){other}, 0.0)",
-            initial=0.0, doc=f"Tariffs on imports from {'the EU' if name == 'eu' else 'outside the EU'}, as a share of them: none before exit or with a deal")
+            initial=0.0, label=f"Tariffs on imports from {'the EU' if name == 'eu' else 'outside the EU'}", doc=f"Tariffs on imports from {'the EU' if name == 'eu' else 'outside the EU'}, as a share of them: none before exit or with a deal")
     var("events_settlement_part", "real", f"max(events_deal_bill - {TRANSITION_BILL}, 0.0) / {MONEY_BILL[2] - TRANSITION_BILL}", initial=1.0,
         doc="The settlement left after the transition, as a share of what £35bn leaves, by the money part of the deal")
     var("events_settlement_now", "money",
@@ -1629,7 +1629,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # Firms at home sell in place of the imports the barriers keep out, and take workers for it, as under a tariff.
     patch("var", "tariff_home_goods", "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)")
     var("events_tariffs", "money", "round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0] + prev(events_tariff_on_rest) * (sum(imports_by_partner, partner) - imports_by_partner[partner: 0]))",
-        unit="GBP/month", initial=0, phase="spending", doc="Tariffs paid this month after leaving with no deal")
+        unit="GBP/month", initial=0, phase="spending", label="Tariffs after leaving with no deal", doc="Tariffs paid this month after leaving with no deal")
     patch("flow", "customs_duties", "{base} + events_tariffs")
     # Tariffs on goods from the EU are a new cost to firms, so their profits and corporation tax are lower. Those on the rest are not new.
     patch("var", "operating_profit", "{base} - round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0])")

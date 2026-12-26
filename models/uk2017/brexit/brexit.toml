@@ -6827,6 +6827,7 @@ initial = 0
 expr = "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_money, 0.0, 1.0))), 0)"
 
 [var.events_tariff_on_eu]
+label = "Tariffs on imports from the EU"
 doc = "Tariffs on imports from the EU, as a share of them: none before exit or with a deal"
 type = "real"
 unit = "1"
@@ -6835,6 +6836,7 @@ initial = 0.0
 expr = "select(events_brexit_stage == 2, select(events_out_months < 12.0, events_tariff_eu_first, events_tariff_eu) * select(events_deal_place > 3.001, 1.0, 0.0), 0.0)"
 
 [var.events_tariff_on_rest]
+label = "Tariffs on imports from outside the EU"
 doc = "Tariffs on imports from outside the EU, as a share of them: none before exit or with a deal"
 type = "real"
 unit = "1"
@@ -8526,6 +8528,7 @@ expr = "{base} * select(coord(partner) == 0, max(1.0 - events_import_response * 
 expr = "{base} + imports_by_partner[partner: 0] * (1.0 / max(1.0 - events_import_response * prev(events_barrier), 0.1) - 1.0)"
 
 [var.events_tariffs]
+label = "Tariffs after leaving with no deal"
 doc = "Tariffs paid this month after leaving with no deal"
 type = "money"
 unit = "GBP/month"
