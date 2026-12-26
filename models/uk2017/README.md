@@ -265,7 +265,8 @@ them nor asks for new ones. An election called early judges them in full (`brexi
 A pledge renewed for a later term is set from the statistic as it stands then. Net migration asks for a fifth less,
 emissions for 24% less, and the waiting list for 600,000 more at most, not the first term's change. Homes ask for no more
 than 300,000 a year and the deficit for no less than 1.1% of GDP. Homes, the deficit and emissions are not offered near
-those goals (emissions': 68% below 1990). `tests/test_uk2017_renewed.py` holds this.
+those goals (emissions': 68% below 1990). `tests/test_uk2017_renewed.py` holds this. Net migration is not offered at an
+election held before the way out of the EU is settled, as the way out decides where it goes (stage S103).
 
 After no deal the deficit has a goal of its own (stage S102, `tools/uk/brexit.py`): 2.1% of GDP, about £51bn a year. It is the 1.1%
 above and the 1.0% of GDP the OBR's stress test has no deal add in its last year, 2023-24. It is offered to March 2024,
@@ -284,16 +285,16 @@ The deficit in £bn a year at the end of the term, after no deal (seeds 1 to 4).
 | Conservatives, 2032, careful terms before | not offered | 52 to 72 | 38 to 41 | 7 to 10 |
 | Labour, 2032, the same | not offered | 65 to 76 | 41 to 44 | 11 to 13 |
 
-The first term's pledge on emissions asks for 474 million tonnes, 16% down in five years. The government's own projections had 10% to 12%
-(edition of 2017), 15% (2018) and 16% (2019). With nothing done and net zero put into law the game had 475 to 477 million, a hair over the
-goal, as the law's full pace began at once. Since stage S102 it begins after 29 months, with the Net Zero Strategy of October 2021, and
-doing nothing ends at 489 to 494 million with a deal (13% down).
+The first term's pledge on emissions asks for 468 million tonnes, 17% down in five years (474 million until stage S103). The government's own
+projections had 10% to 12% (edition of 2017), 15% (2018) and 16% (2019). Net zero put into law begins to count after 29 months, with the Net Zero
+Strategy of October 2021 (stage S102), and with nothing done emissions end at 489 to 494 million with a deal (13% down).
 
-After no deal the goal stays as it is (stage S103). A carbon budget is a fixed total in law, so a recession does make it easier. A game with
-nothing done has an early election one to two years in when the talks fail, long before the goal is near, and its pledge is then judged
-missed; so is the one renewed that day. `tests/test_uk2017_renewed.py` holds both. A Prime Minister who leaves with no deal and still holds office
-in May 2022 ends at about 470 to 476 million with nothing more done, and may keep the pledge. The next term's goal is 24% under where emissions then stand, so
-what the recession saved is not carried forward, as the Climate Change Committee advised in 2019.
+After no deal the goal is the same. A carbon budget is a fixed total in law, so a recession does make it easier: a government that leaves with no
+deal and still holds office in May 2022 ends at 470 to 473 million with nothing done. That kept a goal of 474 million, so the goal is now set under
+it. A game left to itself has an early election about two years in when the talks fail, long before any goal is near.
+`tests/test_uk2017_renewed.py` and `tests/test_uk2017_terms.py` hold that doing nothing misses the pledge in each case. The next term's goal is 24%
+under where emissions then stand, so what the recession saved is not carried forward, as the Climate Change Committee advised in 2019 (seen in a
+search result).
 
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|
@@ -302,7 +303,7 @@ what the recession saved is not carried forward, as the Climate Change Committee
 | Child poverty | 18.7% | 18.5% |
 | Homes built a year | 217,350 | 250,000 |
 | Crime a year | 11.0 million | 10.9 million |
-| Emissions a year | 566 Mt | 474 Mt |
+| Emissions a year | 566 Mt | 468 Mt |
 | Net migration a year | 202,000 | 125,000 |
 | Budget deficit a year | £56bn | £32bn |
 
@@ -702,7 +703,7 @@ Pensions, pledges and the rest:
 | `council_tax_spent` | All that is above usual growth | The OBR's "broadly neutral for borrowing". That it is spent on purchases is a judgement |
 | The pledge on the deficit | £32bn a year | Kept in 12 of 16 games with care. £35bn was kept in all |
 | `NET_ZERO_WAIT`, `NET_ZERO_FALL` | 29 months, then 1.2% a year | The months from the law to the Net Zero Strategy. The size is a judgement. The government's projections of 2019 have no faster fall to 2022 for the law |
-| The pledge on emissions | 474 million tonnes a year | A judgement: no published path has it. Before the promise of 2020 (68% below 1990 by 2030) none asks for more |
+| The pledge on emissions | 468 million tonnes a year | A judgement: under the 470 to 473 million that doing nothing brings after no deal. No published path has it: before the promise of 2020 (68% below 1990 by 2030) none asks for more than 16% down |
 | `strike_line` | 1.002 times 2017's lost days | Judged, so that the rail strikes come in September 2018 |
 | Capital to stop the pension age's rises | 15 | Two points for each £1bn of £5.9bn a year, and the floor |
 
@@ -714,13 +715,12 @@ Pensions, pledges and the rest:
 - Stage S101: a household's council tax rises at the average of England everywhere.
 - Stage S102: after no deal careful play keeps office in 3 of 40 Conservative games and 1 of 40 Labour games. It was 8 and 4 at stage S97, when
   the tests' no deal kept the lower barriers of a deal the answers had already passed.
-- Stage S102: after no deal a government that holds office to May 2022 can keep the first term's pledge on emissions with nothing more done.
 - Stage S102: £1 of building adds 80p to output in its first year, the foot of the range held to (the OBR has £1). The Bank's
   lag hardly moves it: 78p at 2.5 months and 81p at 17. A third goes on imports, near the ONS's share for public investment, and
   households spend only 7p of what they gain, as the share they spend was fitted to the OBR's effect of tax changes.
 - Stage S101: the April rise of disability benefits comes in one step.
 - Stage S103: with nothing done house prices rise less than other prices. By 2032 they are 13% lower in real terms, and about 20% lower after careful terms.
-- Stage S103: a pledge broken at an election stops counting the month after, so approval goes up by one to three points then.
+- Stage S103: what broken pledges count for in the last year before an election ends with it, so approval goes up by one to three points the month after.
 - Stage S95: with nothing done unemployment still rises to about 4.5% in years six and seven, and is near 3.9% in years nine
   and ten with a deal. The OBR had 4.0% to 4.1%.
 - Stage S95: £1 more for schools adds about 28p to output from its eighth year, and £1 more for health 21p. The OBR has nothing left after five years.

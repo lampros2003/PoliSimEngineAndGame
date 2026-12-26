@@ -6384,13 +6384,18 @@ func _drop_pledge_sheet() -> void:
 ## A model that says it (`pledge_months_ahead`, the 2017 game's pledges made before the
 ## election of its first month) gives the months itself.
 func _pledge_months() -> Variant:
-	var ahead: Variant = game.latest("pledge_months_ahead")
+	return months_to_judged(_election_now() and game.latest("pledge_opening") != true, game.latest("pledge_months_ahead"), _months_left(), _parliament_ahead())
+
+
+## The same, from whether an election that ends a term is held this month (`held`), the model's own count (`ahead`), the months left to
+## the next election and the length of a parliament. In the month of an election called early the months left
+## still ran to the one it came before: the pledges of March 2019 were "judged at the election, May 2022".
+static func months_to_judged(held: bool, ahead: Variant, left: Variant, next: int) -> Variant:
+	if held:
+		return next
 	if ahead != null and int(ahead) > 0:
 		return int(ahead)
-	var months: Variant = _months_left()
-	if months != null and int(months) <= 0:
-		return _parliament_ahead()
-	return months
+	return next if left != null and int(left) <= 0 else left
 
 
 ## Months from an election held this month to the next, as the model gives it (`parliament_next`: the

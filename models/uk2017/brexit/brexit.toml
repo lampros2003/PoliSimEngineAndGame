@@ -8719,6 +8719,9 @@ expr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migrat
 [patch.var.pledge_net_migration_annual_change]
 expr = "{base} - (1.0 - pledge_net_migration_annual_stride) * events_eu_migration_due"
 
+[patch.var.pledge_net_migration_annual_open]
+expr = "{base} and (pledge_opening or events_brexit_stage != 0)"
+
 [patch.var.pledge_budget_balance_change]
 expr = "select(events_brexit_stage == 2, round(0.0 - (pledge_budget_balance_stride + events_no_deal_deficit) * gdp) - budget_balance, {base})"
 

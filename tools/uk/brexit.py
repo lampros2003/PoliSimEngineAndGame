@@ -1738,6 +1738,9 @@ def write(out_dir: Path) -> tuple[str, str]:
     # free movement ends in the months about the election of 2022, and the fall it brings kept the pledge with nothing done.
     row = "pledge_net_migration_annual"
     patch("var", f"{row}_change", f"{{base}} - (1.0 - {row}_stride) * events_eu_migration_due")
+    # An election before the way out is settled does not offer it: no one can say where net migration is going, and leaving
+    # with no deal took it from 224,000 to 146,000 with nothing done, under a goal of 179,000 (stage S103).
+    patch("var", f"{row}_open", "{base} and (pledge_opening or events_brexit_stage != 0)")
     # After no deal a new term's pledge on the deficit asks for what the plan of March 2022 had (tools/uk/pledges.py) and what no
     # deal adds to it. It is offered only while the OBR's stress test runs: no published path says how far a country
     # that left with no deal could cut its deficit after that.

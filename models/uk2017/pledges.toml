@@ -426,10 +426,10 @@ unit = "1"
 phase = "politics"
 expr = "pledge_crime_incidents_progress >= pledge_line"
 
-# ---------------------------------------------------------------- Cut emissions to 474 million tonnes a year
+# ---------------------------------------------------------------- Cut emissions to 468 million tonnes a year
 
 [param.pledge_emissions]
-doc = "Whether the government has pledged: Cut emissions to 474 million tonnes a year"
+doc = "Whether the government has pledged: Cut emissions to 468 million tonnes a year"
 type = "bool"
 unit = "1"
 value = false
@@ -444,7 +444,7 @@ value = 47199500.0
 doc = "The pledge's target"
 type = "real"
 unit = "tonne/month"
-value = 39500000.0
+value = 39000000.0
 
 [param.pledge_emissions_stride]
 doc = "The share a new term asks off the statistic, from where it stands then"
@@ -460,7 +460,7 @@ phase = "politics"
 expr = "0.0 - pledge_emissions_stride * emissions"
 
 [var.pledge_emissions_taken]
-label = "Cut emissions to 474 million tonnes a year"
+label = "Cut emissions to 468 million tonnes a year"
 doc = "Whether the government has made this pledge"
 type = "bool"
 unit = "1"
@@ -468,14 +468,14 @@ phase = "politics"
 expr = "pledge_emissions"
 
 [var.pledge_emissions_target]
-label = "Target: Cut emissions to 474 million tonnes a year"
+label = "Target: Cut emissions to 468 million tonnes a year"
 type = "real"
 unit = "tonne/month"
 phase = "politics"
 expr = "pledge_emissions_goal"
 
 [var.pledge_emissions_progress]
-label = "Progress: Cut emissions to 474 million tonnes a year"
+label = "Progress: Cut emissions to 468 million tonnes a year"
 doc = "How far the statistic has come from where it stood towards the target: nought where it started, one at the target"
 type = "real"
 unit = "1"
@@ -484,7 +484,7 @@ phase = "politics"
 expr = "(emissions - pledge_emissions_start) / (pledge_emissions_goal - pledge_emissions_start)"
 
 [var.pledge_emissions_on_course]
-label = "On course: Cut emissions to 474 million tonnes a year"
+label = "On course: Cut emissions to 468 million tonnes a year"
 doc = "Whether the statistic has come as far as the share of the term gone; at the election, whether the target is met"
 type = "bool"
 unit = "1"
@@ -568,6 +568,13 @@ type = "bool"
 unit = "1"
 phase = "politics"
 expr = "pledge_net_migration_annual_progress >= pledge_line"
+
+[var.pledge_net_migration_annual_open]
+doc = "Whether a new term offers this pledge: not once the statistic is near the goal the pledge is for"
+type = "bool"
+unit = "1"
+phase = "politics"
+expr = "true"
 
 # ---------------------------------------------------------------- Cut the deficit below £32bn a year
 

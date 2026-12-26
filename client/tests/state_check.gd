@@ -38,6 +38,7 @@ extends "res://tests/check.gd"
 ## 21. the end of the term comes with the election that ends it, also one called early (it came three years after
 ##     it, in a month with no election).
 ## 22. a figure that only keeps to its course is not under "Most affected" while another has news, and one line is always left.
+## 23. pledges renewed at an election called early are judged a parliament later, not at the election it came before.
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 const SAVE_MOST := 2000000  # bytes; it is about 1.65 million in the second month
@@ -59,6 +60,9 @@ func _initialize() -> void:
 	_no_measuring_words()
 	_term_over()
 	_most_affected()
+	for case: Array in [[true, 38, 38, 60], [true, 0, 0, 60], [false, 61, 1, 61], [false, 38, 38, 38], [false, null, 0, 60], [false, null, 12, 12], [false, null, null, null]]:
+		if main.months_to_judged(case[0], case[1], case[2], 60) != case[3]:
+			_fail("23. pledges are judged in %s months, not %s: %s" % [main.months_to_judged(case[0], case[1], case[2], 60), case[3], case])
 	await _double_click()
 	await _wheel()
 	await _undo()
