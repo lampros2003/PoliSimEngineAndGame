@@ -162,6 +162,7 @@ elements are `events_...` and the client states their figures as it does the 202
   | Stage S97 | 26 / 26 | 32 / 34 | 28 / 31 | 18 / 22 |
   | Stage S100 | 27 / 27 | 38 / 39 | 34 / 37 | 24 / 27 |
   | Stage S101 | 27 / 27 | 38 / 40 | 35 / 38 | 24 / 28 |
+  | Stage S102 | 27 / 27 | 38 / 40 | 35 / 38 | 24 / 27 |
   | OBR's stress test, July 2019 | 30 | 34 | 32 | 24 |
 
   By line, the Conservative game of stage S97 against the OBR (taxes on pay as of stage S101), in £bn (a fall in a receipt is below nought):
@@ -265,6 +266,29 @@ A pledge renewed for a later term is set from the statistic as it stands then. N
 emissions for 24% less, and the waiting list for 600,000 more at most, not the first term's change. Homes ask for no more
 than 300,000 a year and the deficit for no less than 1.1% of GDP. Homes, the deficit and emissions are not offered near
 those goals (emissions': 68% below 1990). `tests/test_uk2017_renewed.py` holds this.
+
+After no deal the deficit has a goal of its own (stage S102, `tools/uk/brexit.py`): 2.1% of GDP, about £51bn a year. It is the 1.1%
+above and the 1.0% of GDP the OBR's stress test has no deal add in its last year, 2023-24. It is offered to March 2024,
+where that test ends. Later no published path says what a country that left with no deal could reach, so the pledge is not offered.
+The deficit in £bn a year at the end of the term, after no deal (seeds 1 to 4). The hard plan has income tax at 25p, the higher rate at
+45p and VAT at 25%:
+
+| Side and term | Goal | Nothing done | With care | Hard plan |
+|---|---|---|---|---|
+| Conservatives, 2027, five idle years before | 51 | 78 to 86 | 27 to 30 | a surplus of 2 to 3 |
+| Labour, 2027, the same | 51 | 78 to 90 | 29 to 34 | about 0 |
+| Conservatives, 2027, a careful term before | not offered | 43 to 61 | 17 to 24 | a surplus of 15 to 21 |
+| Labour, 2027, the same | 51 in one game of four, else not offered | 54 to 64 | 19 to 26 | a surplus of 12 to 17 |
+| Conservatives, 2032, ten idle years before | not offered | 124 to 135 | 75 to 83 | 51 to 66 |
+| Labour, 2032, the same | not offered | 128 to 138 | 73 to 105 | 50 to 68 |
+| Conservatives, 2032, careful terms before | not offered | 52 to 72 | 38 to 41 | 7 to 10 |
+| Labour, 2032, the same | not offered | 65 to 76 | 41 to 44 | 11 to 13 |
+
+The first term's pledge on emissions asks for 474 million tonnes, 16% down in five years. The government's own projections had 10% to 12%
+(edition of 2017), 15% (2018) and 16% (2019). With nothing done and net zero put into law the game had 475 to 477 million, a hair over the
+goal, as the law's full pace began at once. Since stage S102 it begins after 29 months, with the Net Zero Strategy of October 2021, and
+doing nothing ends at 489 to 494 million with a deal (13% down). After no deal output is lower and it ends at 472 to 476 million (456 to
+460 before), so there the pledge can still be kept by doing nothing.
 
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|
@@ -619,7 +643,7 @@ Read: MHCLG, Council tax levels set by local authorities in England 2019-20 (tab
 2020. OBR, Economic and fiscal outlook, March 2019 (table 4.3, paragraph 4.94). IFS, Reforms, roll-outs and freezes in the tax and benefit
 system (2022).
 
-## Values fitted or judged (stages S95 to S101)
+## Values fitted or judged (stages S95 to S102)
 
 Each value below was set so that the game comes near a published figure, or so that a test holds, or by judgement. Those with
 a plain source are not here. The names are those of the model or of `tools/uk/brexit.py`.
@@ -631,7 +655,8 @@ After no deal:
 | `NO_DEAL_SALES`, homes sold | 10% to 25% fewer, by month | The OBR's homes sold (table 10.4). The first months are drawn by hand to give its 82,000 |
 | `NO_DEAL_INVESTMENT`, business investment | 1% to 5% less, for six years | The OBR's fall in investment, less what the game had already (table 10.2) |
 | `NO_DEAL_SPENDING`, household spending | 2% to 3.4% less, for seven years | The OBR's fall in spending in cash, less what the game had already (table 10.4). Its end, from the fifth year, is a judgement |
-| `NO_DEAL_HOARDING`, work done in each hour | 1.6% less, gone in under four years | The OBR's output per hour, less the slow loss (table 10.2). It is eased from the twentieth month, so that no deal still costs jobs in the sixth year (`test_uk2017_long_run`) |
+| `NO_DEAL_HOARDING`, work done in each hour | 1.6% less, gone in under four years | The OBR's output per hour, less the slow loss (table 10.2). From the 32nd month it is up to 0.2 points less than that, so that no deal still costs jobs in the sixth year (OBR 0.3 points of unemployment; the game 0.1 to 0.3). Until stage S102 it was up to 0.5 points less |
+| `no_deal_deficit`, `no_deal_deficit_to` | 1.0% of GDP, to March 2024 | The OBR's no deal in its last year (table 10.15). That it is added to the plan of March 2022 is a judgement |
 | `NO_DEAL_VAT`, VAT not paid | 0.4% to 1.9% less, for under five years | The OBR's fall in VAT, less what lower spending takes (table 10.7) |
 | `no_deal_house_prices` | 10.5% lower | The OBR's fall of 13% to 14%, less what lower incomes do |
 | `no_deal_stamp_response`, `no_deal_gains_response`, `no_deal_estates_response` | 2.85, 2.5 and 1.25 | The OBR's fall in the three taxes (tables 10.7 and 10.10) |
@@ -642,7 +667,7 @@ The Bank and the lenders:
 
 | Value | Set to | What it was fitted to |
 |---|---|---|
-| `bank_rate_smooth_months` | 10 months | £1 of building adds 80p to output in its first year, the least the tests allow, and £6bn for the NHS moves the rate by 0.15 to 0.35 points (HM Treasury). It was 2.5, then 9.5 until stage S101 |
+| `bank_rate_smooth_months` | 10 months | £1 of building adds 80p to output in its first year, the least the tests allow, and £6bn for the NHS moves the rate by 0.15 to 0.35 points (HM Treasury). It was 2.5, then 9.5 until stage S101. Stage S102 tried the Bank's own model (Working Paper 471): its figures give 14 to 17 months, and the £6bn then moves the rate by only 0.13 to 0.14 points, under the Treasury's range, so it stays |
 | `bank_rate_gap_to_wait`, `bank_rate_wait_ends` | Two steps, to March 2020 | Judged, so that Bank Rate is held at 0.75% as it was |
 | `bank_neutral_rise_from` | March 2020 | Judged, the same |
 | `home_loans_growth` | 3.4% a year | The Bank of England's figures of 2017 to 2019. That it does not move with Bank Rate or house prices is a judgement |
@@ -661,6 +686,8 @@ Pensions, pledges and the rest:
 | `council_tax_homes_growth` | 1.3% a year | The same, for 2018-19 and 2019-20 with the published rises |
 | `council_tax_spent` | All that is above usual growth | The OBR's "broadly neutral for borrowing". That it is spent on purchases is a judgement |
 | The pledge on the deficit | £32bn a year | Kept in 12 of 16 games with care. £35bn was kept in all |
+| `NET_ZERO_WAIT`, `NET_ZERO_FALL` | 29 months, then 1.2% a year | The months from the law to the Net Zero Strategy. The size is a judgement. The government's projections of 2019 have no faster fall to 2022 for the law |
+| The pledge on emissions | 474 million tonnes a year | A judgement: no published path has it. Before the promise of 2020 (68% below 1990 by 2030) none asks for more |
 | `strike_line` | 1.002 times 2017's lost days | Judged, so that the rail strikes come in September 2018 |
 | Capital to stop the pension age's rises | 15 | Two points for each £1bn of £5.9bn a year, and the floor |
 
@@ -671,10 +698,13 @@ Pensions, pledges and the rest:
   come to hold fewer such homes. In life the bill grew.
 - Stage S101: the cash limits of the dividend allowance and the Employment Allowance still rise with prices. In law they stay the same.
 - Stage S101: a household's council tax rises at the average of England everywhere, and what councils spend of it does not lift the ratings of services.
-- Stage S101: the tests' "no deal" (`events_force_ending = 2`) keeps the lower barriers of a deal that the answers had already passed. In ordinary play no
-  deal always has its own barriers. With those in the tests too, unemployment in years four to six is 1.3, 0.9 and 0.1 points above a deal's in the
-  Conservative games and 1.5, 1.2 and 0.2 in Labour's (OBR 1.1, 0.8 and 0.3), but later terms' pledge on the deficit is out of reach: with
-  care the deficit of 2027 ends £1bn to £8bn over it. So the pledge needs a goal of its own after no deal before the tests can change.
+- Stage S102: after no deal careful play keeps office in 3 of 40 Conservative games and 1 of 40 Labour games. It was 8 and 4 at stage S97, when
+  the tests' no deal kept the lower barriers of a deal the answers had already passed.
+- Stage S102: after no deal the first term's pledge on emissions can be kept by doing nothing. A goal of 450 million tonnes, the pace of the
+  promise of 2020, would end that. But the wind farms such a goal needs would then keep the next term's pledge alone.
+- Stage S102: £1 of building adds 80p to output in its first year, the foot of the range held to (the OBR has £1). The Bank's
+  lag hardly moves it: 78p at 2.5 months and 81p at 17. A third goes on imports, near the ONS's share for public investment, and
+  households spend only 7p of what they gain, as the share they spend was fitted to the OBR's effect of tax changes.
 - Stage S101: the April rises of council tax and disability benefits come in one step.
 - Stage S95: with nothing done unemployment still rises to about 4.5% in years six and seven, and is near 3.9% in years nine
   and ten with a deal. The OBR had 4.0% to 4.1%.

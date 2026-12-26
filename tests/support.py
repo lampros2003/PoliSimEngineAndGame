@@ -32,7 +32,8 @@ UK_MODS = [UK / "cabinet", UK / "party", UK / "events"]
 MODS_2017 = {side: (UK2017 / f"cabinet_{side}", UK2017 / "party", UK2017 / "brexit")
              for side in SIDES_2017}
 # Brexit's ending forced on a 2017 game: a deal at each of three places (its middle one the likeliest), no deal, or
-# Brexit stopped at exit day.
+# Brexit stopped at exit day. No deal is the one a player gets: a deal the answers passed does not count (DEAL_COUNTS in
+# tools/uk/brexit.py), so the barriers are no deal's own, 10%, and business stays unsure up to exit day.
 ENDINGS_2017 = {name: {"events_force_ending": force, "events_force_place": place} for name, force, place in (
     ("close", 1, 0.0), ("middle", 1, 2.0), ("trade_deal", 1, 4.0), ("no_deal", 2, -1.0), ("stay", 4, -1.0))}
 BLOCS = ["centre_left", "centre_right", "liberal", "populist_right", "green", "scottish_nationalist",
