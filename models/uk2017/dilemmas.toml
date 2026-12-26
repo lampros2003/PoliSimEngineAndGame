@@ -217,7 +217,7 @@ effect = { government_standing = "{base} - select(type_age == 4, 0.04, select(ty
 [dilemma.bank_rescue]
 label = "A bank in trouble"
 doc = "The economy is shrinking and bad loans are rising. One of the large banks cannot raise money and savers start to queue"
-start = "(recession and unemployment_rate > 0.049) and bank_rescue_room"
+start = "(recession and unemployment_rate > 0.0495) and bank_rescue_room"
 
 [[dilemma.bank_rescue.option]]
 name = "rescue"

@@ -1210,7 +1210,13 @@ def write(out_dir: Path) -> tuple[str, str]:
             # A question from the state of the country waits for room, as the model's own do:
             # none while two others are put next month, counting the questions of this kind before it.
             when = f"({q['start']}) and events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < 2"
-            when = f"{when} and events_room_left"  # They give way when the game is nearly full
+            room = "events_room_left"  # They give way when the game is nearly full
+            if q["name"] == "conference":
+                # After no deal the conference may take the last place. A bank in trouble took it in some terms, and the
+                # last year and a half had no question (stage S97).
+                room = (f"(events_room_left or events_brexit_stage == 2 and events_repair_talks_choice > 0 and events_asked + events_open_now"
+                        f" + events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < events_term_questions)")
+            when = f"{when} and {room}"
         elif q.get("world"):
             # A question of the world's shocks, in its shock's month (moved by the shift) or a
             # month or two after while two others are put, counting the other dated questions that can

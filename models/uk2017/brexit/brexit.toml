@@ -768,7 +768,7 @@ doc = "Whether this question is put next month (1) or not (0)"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(select(bank_rescue_open, bank_rescue == 0, ((recession and unemployment_rate > 0.049) and bank_rescue_room) and bank_rescue_choice == 0), 1, 0)"
+expr = "select(select(bank_rescue_open, bank_rescue == 0, ((recession and unemployment_rate > 0.0495) and bank_rescue_room) and bank_rescue_choice == 0), 1, 0)"
 
 [var.events_opens_steelworks]
 doc = "Whether this question is put next month (1) or not (0)"
@@ -4759,7 +4759,7 @@ doc = "Whether the question is put next month"
 type = "bool"
 unit = "1"
 phase = "politics"
-expr = "select(events_force > 0, events_force == 19 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and ((mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= 40) and months_to_election > 2 and not events_world_cover and (events_month + 1 < 62 or events_conference_choice == 0 or events_conference_age + 1 >= 23)) and events_firm_others + events_brexit_opening + events_dated_opening + 0 < 2 and events_room_left) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
+expr = "select(events_force > 0, events_force == 19 and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11), player_governs and ((mod(events_month + 1, 12) == 4 and (not events_talks_busy or events_month + 1 >= 40) and months_to_election > 2 and not events_world_cover and (events_month + 1 < 62 or events_conference_choice == 0 or events_conference_age + 1 >= 23)) and events_firm_others + events_brexit_opening + events_dated_opening + 0 < 2 and (events_room_left or events_brexit_stage == 2 and events_repair_talks_choice > 0 and events_asked + events_open_now + events_firm_others + events_brexit_opening + events_dated_opening + 0 < events_term_questions)) and not events_conference_open and (events_conference_choice == 0 or events_conference_age + 1 >= 11))"
 
 [var.events_conference_party_1]
 label = "Party"
