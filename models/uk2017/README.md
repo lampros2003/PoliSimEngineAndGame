@@ -191,13 +191,13 @@ elements are `events_...` and the client states their figures as it does the 202
 
   | Ending | GDP | Consumer prices | Business investment | Exports |
   |---|---|---|---|---|
-  | Deal at 0 (single market and customs union) | −1.0% | +0.7% | −1.4% | −3.4% |
-  | Deal at 2 (a close partnership) | −4.0% | +2.3% | −6.0% | −8.3% |
+  | Deal at 0 (single market and customs union) | −1.0% | +0.8% | −1.5% | −3.4% |
+  | Deal at 2 (a close partnership) | −3.9% | +2.5% | −5.9% | −8.3% |
   | Deal at 3 (a free trade deal) | −4.8% | +2.9% | −7.4% | −10.7% |
-  | Deal at 4 | −5.6% | +3.4% | −8.8% | −13.1% |
-  | No deal | −8.0% | +6.1% | −15.2% | −13.1% |
+  | Deal at 4 | −5.6% | +3.7% | −9.4% | −13.1% |
+  | No deal | −8.4% | +6.8% | −15.8% | −13.1% |
 
-  These are of one game each, measured in stage S83 (no deal in stage S97). No deal costs 1.7% to 3.0% of GDP in each of its first four
+  These are of one game each, measured in stage S103 (the deal at 3 in stage S83). No deal costs 1.7% to 3.0% of GDP in each of its first four
   years. A deal costs little in its first years: the weaker pound lifts exports until the barriers come.
   A Brexit question's sheet states each answer's "GDP in the end" and "Prices in the end" from
   `brexit.ECONOMY`. A test holds its figures within half a point of the model's.
@@ -287,8 +287,13 @@ The deficit in £bn a year at the end of the term, after no deal (seeds 1 to 4).
 The first term's pledge on emissions asks for 474 million tonnes, 16% down in five years. The government's own projections had 10% to 12%
 (edition of 2017), 15% (2018) and 16% (2019). With nothing done and net zero put into law the game had 475 to 477 million, a hair over the
 goal, as the law's full pace began at once. Since stage S102 it begins after 29 months, with the Net Zero Strategy of October 2021, and
-doing nothing ends at 489 to 494 million with a deal (13% down). After no deal output is lower and it ends at 472 to 476 million (456 to
-460 before), so there the pledge can still be kept by doing nothing.
+doing nothing ends at 489 to 494 million with a deal (13% down).
+
+After no deal the goal stays as it is (stage S103). A carbon budget is a fixed total in law, so a recession does make it easier. A game with
+nothing done has an early election one to two years in when the talks fail, long before the goal is near, and its pledge is then judged
+missed; so is the one renewed that day. `tests/test_uk2017_renewed.py` holds both. A Prime Minister who leaves with no deal and still holds office
+in May 2022 ends at about 470 to 476 million with nothing more done, and may keep the pledge. The next term's goal is 24% under where emissions then stand, so
+what the recession saved is not carried forward, as the Climate Change Committee advised in 2019.
 
 | Pledge | May 2017 | Target by May 2022 |
 |---|---|---|
@@ -621,7 +626,7 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
 Read: DWP, Abstract of statistics 2018 (earnings growth of 2.4% and 2.3% behind the rises of 2017 and 2018). HMRC, Income Tax: Personal Allowance
 and basic rate limit from 2019 to 2020.
 
-## Fixed thresholds, disability benefits and council tax (stage S101)
+## Fixed thresholds, disability benefits and council tax (stages S101 and S103)
 
 - Thresholds the law keeps still. The £100,000 at which the personal allowance is withdrawn, the £150,000 of the additional rate and of
   Scotland's top rate, and the £50,000 to £60,000 of the Child Benefit charge stay the same in cash until a law moves them. They rose with
@@ -637,13 +642,17 @@ and basic rate limit from 2019 to 2020.
   | Stage S101 | 33.8 | 35.8 | 37.1 | 38.3 | 39.5 | 40.8 |
   | OBR, March 2019 | 34.2 | 36.3 | 37.5 | 38.7 | 39.9 | 41.1 |
 
-  Councils spend what it brings beyond the economy's usual growth, as the OBR has it, so it hardly moves borrowing.
+  Councils spend what it brings beyond the economy's usual growth, as the OBR has it, so it hardly moves borrowing. What they spend lifts the
+  ratings of services (stage S103), by the rule `services()` in `tools/uk/later.py` has for all money that reaches them. Each rise comes in over the
+  year, a twelfth a month.
+- The dividend allowance is £5,000 in 2017-18 and £2,000 from April 2018, as the law had it, unless a player sets it before (stage S103). It and the
+  Employment Allowance (£3,000) stay the same in cash.
 
 Read: MHCLG, Council tax levels set by local authorities in England 2019-20 (table 3). DWP, benefit and pension rates 2018 to 2019 and 2019 to
 2020. OBR, Economic and fiscal outlook, March 2019 (table 4.3, paragraph 4.94). IFS, Reforms, roll-outs and freezes in the tax and benefit
 system (2022).
 
-## Values fitted or judged (stages S95 to S102)
+## Values fitted or judged (stages S95 to S103)
 
 Each value below was set so that the game comes near a published figure, or so that a test holds, or by judgement. Those with
 a plain source are not here. The names are those of the model or of `tools/uk/brexit.py`.
@@ -668,7 +677,7 @@ The Bank and the lenders:
 | Value | Set to | What it was fitted to |
 |---|---|---|
 | `bank_rate_smooth_months` | 10 months | £1 of building adds 80p to output in its first year, the least the tests allow, and £6bn for the NHS moves the rate by 0.15 to 0.35 points (HM Treasury). It was 2.5, then 9.5 until stage S101. Stage S102 tried the Bank's own model (Working Paper 471): its figures give 14 to 17 months, and the £6bn then moves the rate by only 0.13 to 0.14 points, under the Treasury's range, so it stays |
-| `bank_rate_gap_to_wait`, `bank_rate_wait_ends` | Two steps, to March 2020 | Judged, so that Bank Rate is held at 0.75% as it was |
+| `bank_rate_gap_to_wait`, `bank_rate_wait_ends` | 2.2 steps, to March 2020 | Judged, so that Bank Rate is held at 0.75% as it was. It was two steps until stage S103, when careful Labour games touched 1.0% (5 of 16 with `public_job_weight` at 0.42, none at 0.4) |
 | `bank_neutral_rise_from` | March 2020 | Judged, the same |
 | `home_loans_growth` | 3.4% a year | The Bank of England's figures of 2017 to 2019. That it does not move with Bank Rate or house prices is a judgement |
 
@@ -683,6 +692,12 @@ Pensions, pledges and the rest:
 | `state_pension_in_year` | A twelfth of each rise a month | Judged, so that poverty does not jump in April |
 | Tax thresholds that rise with prices | Each month, not each April | Judged, so that the budget balance does not jump by £4bn to £5bn each May |
 | `council_tax_rise_later` | 1.9% a year | The OBR's forecast of receipts, March 2019 |
+| `export_growth_later`, `export_growth_until` | 3.5% a year in cash from January 2021 (month 44); 4% before | The OBR's growth of UK exports before the barriers, 1.4% to 1.7% a year in volume, and prices of about 2% (March 2019, table 3.8). That it goes on after 2023 is a judgement |
+| `public_job_weight` | 0.43 | A public job's output over a private one's, £31,200 over £73,200 a year in the model's accounts. It was 0.4 until stage S103 |
+| `council_tax_in_year` | A twelfth of each rise a month | Judged, so that pensioner poverty does not jump in April |
+| `council_tax_services` | What councils spend of council tax's rises over what services cost, for the share of it that buys service | The rule of stage S91 for all money that reaches services |
+| `ev_way`, how far electric cars have come | Each month a share of the way left, by the months left to the ban | Judged, so that an earlier ban speeds sales up from the day it is set and does not add 15 points in a month |
+| Homelessness, for social homes | e to the power of minus the share for each home | Judged: the same as before for few homes, and never below nought |
 | `council_tax_homes_growth` | 1.3% a year | The same, for 2018-19 and 2019-20 with the published rises |
 | `council_tax_spent` | All that is above usual growth | The OBR's "broadly neutral for borrowing". That it is spent on purchases is a judgement |
 | The pledge on the deficit | £32bn a year | Kept in 12 of 16 games with care. £35bn was kept in all |
@@ -696,16 +711,16 @@ Pensions, pledges and the rest:
 - Stage S100: the State Pension's bill is £2bn to £4bn a year under DWP's from 2020.
 - Stage S101: working-age disability benefits cost £20bn to £21.5bn a year for ten years, though each award rises with prices, as the household records
   come to hold fewer such homes. In life the bill grew.
-- Stage S101: the cash limits of the dividend allowance and the Employment Allowance still rise with prices. In law they stay the same.
-- Stage S101: a household's council tax rises at the average of England everywhere, and what councils spend of it does not lift the ratings of services.
+- Stage S101: a household's council tax rises at the average of England everywhere.
 - Stage S102: after no deal careful play keeps office in 3 of 40 Conservative games and 1 of 40 Labour games. It was 8 and 4 at stage S97, when
   the tests' no deal kept the lower barriers of a deal the answers had already passed.
-- Stage S102: after no deal the first term's pledge on emissions can be kept by doing nothing. A goal of 450 million tonnes, the pace of the
-  promise of 2020, would end that. But the wind farms such a goal needs would then keep the next term's pledge alone.
+- Stage S102: after no deal a government that holds office to May 2022 can keep the first term's pledge on emissions with nothing more done.
 - Stage S102: £1 of building adds 80p to output in its first year, the foot of the range held to (the OBR has £1). The Bank's
   lag hardly moves it: 78p at 2.5 months and 81p at 17. A third goes on imports, near the ONS's share for public investment, and
   households spend only 7p of what they gain, as the share they spend was fitted to the OBR's effect of tax changes.
-- Stage S101: the April rises of council tax and disability benefits come in one step.
+- Stage S101: the April rise of disability benefits comes in one step.
+- Stage S103: with nothing done house prices rise less than other prices. By 2032 they are 13% lower in real terms, and about 20% lower after careful terms.
+- Stage S103: a pledge broken at an election stops counting the month after, so approval goes up by one to three points then.
 - Stage S95: with nothing done unemployment still rises to about 4.5% in years six and seven, and is near 3.9% in years nine
   and ten with a deal. The OBR had 4.0% to 4.1%.
 - Stage S95: £1 more for schools adds about 28p to output from its eighth year, and £1 more for health 21p. The OBR has nothing left after five years.

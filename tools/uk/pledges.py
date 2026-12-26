@@ -84,7 +84,8 @@ PLEDGES_2017 = [
      "Cut crime to 10.9 million incidents a year"),
     # It is 16% down in five years. The government's own projections had 10% to 12% down from 2017 to 2022 (Energy and emissions
     # projections 2017, annex A: existing policies and the reference scenario; read). With nothing done the game has 489 to 494 million
-    # tonnes with a deal, 13% down. After no deal output is lower, and it has 472 to 476 million.
+    # tonnes with a deal, 13% down. After no deal, for a government that still holds office in 2022, output is lower and it has 470 to 476
+    # million: a carbon budget is a fixed total in law, and a recession does make it easier. Left to itself a game has an early election first.
     # It was 470 million.
     ("emissions", "real", "tonne/month", 47199500.0, 39500000.0,
      "Cut emissions to 474 million tonnes a year"),

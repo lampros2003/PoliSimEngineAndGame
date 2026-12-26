@@ -35,6 +35,9 @@ extends "res://tests/check.gd"
 ## 20. a 2017 game loaded once exit day has passed, with a policy the player brought in, has every node, name,
 ##    area and line where they stood before the save (the statistics on Brexit, off the board by then, kept no
 ##    room for their figures, and the rest was laid out otherwise).
+## 21. the end of the term comes with the election that ends it, also one called early (it came three years after
+##     it, in a month with no election).
+## 22. a figure that only keeps to its course is not under "Most affected" while another has news, and one line is always left.
 ## Run: godot --headless --path client --script res://tests/state_check.gd -- --scenario=models/uk/scenarios/2025.toml
 
 const SAVE_MOST := 2000000  # bytes; it is about 1.65 million in the second month
@@ -54,6 +57,8 @@ func _initialize() -> void:
 	await _press_at_term_end(300)
 	await _card_below_strip()
 	_no_measuring_words()
+	_term_over()
+	_most_affected()
 	await _double_click()
 	await _wheel()
 	await _undo()
@@ -184,6 +189,28 @@ func _freed_focus() -> void:
 	sheet.queue_free()
 	main._update_input()
 	await _frames(2)
+
+
+func _term_over() -> void:
+	# Months 2 and 23 held an election, of the 61 the term was to have.
+	var held := PackedFloat64Array()
+	held.resize(61)
+	held[1] = 1.0
+	for case: Array in [[60, false], [61, true]]:
+		if main.term_over(held, case[0], 61) != case[1]:
+			_fail("21. with no election called early, the term is %sover after %d months" % ["not " if case[1] else "", case[0]])
+	held[22] = 1.0
+	for case: Array in [[2, false], [22, false], [23, true], [61, true]]:
+		if main.term_over(held, case[0], 61) != case[1]:
+			_fail("21. with an election in month 23, the term is %sover after %d months" % ["not " if case[1] else "", case[0]])
+
+
+func _most_affected() -> void:
+	for case: Array in [[[[9.0, "news"], [1.4, "more"], [1.0, "rail journeys"], [0.6, "bills"]], ["news", "more"]],
+			[[[1.0, "rail journeys"], [0.6, "bills"]], ["rail journeys"]],
+			[[[5.0, "a"], [4.0, "b"], [3.0, "c"], [2.0, "d"], [1.5, "e"]], ["a", "b", "c", "d"]], [[], []]]:
+		if main.most_affected(case[0]) != case[1]:
+			_fail("22. \"Most affected\" has %s, not %s" % [main.most_affected(case[0]), case[1]])
 
 
 func _term_after_election() -> void:

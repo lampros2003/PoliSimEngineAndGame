@@ -954,7 +954,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable1, scottish_income_tax), marginal(taxable1, rest_of_uk_income_tax)) + marginal(taxable_all1, dividend_tax) - marginal(min(taxable_all1, taxable1 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable1, scottish_income_tax), marginal(taxable1, rest_of_uk_income_tax)) + marginal(taxable_all1, dividend_tax) - marginal(min(taxable_all1, taxable1 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni1]
 type = "money"
@@ -968,7 +968,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay1, employer_ni) - select(age1 < 21, marginal(min(pay1, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
+expr = "max(marginal(pay1, employer_ni) - select(age1 < 21, marginal(min(pay1, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - employment_allowance_per_job, 0)"
 
 [var.earn2]
 type = "money"
@@ -1069,7 +1069,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable2, scottish_income_tax), marginal(taxable2, rest_of_uk_income_tax)) + marginal(taxable_all2, dividend_tax) - marginal(min(taxable_all2, taxable2 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable2, scottish_income_tax), marginal(taxable2, rest_of_uk_income_tax)) + marginal(taxable_all2, dividend_tax) - marginal(min(taxable_all2, taxable2 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni2]
 type = "money"
@@ -1083,7 +1083,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay2, employer_ni) - select(age2 < 21, marginal(min(pay2, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
+expr = "max(marginal(pay2, employer_ni) - select(age2 < 21, marginal(min(pay2, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - employment_allowance_per_job, 0)"
 
 [var.earn3]
 type = "money"
@@ -1184,7 +1184,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable3, scottish_income_tax), marginal(taxable3, rest_of_uk_income_tax)) + marginal(taxable_all3, dividend_tax) - marginal(min(taxable_all3, taxable3 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable3, scottish_income_tax), marginal(taxable3, rest_of_uk_income_tax)) + marginal(taxable_all3, dividend_tax) - marginal(min(taxable_all3, taxable3 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni3]
 type = "money"
@@ -1198,7 +1198,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay3, employer_ni) - select(age3 < 21, marginal(min(pay3, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
+expr = "max(marginal(pay3, employer_ni) - select(age3 < 21, marginal(min(pay3, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - employment_allowance_per_job, 0)"
 
 [var.earn4]
 type = "money"
@@ -1299,7 +1299,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "select(region_code == scotland_code, marginal(taxable4, scottish_income_tax), marginal(taxable4, rest_of_uk_income_tax)) + marginal(taxable_all4, dividend_tax) - marginal(min(taxable_all4, taxable4 + round(dividend_free_amount * consumer_price_index)), dividend_tax)"
+expr = "select(region_code == scotland_code, marginal(taxable4, scottish_income_tax), marginal(taxable4, rest_of_uk_income_tax)) + marginal(taxable_all4, dividend_tax) - marginal(min(taxable_all4, taxable4 + dividend_free_amount), dividend_tax)"
 
 [var.employee_ni4]
 type = "money"
@@ -1313,7 +1313,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "max(marginal(pay4, employer_ni) - select(age4 < 21, marginal(min(pay4, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - round(employment_allowance_per_job * consumer_price_index), 0)"
+expr = "max(marginal(pay4, employer_ni) - select(age4 < 21, marginal(min(pay4, round(ni_upper_limit * consumer_price_index)), employer_ni), 0) - employment_allowance_per_job, 0)"
 
 [var.income_tax_year]
 label = "Income tax"
@@ -1456,7 +1456,7 @@ type = "money"
 unit = "GBP/year/household"
 phase = "income"
 entity = "household"
-expr = "round(council_tax_net * council_tax_index * (council_tax_bill / council_tax_base))"
+expr = "round(council_tax_net * council_tax_in_year * (council_tax_bill / council_tax_base))"
 doc = "Council tax after any reduction, a year"
 
 [var.net_income]

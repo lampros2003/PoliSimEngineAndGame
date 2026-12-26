@@ -153,6 +153,19 @@ def games(items) -> dict:
     return out
 
 
+
+def untouched(model, item) -> list:
+    """The elections of a game with nothing done and its ending left to come: (month, emissions, the goal of the pledge then
+    renewed, or None where it is not offered)."""
+    path, seed = item
+    out = []
+    for row, _ in played(opened(load_scenario(path), model, seed, {}), 86):
+        if row["election_now"] and row["step"] > 3:
+            shut = row.get("pledge_emissions_open") is False
+            out.append((row["step"], row["emissions"], None if shut else row["emissions"] + row["pledge_emissions_change"]))
+    return out
+
+
 class Renewed(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -190,6 +203,25 @@ class Renewed(unittest.TestCase):
             if ending != "no_deal":
                 with self.subTest(side=side, ending=ending):
                     self.assertGreater(pledges["late", 2, "emissions"][0], 1.02 * goal)
+
+    def test_doing_nothing_misses_emissions_in_the_game_a_player_gets(self):
+        """With no ending set by the test, every opening that offers the pledge misses it with nothing done, and so does the
+        term that an early election starts. The goal is a fixed total, as a carbon budget is in law, so a recession does make it easier."""
+        first = next(goal for row, _, _, _, goal, _ in PLEDGES_2017 if row == "emissions")
+        judged = 0
+        for side, mods in MODS_2017.items():
+            paths = [path for path in sorted(SIDES_2017[side].parent.glob(f"2017_{side}*.toml")) if "emissions" in offered(path)]
+            for path in paths:
+                for seed, counts in zip((1, 2), run_side_by_side(path, [(path, 1), (path, 2)], untouched, mods=mods)):
+                    goal = first
+                    for month, figure, later in counts:
+                        judged += 1
+                        with self.subTest(opening=path.stem, seed=seed, month=month):
+                            self.assertGreater(figure, 1.01 * goal)
+                        if later is None:
+                            break
+                        goal = later
+        self.assertGreater(judged, 7)
 
     def test_the_deficit_after_no_deal(self):
         """The plan of March 2022, 1.1% of GDP, and the 1.0% the OBR's stress test has no deal add in its last year (Fiscal

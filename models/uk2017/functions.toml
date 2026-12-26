@@ -278,7 +278,7 @@ type = "real"
 unit = "1"
 phase = "accounts"
 dims = ["function"]
-expr = "(real_spending_by_function / function_spending) / (people_served / people_served_first)"
+expr = "(real_spending_by_function / function_spending) / (people_served / people_served_first) + council_tax_services * service_bought"
 
 [var.service_level]
 label = "Service level, by function"

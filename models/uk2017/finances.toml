@@ -293,10 +293,10 @@ unit = "1"
 value = 0.55
 
 [param.bank_rate_gap_to_wait]
-doc = "The same for a rise from 0.75% or more while the terms of leaving the EU are unsettled, from August 2018 to March 2020: two steps. Where policy has already brought the rise of August 2018 forward, that month does not bring a second one. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
+doc = "The same for a rise from 0.75% or more while the terms of leaving the EU are unsettled, from August 2018 to March 2020: a little over two steps, as the gap to move is a little over half a step. Where policy has already brought the rise of August 2018 forward, that month does not bring a second one. The Bank held it at 0.75% throughout, and said any rise would be at a gradual pace and to a limited extent (Bank of England, Monetary Policy Report, January 2020; the size is a judgement)"
 type = "real"
 unit = "1"
-value = 2.0
+value = 2.2
 
 [param.bank_rate_wait_ends]
 doc = "Months from the start of the game to March 2020, the last month of that wait"

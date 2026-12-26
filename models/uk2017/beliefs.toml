@@ -632,10 +632,12 @@ type = "real"
 unit = "1"
 value = 0.05
 
-[param.stance_base_dividend_allowance]
+[var.stance_base_dividend_allowance]
+label = "Dividend allowance the law sets"
 type = "money"
 unit = "GBP/year/person"
-value = 5000
+phase = "labour"
+expr = "dividend_allowance_by_law"
 
 [param.stance_step_dividend_allowance]
 type = "money"

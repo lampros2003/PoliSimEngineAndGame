@@ -151,6 +151,16 @@ class CouncilTaxAndDisability(unittest.TestCase):
             self.assertAlmostEqual(after / before - 1.0, published, delta=0.004)
         self.assertEqual({row["disability_cash_index"] for row in self.rows[:11]}, {1.0})
 
+    def test_what_councils_spend_of_it_reaches_services(self):
+        """A rise in council tax is spent, and buys services at the rate all public purchases do (tools/uk/later.py, `services`)."""
+        for month in (11, 47, 83):
+            row = self.rows[month]
+            self.assertAlmostEqual(row["council_tax_services"], row["council_tax_spent"] / (row["procurement_bill"] * row["trend_index"]), delta=5e-5)
+        self.assertGreater(self.rows[83]["council_tax_services"], 0.005)
+        sim = opened(load_scenario(SCENARIO), load_model(SCENARIO, MODS), SEED, ENDINGS_2017["middle"] | {"council_tax_rise_later": 0.0})
+        held = sim.run(84)[-1]
+        self.assertGreater(self.rows[83]["service_level_overall"], held["service_level_overall"])
+
 
 class Thresholds(unittest.TestCase):
     def test_the_thresholds_of_taxes_follow_consumer_prices(self):

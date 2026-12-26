@@ -234,11 +234,14 @@ def group_of(name: str) -> str:
 # threshold do. The rest stay the same in cash until a law moves them: the allowance's withdrawal from £100,000, the additional
 # rate from £150,000 (Scotland's top rate too, and the band below it, which 2017's law did not have) and the Child
 # Benefit charge from £50,000 to £60,000. The first two had not moved since 2010 and the charge not since 2013 (Institute for
-# Fiscal Studies, Reforms, roll-outs and freezes in the tax and benefit system, 2022; read). The cash limits of the dividend allowance and the Employment Allowance still follow prices.
+# Fiscal Studies, Reforms, roll-outs and freezes in the tax and benefit system, 2022; read). So do the
+# dividend allowance, £5,000 from April 2016 and £2,000 from April 2018 (GOV.UK, Dividend allowance reduction, 2017; read; the cut is
+# in new_policies.py), and the Employment Allowance, £3,000 from April 2016 to April 2020 (Budgets 2015 and 2020; read).
 PRICED_THRESHOLDS = {"personal_allowance", "higher_threshold", "scottish_basic_threshold", "intermediate_threshold",
-                     "scottish_higher_threshold", "dividend_free_amount", "ni_primary_threshold",
-                     "ni_upper_limit", "ni_secondary_threshold", "class4_lower", "class4_upper", "employment_allowance_per_job"}
-CASH_THRESHOLDS = {"allowance_taper_start", "additional_threshold", "advanced_threshold", "top_threshold", "hicbc_start", "hicbc_width"}
+                     "scottish_higher_threshold", "ni_primary_threshold",
+                     "ni_upper_limit", "ni_secondary_threshold", "class4_lower", "class4_upper"}
+CASH_THRESHOLDS = {"allowance_taper_start", "additional_threshold", "advanced_threshold", "top_threshold", "hicbc_start", "hicbc_width",
+                   "dividend_free_amount", "employment_allowance_per_job"}
 
 # Raising these moves policy to the right (a tax cut or a benefit cut); raising
 # any other lever here (a tax rate, the upper earnings and profits limits, a benefit
@@ -837,7 +840,7 @@ expr = "{expr}"
                      " + select(disability_order >= 1.0 - disability_awards_raised, disability_award_rise, 0)) * disability_cash_index)"
                      if levers_too else up("disability_benefits"),
                      doc="Working-age disability benefits and Carer's Allowance, a year")
-        rules += var("council_tax_year", "round(council_tax_net * council_tax_index)" if levers_too else up("council_tax_net"), doc="Council tax after any reduction, a year")
+        rules += var("council_tax_year", "round(council_tax_net * council_tax_in_year)" if levers_too else up("council_tax_net"), doc="Council tax after any reduction, a year")
         adults_net += " + " + " + ".join(f"sav{i} + div{i}" for i in range(1, ADULTS + 1))
         adults_net += " + housing_benefit_year + disability_benefits_year - council_tax_year"
     rules += var("net_income", f"round(({adults_net} + child_benefit_year - hicbc_year) / year) + universal_credit",

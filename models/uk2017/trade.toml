@@ -80,7 +80,7 @@ unit = "1"
 phase = "accounts"
 dims = ["partner"]
 initial = 1.0
-next = "partner_index * (1.0 + world_growth + partner_growth_premium)"
+next = "partner_index * (1.0 + export_demand_growth + partner_growth_premium)"
 
 [var.partner_barrier]
 label = "Tariffs each way, by partner"

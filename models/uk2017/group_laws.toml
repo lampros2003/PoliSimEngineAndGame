@@ -576,7 +576,7 @@ type = "real"
 unit = "1"
 phase = "politics"
 dims = ["group"]
-expr = "(0.0 - ((0.02 * group_with_self_employed + 0.01 * group_with_high_income) * (dividend_allowance_2017 - dividend_allowance) / dividend_step)) + belief_effect * ((-0.3 * (dividend_allowance - stance_base_dividend_allowance) / stance_step_dividend_allowance * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
+expr = "(0.0 - ((0.02 * group_with_self_employed + 0.01 * group_with_high_income) * (dividend_allowance_by_law - dividend_allowance) / dividend_step)) + belief_effect * ((-0.3 * (dividend_allowance - stance_base_dividend_allowance) / stance_step_dividend_allowance * group_stance_weight_state) * 1.0 / (1.0 + abs(stance_state)))"
 
 [var.group_law_drinking_age]
 doc = "What the law drinking_age does to the group now, by how far it stands from its May 2017 setting: its standing and its share of the stances, the group's mean"
