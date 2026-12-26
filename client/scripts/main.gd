@@ -102,6 +102,7 @@ var rows := {}  # row name -> catalogue entry
 var play := {}
 var term := 60
 const OPENING_YEAR := 12
+const LAST_YEAR := 12
 ## Months from one election to the next: the term, unless the scenario's `parliament` says.
 var parliament := 60
 var scenario_path := ""
@@ -4069,10 +4070,11 @@ func _month_opened_sheet() -> bool:
 
 ## Whether the first term is over after `steps` months: at its election, `held` being each month's, or where
 ## none was held, at its planned end. An election called early ended the term, and the sheet still came at the
-## planned end, in a month with no election. One in the first year is the one the game opens with.
+## planned end, in a month with no election. One in the first year is the one the game opens with, and one in
+## the last year is the planned one: the 2025 game's is in July and its term runs to December.
 static func term_over(held: PackedFloat64Array, steps: int, planned: int) -> bool:
 	var ended := held.find(1.0, OPENING_YEAR)
-	return ended >= 0 and ended < steps or ended < 0 and steps >= planned
+	return steps > ended if ended >= 0 and ended < planned - LAST_YEAR else steps >= planned
 
 
 func _sheet_shown() -> bool:

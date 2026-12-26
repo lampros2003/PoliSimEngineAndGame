@@ -207,6 +207,12 @@ func _term_over() -> void:
 	for case: Array in [[2, false], [22, false], [23, true], [61, true]]:
 		if main.term_over(held, case[0], 61) != case[1]:
 			_fail("21. with an election in month 23, the term is %sover after %d months" % ["not " if case[1] else "", case[0]])
+	# The 2025 game: the planned election is in month 55 of 60.
+	held.fill(0.0)
+	held[54] = 1.0
+	for case: Array in [[55, false], [59, false], [60, true]]:
+		if main.term_over(held, case[0], 60) != case[1]:
+			_fail("21. with the planned election in month 55, the term is %sover after %d months" % ["not " if case[1] else "", case[0]])
 
 
 func _most_affected() -> void:
