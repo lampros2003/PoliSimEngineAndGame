@@ -276,25 +276,25 @@ value = 0.06
 doc = "How much lower house prices are heading after leaving with no deal, at its full barriers, beside what lower incomes do"
 type = "real"
 unit = "1"
-value = 0.12
+value = 0.105
 
 [param.events_no_deal_stamp_response]
 doc = "How far stamp duty falls with house prices after no deal: its share kept is that of house prices to this power, as thresholds stay the same in cash and offices and shops fall further in price"
 type = "real"
 unit = "1"
-value = 2.5
+value = 2.85
 
 [param.events_no_deal_gains_response]
 doc = "How far capital gains tax falls with house prices after no deal, the same way: homes and shares both sell for less"
 type = "real"
 unit = "1"
-value = 2.2
+value = 2.5
 
 [param.events_no_deal_estates_response]
 doc = "How far inheritance tax falls with house prices after no deal, the same way: homes are about half of what estates are worth"
 type = "real"
 unit = "1"
-value = 1.1
+value = 1.25
 
 [param.events_sterling_months]
 doc = "Months over which the pound follows events, exponentially"
@@ -421,6 +421,12 @@ type = "money"
 unit = "GBP/month"
 value = 200000000
 doc = "The rest of the settlement with the EU paid each month after a deal's transition, about £2.4bn a year: with the payments in the transition about £35bn in all"
+
+[param.events_interest_received]
+type = "money"
+unit = "GBP/month"
+value = 208333333
+doc = "What each point on Bank Rate adds to the interest the government is paid on its loans and deposits, a month: £1.5bn a year for 0.6 points (OBR, Fiscal risks report, July 2019, paragraph 10.39)"
 
 # ---------------------------------------------------------------- the Commons and the line
 
@@ -762,7 +768,7 @@ doc = "Whether this question is put next month (1) or not (0)"
 type = "int"
 unit = "1"
 phase = "politics"
-expr = "select(select(bank_rescue_open, bank_rescue == 0, ((recession and unemployment_rate > 0.054) and bank_rescue_room) and bank_rescue_choice == 0), 1, 0)"
+expr = "select(select(bank_rescue_open, bank_rescue == 0, ((recession and unemployment_rate > 0.049) and bank_rescue_room) and bank_rescue_choice == 0), 1, 0)"
 
 [var.events_opens_steelworks]
 doc = "Whether this question is put next month (1) or not (0)"
@@ -6819,12 +6825,38 @@ initial = false
 expr = "events_out_months >= 0.0"
 
 [var.events_payments_saved]
+label = "Payments to the EU no longer made"
 doc = "Net payments to the EU no longer made this month: all of them, or part in the single market"
 type = "money"
 unit = "GBP/month"
 phase = "politics"
 initial = 0
 expr = "select(events_payments_ended, round(events_eu_payments * trend_index * (1.0 - events_kept_share * clamp(1.0 - events_deal_money, 0.0, 1.0))), 0)"
+
+[var.events_promises_due]
+label = "Promised to farms, science and regions"
+doc = "What the government has to spend this month in place of the payments to the EU, after leaving with no deal"
+type = "money"
+unit = "GBP/month"
+phase = "politics"
+initial = 0
+expr = "select(events_brexit_stage == 2, select(events_month <= events_transition_end, events_payments_saved, min(events_payments_saved, round(events_billion * select(events_month <= 55, 0.2917, select(events_month <= 67, 0.2333, select(events_month <= 79, 0.175, select(events_month <= 91, 0.075, select(events_month <= 103, 0.05, select(events_month <= 115, 0.0167, 0.0))))))))), 0)"
+
+[var.events_deal_payments_saved]
+doc = "Net payments to the EU no longer made this month, after leaving with a deal"
+type = "money"
+unit = "GBP/month"
+phase = "politics"
+initial = 0
+expr = "select(events_brexit_stage == 2, 0, events_payments_saved)"
+
+[var.events_payments_freed]
+doc = "Net payments to the EU no longer made this month, less what is spent in their place after leaving with no deal"
+type = "money"
+unit = "GBP/month"
+phase = "politics"
+initial = 0
+expr = "select(events_brexit_stage == 2, events_payments_saved - events_promises_due, 0)"
 
 [var.events_tariff_on_eu]
 label = "Tariffs on imports from the EU"
@@ -6930,6 +6962,15 @@ phase = "politics"
 initial = 0.0
 expr = "events_productivity_most * events_barrier / events_barrier_most * select(events_brexit_stage == 2, events_no_deal_extra * clamp(events_out_months / events_no_deal_loss_months, 0.0, 1.0), 1.0)"
 
+[var.events_house_fall_target]
+doc = "How much lower house prices are heading after leaving with no deal, beside what lower incomes do"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2, events_no_deal_house_prices * events_barrier_most * (0.25 + 0.75 * (events_deal_place) / 4.0) / events_barrier_most, 0.0)"
+
 [state.events_house_fall]
 label = "House prices lost to no deal"
 doc = "How much lower house prices are after leaving with no deal, beside what lower incomes do"
@@ -6937,25 +6978,37 @@ type = "real"
 unit = "1"
 phase = "politics"
 initial = 0.0
-next = "events_house_fall + (select(events_brexit_stage == 2, events_no_deal_house_prices * events_barrier / events_barrier_most, 0.0) - events_house_fall) / 12.0"
+next = "events_house_fall + (events_house_fall_target - events_house_fall) / 12.0"
 
 [table.events_no_deal_sales]
 kind = "curve"
 x_unit = "1"
 unit = "1"
-points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.14 }, { x = 11.0, y = 0.25 }, { x = 23.0, y = 0.23 }, { x = 35.0, y = 0.16 }, { x = 47.0, y = 0.12 }, { x = 53.0, y = 0.11 }]
+points = [{ x = 0.0, y = 0.1 }, { x = 1.0, y = 0.14 }, { x = 5.0, y = 0.2 }, { x = 11.0, y = 0.25 }, { x = 23.0, y = 0.23 }, { x = 35.0, y = 0.16 }, { x = 47.0, y = 0.12 }, { x = 53.0, y = 0.11 }]
 
 [table.events_no_deal_investment]
 kind = "curve"
 x_unit = "1"
 unit = "1"
-points = [{ x = 0.0, y = 0.0 }, { x = 8.0, y = 0.02 }, { x = 20.0, y = 0.042 }, { x = 32.0, y = 0.046 }, { x = 44.0, y = 0.025 }, { x = 72.0, y = 0.0 }]
+points = [{ x = 0.0, y = 0.0 }, { x = 8.0, y = 0.01 }, { x = 20.0, y = 0.05 }, { x = 32.0, y = 0.047 }, { x = 44.0, y = 0.025 }, { x = 72.0, y = 0.0 }]
 
 [table.events_no_deal_spending]
 kind = "curve"
 x_unit = "1"
 unit = "1"
-points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.018 }, { x = 11.0, y = 0.026 }, { x = 23.0, y = 0.024 }, { x = 35.0, y = 0.032 }, { x = 47.0, y = 0.04 }, { x = 84.0, y = 0.0 }]
+points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.018 }, { x = 11.0, y = 0.027 }, { x = 20.0, y = 0.03 }, { x = 32.0, y = 0.034 }, { x = 44.0, y = 0.031 }, { x = 56.0, y = 0.022 }, { x = 84.0, y = 0.0 }]
+
+[table.events_no_deal_hoarding]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+points = [{ x = 0.0, y = 0.0 }, { x = 8.0, y = 0.016 }, { x = 20.0, y = 0.015 }, { x = 32.0, y = 0.005 }, { x = 44.0, y = 0.0 }]
+
+[table.events_no_deal_vat]
+kind = "curve"
+x_unit = "1"
+unit = "1"
+points = [{ x = 0.0, y = 0.0 }, { x = 5.0, y = 0.011 }, { x = 11.0, y = 0.0135 }, { x = 23.0, y = 0.0185 }, { x = 35.0, y = 0.014 }, { x = 47.0, y = 0.004 }, { x = 55.0, y = 0.0 }]
 
 [var.events_investment_kept]
 label = "Leaving with no deal"
@@ -6966,6 +7019,62 @@ plain = true
 phase = "politics"
 initial = 1.0
 expr = "select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_investment), 1.0)"
+
+[var.events_hours_lost]
+label = "Leaving with no deal"
+doc = "How much less each hour of work makes after leaving with no deal, as firms keep workers they have less work for"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2, curve(events_out_months, events_no_deal_hoarding), 0.0)"
+
+[var.events_hours_lost_now]
+label = "Leaving with no deal"
+doc = "What less work in each hour does to pay this month, after leaving with no deal"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "(1.0 - events_hours_lost) / (1.0 - prev(events_hours_lost)) - 1.0"
+
+[var.events_vat_lost]
+label = "Leaving with no deal"
+doc = "How much less VAT comes in after leaving with no deal, beside what lower spending takes"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2, curve(events_out_months, events_no_deal_vat), 0.0)"
+
+[var.events_sales_at_exit]
+doc = "What firms sold in a month when the country left, against the economy's trend"
+type = "real"
+unit = "GBP/month"
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_sales_at_exit), private_demand / trend_index)"
+
+[var.events_payout_at_exit]
+doc = "What firms paid out against their usual share when the country left"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_payout_at_exit), payout_factor)"
+
+[var.events_bank_rate_at_exit]
+doc = "Bank Rate when the country left"
+type = "real"
+unit = "1"
+plain = true
+phase = "politics"
+initial = 0.0
+expr = "select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_bank_rate_at_exit), bank_rate)"
 
 [var.events_homes_sold]
 doc = "Homes, offices and shops sold after leaving with no deal, against those sold with a deal"
@@ -8540,13 +8649,49 @@ expr = "round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0] + prev(
 expr = "{base} + events_tariffs"
 
 [patch.var.operating_profit]
-expr = "{base} - round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0])"
+expr = "{base} - round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0]) - events_payout_held"
+
+[var.events_payout_held]
+doc = "What firms no longer pay out since leaving with no deal, against their usual share of what they sell"
+type = "money"
+unit = "GBP/month"
+phase = "spending"
+initial = 0
+expr = "select(prev(events_brexit_stage) == 2, round(other_income * (prev(events_payout_at_exit) / payout_factor - 1.0)), 0)"
 
 [patch.var.tax_wedge_target]
 expr = "{base} + (cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] - tariff_pass_through * events_tariffs) / private_demand"
 
+[var.events_barrier_prices]
+doc = "What the barriers to trade with the EU have added to shop prices since leaving with no deal"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+expr = "prev(events_barrier_prices) + (select(prev(events_brexit_stage) == 2, cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand, 0.0) - prev(events_barrier_prices)) / price_adjust_months"
+
+[var.events_barrier_inflation]
+label = "Inflation from the barriers to EU trade"
+doc = "The part of consumer inflation that comes from the barriers to trade with the EU after leaving with no deal"
+type = "real"
+unit = "1"
+phase = "accounts"
+initial = 0.0
+expr = "prev(events_barrier_inflation) + (12.0 * (events_barrier_prices - prev(events_barrier_prices)) - prev(events_barrier_inflation)) / 6.0"
+
 [patch.flow.transfers_abroad]
 expr = "{base} - prev(events_payments_saved) + prev(events_settlement_now)"
+
+[flow.events_promises]
+label = "Farms, science and regions after no deal"
+from = "government"
+to = "firms"
+phase = "spending"
+doc = "What the government spends in place of the payments to the EU after leaving with no deal: farm support, science and projects in the regions that the EU paid for"
+expr = "prev(events_promises_due)"
+
+[patch.var.public_spending]
+expr = "{base} + events_promises"
 
 [patch.var.policy_migration_factor]
 expr = "{base} - prev(events_eu_migration_cut) / (year * per_step(sum(net_migration, region)))"
@@ -8561,7 +8706,34 @@ expr = "round({base} * events_pay_award)"
 expr = "{base} * events_pay_award"
 
 [patch.var.house_price_target]
-expr = "{base} * (1.0 - select(prev(events_brexit_stage) == 2, events_no_deal_house_prices * prev(events_barrier) / events_barrier_most, 0.0))"
+expr = "{base} * (1.0 - prev(events_house_fall_target))"
+
+[var.events_sales_lost]
+doc = "How much less firms sell than when the country left with no deal, against the economy's trend"
+type = "real"
+unit = "1"
+plain = true
+phase = "spending"
+initial = 0.0
+expr = "select(prev(events_brexit_stage) == 2, 1.0 - private_demand / (prev(events_sales_at_exit) * trend_index), 0.0)"
+
+[patch.flow.production_taxes]
+expr = "{base} + round((business_rates_2017 + stamp_duty_2017) * trend_index * events_sales_lost)"
+
+[patch.flow.vat]
+expr = "round({base} * (1.0 - prev(events_vat_lost)))"
+
+[patch.flow.other_receipts]
+expr = "{base} + round(events_interest_received * trend_index * select(prev(events_brexit_stage) == 2, 100.0 * (prev(bank_rate) - prev(events_bank_rate_at_exit)), 0.0))"
+
+[patch.state.private_pay_per_worker]
+next = "{base} * (1.0 + prev(events_hours_lost_now))"
+
+[patch.var.pay_ahead]
+expr = "({base} + 1.0) / (1.0 - prev(events_hours_lost)) - 1.0"
+
+[patch.var.output_per_hour]
+expr = "{base} * (1.0 - prev(events_hours_lost))"
 
 [patch.var.policy_stamp_duties]
 expr = "{base} - round((stamp_duty_2017 * trend_index + {base}) * (1.0 - prev(events_homes_sold) * pow(1.0 - prev(events_house_fall), events_no_deal_stamp_response)))"
@@ -8630,4 +8802,4 @@ expr = "select(world_events == 1, {base} + events_world_inflation, {base})"
 next = "select(world_events == 1, select(borrowing_smoothed < -0.5, borrowing_to_gdp, borrowing_smoothed + (borrowing_to_gdp - events_excused - borrowing_smoothed) / borrowing_smooth_months), {base})"
 
 [patch.var.bank_rate_rule]
-expr = "select(world_events == 1, max({base} - 0.7 * bank_rate_inflation_weight * max(events_world_inflation, 0.0), bank_rate_floor), {base})"
+expr = "max(select(world_events == 1, max({base} - 0.7 * bank_rate_inflation_weight * max(events_world_inflation, 0.0), bank_rate_floor), {base}) - bank_rate_inflation_weight * events_barrier_inflation, bank_rate_floor)"

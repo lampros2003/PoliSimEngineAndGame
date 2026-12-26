@@ -48,7 +48,8 @@ for ending in PLACES:
 # The OBR's no-deal stress test (Fiscal risks report, July 2019, tables 10.7 and 10.12): what no deal does to
 # borrowing and receipts against its forecast with a deal, in £bn a year for 2020-21 to 2023-24. It leaves at the end
 # of October 2019, so its first of these years begins five months after exit. Its figures have the same payments to the EU
-# on both paths, or other spending in their place (table 10.9), where the game saves them, so payments are left out here.
+# on both paths, or other spending in their place (table 10.9). So has the game to the end of 2020, and nearly so after (stage
+# S97), so everything is counted here.
 OBR_BORROWING = (30.1, 33.8, 32.0, 23.8)
 OBR_TARIFFS = (6.3, 9.8, 9.9, 9.9)  # customs duties, none of them with a deal
 OBR_PAY_TAXES = (-14.1, -17.6, -18.2, -16.7)  # income tax and National Insurance
@@ -148,16 +149,41 @@ class NoDealFinances(unittest.TestCase):
                 for game, (none, deal) in self.games.items()}
 
     def test_borrowing_is_near_the_obrs(self):
-        """With payments to the EU left out on both paths, as the OBR has them (stage S96: the tariffs are in the game now, so
-        this is the one difference in what is counted)."""
+        """All the game counts, the tariffs and the payments to the EU too."""
         obr = sum(OBR_BORROWING) / 4
-        saved, settled = self.gaps("events_payments_saved"), self.gaps("events_settlement_now")
         for game, balance in self.gaps("budget_balance").items():
-            more = [paid - kept - x for x, paid, kept in zip(balance, saved[game], settled[game])]
-            self.assertTrue(0.6 * obr <= sum(more) / 4 <= 1.4 * obr, (game, more))
-            self.assertGreater(more[0], 3.0, (game, more))
-            for year, published in zip(more[1:], OBR_BORROWING[1:]):
-                self.assertTrue(published - 15.0 <= year <= published + 15.0, (game, more))
+            more = [-x for x in balance]
+            self.assertTrue(0.7 * obr <= sum(more) / 4 <= 1.3 * obr, (game, more))
+            for year, published in zip(more, OBR_BORROWING):
+                self.assertTrue(published - 10.0 <= year <= published + 10.0, (game, more))
+
+    def test_the_payments_go_on_what_was_promised(self):
+        """None is saved to the end of 2020, as in the OBR's table 10.9; then the promises run out, and no deal saves about
+        what a deal does once its settlement is paid."""
+        for game, (none, deal) in self.games.items():
+            for row in none[EXIT_MONTH:44]:
+                self.assertEqual(row["events_promises_due"], row["events_payments_saved"], game)
+            self.assertFalse(any(row["events_promises"] for row in deal), game)
+            self.assertFalse(any(row["events_promises"] for row in none[:EXIT_MONTH + 1]), game)
+            self.assertTrue(0 < none[-1]["events_promises"] < 0.4 * none[-1]["events_payments_saved"], game)
+            # The month the country leaves is not a good one for the finances: no more than the first tariffs are gained.
+            better = 12 * (none[EXIT_MONTH + 1]["budget_balance"] - none[EXIT_MONTH]["budget_balance"]) / 1e11
+            self.assertLess(better, 3.0, game)
+        for (_, place), gap in self.gaps("transfers_abroad", "events_promises").items():
+            if place != "close":  # which goes on paying in the single market
+                self.assertTrue(all(-2.0 <= year <= 3.5 for year in gap), (place, gap))
+
+    def test_jobs_and_pay_fall_as_the_obr_has_it(self):
+        """The OBR has 0.4 million fewer in work of 32.7 million at most, unemployment at just over 5%, earnings 1.6% to 2.2%
+        and output per hour 1.8% to 2.2% lower in 2020 and 2021 (tables 10.2 and 10.4)."""
+        for game, (none, deal) in self.games.items():
+            def lower(name, first):
+                return 100.0 * (1.0 - sum(r[name] for r in none[first:first + 12]) / sum(r[name] for r in deal[first:first + 12]))
+            self.assertTrue(0.7 <= max(lower("employment", m) for m in (24, 36, 48)) <= 2.2, game)
+            self.assertTrue(0.045 <= max(row["unemployment_rate"] for row in none[EXIT_MONTH:]) <= 0.06, game)
+            for first in (27, 39):
+                self.assertTrue(1.0 <= lower("private_pay_per_worker", first) <= 3.5, (game, first))
+            self.assertTrue(1.2 <= lower("output_per_hour", 36) <= 3.0, game)
 
     def test_tariffs_are_paid_after_no_deal_alone(self):
         for game, paid in self.gaps("customs_duties").items():
@@ -184,8 +210,7 @@ class NoDealFinances(unittest.TestCase):
                for game, both in self.gaps("income_tax", "national_insurance").items()}
         for name, games, obr in (("pay", pay, OBR_PAY_TAXES), ("capital", capital, OBR_CAPITAL_TAXES)):
             for game, lost in games.items():
-                # The first year is the slowest to come through: a quarter of the OBR's at least.
-                for low, year, published in zip((0.25, 0.5, 0.5, 0.5), lost, obr):
+                for low, year, published in zip((0.5, 0.5, 0.5, 0.5), lost, obr):
                     self.assertTrue(1.5 * published <= year <= low * published, (name, game, lost))
 
 

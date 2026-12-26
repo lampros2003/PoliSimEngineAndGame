@@ -139,19 +139,46 @@ elements are `events_...` and the client states their figures as it does the 202
   with house prices and sales (`events_house_fall`, `events_homes_sold`). Business investment and
   household spending fall further for some years (`events_investment_kept`, `events_spending_kept`),
   near the OBR's stress test.
-- Borrowing after no deal, against a close deal, in the four years that start five months after exit (stage S96), in £bn:
+- What no deal does to jobs, pay and prices (stage S97), after the OBR's stress test (Fiscal risks report, July 2019,
+  chapter 10). Firms keep workers they have less work for (`events_hours_lost`), so output per hour and pay fall early and
+  fewer jobs go. House prices turn at exit, by the barriers to come. The Bank looks through what the barriers add to prices, as it
+  does the pound, and cuts Bank Rate to 0.25%. The Bank of England's own scenarios of November 2018 are worst cases, not forecasts:
+  unemployment of 5.75% to 7.5%, house prices 14% to 30% down and Bank Rate up, to 1.8% or 5.5%. The OBR and the IMF have a smaller
+  slump and Bank Rate cut. The game follows the OBR.
+- Taxes after no deal (stage S97). VAT falls by more than spending (`events_vat_lost`). What firms hold back from owners is still
+  profit, and taxed (`events_payout_held`). Business rates follow buildings and not sales. The interest the government is paid
+  follows Bank Rate. Each works after no deal only, so a game with a deal is as it was.
+- The payments to the EU after no deal (stage S97): `events_promises`, the line "Farms, science and regions after no deal" in the
+  Budget. To the end of 2020 all that is saved is spent there. The government had said so (OBR, paragraph 10.22 and table
+  10.9), and had promised to pay for UK projects itself. From 2021 what those projects had still to get is paid: £3.5bn, £2.8bn,
+  £2.1bn, £0.9bn, £0.6bn and £0.2bn a year (National Audit Office, April 2018, figure 10). The rest is saved, about as much as
+  with a deal. No settlement is paid: no published figure says what would be owed with no deal.
+- Borrowing after no deal, against a deal in the middle of the line, in the four years that start five months after exit, in £bn
+  (three games a side; Conservative / Labour):
 
   | | Year 1 | Year 2 | Year 3 | Year 4 |
   |---|---|---|---|---|
-  | Before tariffs were in | 15 | 28 to 30 | 30 to 33 | 28 to 31 |
-  | With tariffs | 10 | 18 to 20 | 19 to 22 | 16 to 19 |
-  | With tariffs, payments to the EU left out | 20 | 23 to 25 | 22 to 25 | 19 to 22 |
+  | Stage S96 | 10 / 10 | 18 / 20 | 19 / 22 | 16 / 19 |
+  | Stage S97 | 26 / 26 | 32 / 34 | 28 / 31 | 18 / 22 |
   | OBR's stress test, July 2019 | 30 | 34 | 32 | 24 |
 
-  The game saves the payments to the EU. The OBR has them, or other spending in their place, on both paths. That is £10bn in
-  the first year and £3bn to £5bn a year after, as a deal ends them too from 2021. The rest is taxes:
-  income tax and National Insurance fall by £5bn to £14bn a year where the OBR has £14bn to £18bn, and VAT, corporation tax
-  and the taxes on capital fall by less too in most years.
+  By line, the Conservative game against the OBR, in £bn (a fall in a receipt is below nought):
+
+  | | Game | OBR |
+  |---|---|---|
+  | Income tax and National Insurance | −10, −14, −13, −10 | −14, −18, −18, −17 |
+  | VAT | −7, −8, −7, −4 | −6, −7, −6, −4 |
+  | Corporation tax | −2, −1, −2, −2 | −4, −4, −3, −2 |
+  | Taxes on property sales, capital gains and estates | −7, −9, −9, −9 | −9, −11, −10, −9 |
+  | Duties, business rates and other taxes on firms | −2, −3, −2, −1 | −1, −2, −2, −1 |
+  | Tariffs | +6, +10, +10, +11 | +6, +10, +10, +10 |
+  | Interest and other receipts | −1, −2, −3, −1 | −3, −3, −2, 0 |
+  | Benefits | +4, +8, +6, +3 | +2, +3, +3, +1 |
+  | Payments to the EU and spending in their place | 0, +1, 0, −1 | +1, +1, +1, +1 |
+  | Debt interest | 0, −4, −3, +1 | −5, −6, −4, −2 |
+
+  What is left: taxes on pay and profits fall by less than the OBR's, and benefits and debt interest cost more. Tax thresholds in the game
+  follow the prices of what the country makes, which fall after no deal; in fact they follow consumer prices, which rise.
 - Net payments of £750m a month stop at exit, half of them kept at the close end of the line.
   A deal pays the settlement by its money part: at £35bn, £200m a month for eight years after the transition (about
   £19bn). Free movement ends by the borders part, wholly from 3 on and with no deal; EU net migration then falls by up
@@ -164,9 +191,9 @@ elements are `events_...` and the client states their figures as it does the 202
   | Deal at 2 (a close partnership) | −4.0% | +2.3% | −6.0% | −8.3% |
   | Deal at 3 (a free trade deal) | −4.8% | +2.9% | −7.4% | −10.7% |
   | Deal at 4 | −5.6% | +3.4% | −8.8% | −13.1% |
-  | No deal | −8.1% | +6.3% | −15.9% | −13.1% |
+  | No deal | −8.0% | +6.1% | −15.2% | −13.1% |
 
-  These are of one game each, measured in stage S83. No deal costs 1.4% to 2.6% of GDP in each of its first four
+  These are of one game each, measured in stage S83 (no deal in stage S97). No deal costs 1.7% to 3.0% of GDP in each of its first four
   years. A deal costs little in its first years: the weaker pound lifts exports until the barriers come.
   A Brexit question's sheet states each answer's "GDP in the end" and "Prices in the end" from
   `brexit.ECONOMY`. A test holds its figures within half a point of the model's.
