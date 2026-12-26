@@ -1012,6 +1012,7 @@ expr = "employee_ni1 + employee_ni2 + employee_ni3 + employee_ni4"
 doc = "Employee and self-employed National Insurance of every adult, a year"
 
 [var.employer_ni_year]
+label = "Employer National Insurance"
 type = "money"
 unit = "GBP/year/household"
 phase = "rules"

@@ -255,7 +255,7 @@ initial = -1.0
 next = "select(bank_rate_neutral < -0.5, bank_rate_2024 - bank_rate_inflation_weight * (consumer_inflation_annual - pound_inflation - inflation_goal) - bank_rate_slack_weight * (natural_unemployment_now - unemployment_rate), bank_rate_neutral)"
 
 [var.bank_rate_rule]
-label = "Bank Rate the rule asks for"
+label = "What prices and jobs call for"
 doc = "The neutral rate, plus 1.5 points for each point consumer inflation runs above 2% and a point for each point the economy's jobs run above their usual rate, within 0.1% and 15%"
 type = "real"
 unit = "1"

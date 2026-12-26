@@ -2618,24 +2618,50 @@ func _referendum_lines(months: int) -> Array:
 
 ## The causes the scenario knows ([play.events] `causes`) that began in these months: {the statistic's
 ## row: [its line for the report]}. Payments to the EU stop in one month, and the budget balance jumped by
-## £9bn a year with nothing said. A statistic so moved joins the month's `top`, if it is not there.
+## £9bn a year with nothing said. A statistic so moved joins the month's `top`, if it is not there and the cause is not `quiet`.
 func _known_causes(moves: Array, top: Array, months: int) -> Dictionary:
 	var out := {}
 	for cause in play.get("events", {}).get("causes", []):
 		var values: PackedFloat64Array = game.series(str(cause["row"]))
 		var end := values.size() - int(cause.get("after", 0))
 		for i in range(maxi(1, end - months), end):
-			if is_nan(values[i]) or values[i] == 0.0 or values[i - 1] != 0.0:
+			if not _cause_begins(cause, values, i):
 				continue
 			var row := str(cause["moves"])
 			var line: Array = moves.filter(func(m): return str(m[1]["row"]) == row)
-			if line.is_empty():
+			if line.is_empty() or (cause.get("quiet", false) and not top.has(line[0][1])):
 				continue
-			var said: String = fmt.change(entries.get(str(line[0][1]["entry"]), {}), values[i] * float(cause.get("sign", 1.0)))
+			var said: String = Format.signed(100.0 * (values[i] / values[i - 1] - 1.0), 1) + "%" if cause.get("grows", false) \
+				else fmt.change(entries.get(str(line[0][1]["entry"]), {}), _cause_size(cause, values, i) * float(cause.get("sign", 1.0)))
 			out[row] = out.get(row, []) + [_under_line(str(cause["label"]), said, "plain", str(line[0][1]["key"]), "  ")]
 			if not top.has(line[0][1]):
 				top.append(line[0][1])
 	return out
+
+
+## Whether the cause begins at step `i`: its row turns from nought; or goes up (`grows`); or, for the age of an
+## answer, comes to `ends`, with the answer the one the player gave (`given`: its row and its number).
+func _cause_begins(cause: Dictionary, values: PackedFloat64Array, i: int) -> bool:
+	if is_nan(values[i]) or is_nan(values[i - 1]):
+		return false
+	if cause.get("grows", false):
+		return values[i] > values[i - 1] and values[i - 1] > 0.0
+	if not cause.has("ends"):
+		return values[i] != 0.0 and values[i - 1] == 0.0
+	var given: PackedFloat64Array = game.series(str(cause["given"][0]))
+	return values[i] == float(cause["ends"]) and values[i - 1] != values[i] and i < given.size() and given[i] == float(cause["given"][1])
+
+
+## How much the cause moves the statistic by: its row, or how far the rows it frees (`by`) moved in the step, beyond
+## their move of the step before, which goes on.
+func _cause_size(cause: Dictionary, values: PackedFloat64Array, i: int) -> float:
+	if not cause.has("by"):
+		return values[i]
+	var sum := 0.0
+	for row in cause["by"]:
+		var moved: PackedFloat64Array = game.series(str(row))
+		sum += moved[i] - moved[i - 1] - (moved[i - 1] - moved[i - 2] if i > 1 else 0.0)
+	return sum
 
 
 ## The figures that moved most, each with what is known to have moved it under it.

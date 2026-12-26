@@ -6885,6 +6885,7 @@ initial = 1.0
 expr = "max(events_deal_bill - 15.75, 0.0) / 19.25"
 
 [var.events_settlement_now]
+label = "The settlement with the EU"
 doc = "The settlement with the EU paid this month: after a deal's transition, for some years"
 type = "money"
 unit = "GBP/month"
@@ -7051,6 +7052,7 @@ initial = 0.0
 expr = "select(events_brexit_stage == 2, curve(events_out_months, events_no_deal_vat), 0.0)"
 
 [var.events_sales_at_exit]
+label = "Firms' sales when the country left"
 doc = "What firms sold in a month when the country left, against the economy's trend"
 type = "real"
 unit = "GBP/month"
@@ -7059,6 +7061,7 @@ initial = 0.0
 expr = "select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_sales_at_exit), private_demand / trend_index)"
 
 [var.events_payout_at_exit]
+label = "Firms' payout when the country left"
 doc = "What firms paid out against their usual share when the country left"
 type = "real"
 unit = "1"
@@ -7068,6 +7071,7 @@ initial = 0.0
 expr = "select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_payout_at_exit), payout_factor)"
 
 [var.events_bank_rate_at_exit]
+label = "Bank Rate when the country left"
 doc = "Bank Rate when the country left"
 type = "real"
 unit = "1"
@@ -7077,6 +7081,7 @@ initial = 0.0
 expr = "select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_bank_rate_at_exit), bank_rate)"
 
 [var.events_homes_sold]
+label = "Homes and offices sold after no deal"
 doc = "Homes, offices and shops sold after leaving with no deal, against those sold with a deal"
 type = "real"
 unit = "1"
@@ -8652,6 +8657,7 @@ expr = "{base} + events_tariffs"
 expr = "{base} - round(prev(events_tariff_on_eu) * imports_by_partner[partner: 0]) - events_payout_held"
 
 [var.events_payout_held]
+label = "Profits firms hold on to after no deal"
 doc = "What firms no longer pay out since leaving with no deal, against their usual share of what they sell"
 type = "money"
 unit = "GBP/month"
@@ -8709,6 +8715,7 @@ expr = "{base} * events_pay_award"
 expr = "{base} * (1.0 - prev(events_house_fall_target))"
 
 [var.events_sales_lost]
+label = "Sales firms lost after no deal"
 doc = "How much less firms sell than when the country left with no deal, against the economy's trend"
 type = "real"
 unit = "1"

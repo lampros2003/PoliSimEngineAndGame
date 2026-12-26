@@ -2070,6 +2070,7 @@ phase = "spending"
 expr = "vat_pass_through * ((1.0 + vat_rate * vat_base_share) / (1.0 + vat_rate_2017 * vat_base_share) - 1.0)"
 
 [var.vat_new]
+label = "VAT from the change in its rate"
 doc = "VAT paid for the change in its rate since May 2017. Firms do not keep it, so it buys no imports, workers or investment"
 type = "real"
 unit = "GBP/month"
@@ -3559,6 +3560,7 @@ unit = "1"
 value = 32
 
 [var.labour_force_growth_now]
+label = "Growth of the labour force"
 doc = "The labour force's growth this month, with policies unchanged"
 type = "real"
 unit = "1"
@@ -3865,3 +3867,27 @@ new = '''doc = "Smoothed borrowing less borrowing in the first month, as shares 
 file = "finances.toml"
 old = '''borrowing_smoothed - borrowing_at_start)"'''
 new = '''borrowing_smoothed + pension_saved_by_law / gdp - borrowing_at_start)"'''
+
+# Names for what a line of the Budget moved with, on its card.
+[[edit]]
+file = "trade.toml"
+old = '''[var.partner_barrier]'''
+new = '''[var.partner_barrier]
+label = "Tariffs each way, by partner"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''[var.policy_household_taxes]'''
+new = '''[var.policy_household_taxes]
+label = "Other taxes on income and wealth"'''
+
+[[edit]]
+file = "policies.toml"
+old = '''[var.congestion_charge_receipts]'''
+new = '''[var.congestion_charge_receipts]
+label = "Congestion charge"'''
+
+[[edit]]
+file = "finances.toml"
+old = '''label = "Bank Rate the rule asks for"'''
+new = '''label = "What prices and jobs call for"'''

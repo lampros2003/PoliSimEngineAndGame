@@ -160,12 +160,16 @@ func _range(among: Array) -> Vector2:
 			step = maxf(step, 1.0)  # a whole number (an age) has a mark either side of it
 		var ends := Vector2(floorf(lo / step + 1e-9) * step, ceilf(hi / step - 1e-9) * step)
 		return ends if ends.y - ends.x > step * 0.5 else Vector2(ends.x - step, ends.y + step)
+	# An age that rises by months stands between whole years: in a tenth of its size, six years, its rise was flat.
+	if _is_age(_entry_of(among[0])):
+		lo = floorf(lo)
+		hi = ceilf(hi)
 	# A level's scale spans at least a tenth of its size (LEVEL_ROOM), centred on the
 	# line, so that a fall of 5% stands half the height and not the whole of it (all three readers
 	# of the third reading read the scale as exaggerating the fall). Not from nought, which would
 	# flatten every line; and not a rate's, whose points are its own measure (4.3% to 4.7% is the
 	# move that matters), nor a scale that crosses nought.
-	if not among.is_empty() and fmt != null and not fmt.is_rate(_entry_of(among[0])) and lo * hi > 0.0:
+	elif not among.is_empty() and fmt != null and not fmt.is_rate(_entry_of(among[0])) and lo * hi > 0.0:
 		var need := maxf(absf(lo), absf(hi)) * LEVEL_ROOM
 		if hi - lo < need:
 			var mid := (lo + hi) / 2.0
@@ -324,10 +328,15 @@ static func _ticks_for(r: Vector2, per := 0.0) -> PackedFloat64Array:
 	return ticks
 
 
+## A setting that is an age (the State Pension's).
+static func _is_age(e: Dictionary) -> bool:
+	return str(e.get("show_as", "")) == "years" and str(e.get("kind", "")) == "lever"
+
+
 ## True when the value `t` of a scale of entry `e` has a mark: a whole-number value
 ## (an age, a year, a level) is marked at whole numbers only.
 static func _marked_at(e: Dictionary, t: float) -> bool:
-	return not (((e.get("type", "") == "int" and not e.get("money", false)) or e.has("levels")) and not is_equal_approx(t, roundf(t)))
+	return not ((_is_age(e) or (e.get("type", "") == "int" and not e.get("money", false)) or e.has("levels")) and not is_equal_approx(t, roundf(t)))
 
 
 ## Each tick's mark, "" where it reads as the one below it (£2.91tn twice).

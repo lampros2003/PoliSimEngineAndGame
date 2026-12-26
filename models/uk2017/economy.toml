@@ -283,6 +283,7 @@ phase = "spending"
 expr = "vat_pass_through * ((1.0 + vat_rate * vat_base_share) / (1.0 + vat_rate_2017 * vat_base_share) - 1.0)"
 
 [var.vat_new]
+label = "VAT from the change in its rate"
 doc = "VAT paid for the change in its rate since May 2017. Firms do not keep it, so it buys no imports, workers or investment"
 type = "real"
 unit = "GBP/month"
