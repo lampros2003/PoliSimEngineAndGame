@@ -3,6 +3,7 @@ extends PanelContainer
 ## the player follow any input to its own causes.
 
 const Palette := preload("res://scripts/palette.gd")
+const Format := preload("res://scripts/format.gd")
 const Focus := preload("res://scripts/focus.gd")
 const Bar := preload("res://scripts/bar.gd")
 const LeverPanel := preload("res://scripts/lever_panel.gd")  # its pictogram helpers
@@ -187,7 +188,7 @@ func show_explanation(e: Dictionary) -> void:
 		var lagged := lag_part(symbol)
 		if not lagged.is_empty():
 			var months: int = lagged[1] + (1 if part["lagged"] else 0)
-			line["text"] = "%s (%d month%s before)" % [label_of(lagged[0]), months, "" if months == 1 else "s"]
+			line["text"] = "%s (%s before)" % [label_of(lagged[0]), Format.number_of(months, "month")]
 			symbol = lagged[0]
 		var input_entry: Dictionary = entries.get(symbol, {})
 		if symbol == name:

@@ -2070,7 +2070,7 @@ phase = "accounts"
 initial = 1.0
 next = "state_pension_in_year * (1.0 + state_pension_rise / 12.0) / (1.0 + inflation_target + productivity_growth + labour_force_growth_now)"
 
-# Stage S95. The State Pension's bill rose with what each pensioner gets and not with their number (DWP: 12.8 million in
+# The State Pension's bill follows the number of pensioners too (DWP: 12.8 million in
 # 2017/18, 12.6 million in 2018/19 and 12.9 million in 2023/24, with the age at 66 by then; benefit expenditure and
 # caseload tables, Spring Statement 2019; read). The number follows people of 65 and over, less the women who wait
 # longer until November 2018, while their age rises to 65. What a higher age takes off is `state_pension_age_cost`.
@@ -2125,7 +2125,7 @@ unit = "GBP/month"
 phase = "income"
 expr = "round(pension_tax_share * benefits_bill * state_pension_share * state_pension_uprated * (pensioners_index - 1.0) * trend_index)"
 
-# ---- The State Pension age in law (stage S98)
+# ---- The State Pension age in law
 #
 # The age follows the law of June 2017 (`follows` in tools/uk/years/2017.toml) until the player sets it. People born from
 # 6 December 1953 reach the age later and later, and nobody reaches it from then to 6 March 2019; those born from
@@ -2160,7 +2160,7 @@ doc = "The age follows the timetable: the rises are not stopped, and no bill has
 type = "bool"
 unit = "1"
 phase = "accounts"
-expr = "pension_age_rises == 1 and (state_pension_age >= prev(state_pension_age_due) or state_pension_age >= curve(months_elapsed * 1.0, state_pension_age_timetable))"
+expr = "pension_age_rises == 1 and (state_pension_age >= prev(state_pension_age_due) or state_pension_age >= law_pension_age)"
 
 [var.pension_age_next_month_is]
 doc = "The State Pension age next month with no bill passed"
@@ -2220,7 +2220,7 @@ doc = "People in the labour force because the State Pension age is above the law
 type = "real"
 unit = "person"
 phase = "accounts"
-expr = "pension_age_labour * (state_pension_age - curve(months_elapsed * 1.0, state_pension_age_timetable))"
+expr = "pension_age_labour * (state_pension_age - law_pension_age)"
 
 [state.pension_age_workers_before]
 type = "real"

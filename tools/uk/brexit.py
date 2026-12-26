@@ -247,6 +247,10 @@ LINES = {  # (money, borders, laws), (care for trade, money, borders, laws)
 # The barriers to trade with the EU once a deal's place is reached, as a share of prices:
 # 2.5% at the single market and customs union (the line's 0) to the most (10%) with no deal.
 BARRIER = "events_barrier_most * (0.25 + 0.75 * ({place}) / 4.0)"
+# The same at the text's own place, as a share of the most.
+BARRIER_SHARE = f"{BARRIER.format(place='events_deal_place')} / events_barrier_most"
+# What the barriers in place add to shop prices, as a share of them.
+BARRIER_ON_PRICES = "cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand"
 
 # Brexit's economics, fifteen years on, against staying in the EU (shares): GDP and
 # consumer prices with a deal at each place on the line (0 to 4), and with no deal. These are what
@@ -272,8 +276,12 @@ ECONOMY = {
 
 # How far fewer homes are sold after no deal, by months since exit (OBR, Fiscal risks report, July 2019, table
 # 10.4, against sales of about 1.2 to 1.4 million a year; read): 82,000 in its first five months, a sixth of them, then 25%,
-# 23%, 16% and 12% a year. (Stage S97: the first months had 7%, which is the 82,000 against a whole year's.) Offices and shops sell about as many fewer (paragraph 10.15).
+# 23%, 16% and 12% a year. Offices and shops sell about as many fewer (paragraph 10.15).
 NO_DEAL_SALES = [(0.0, 0.1), (1.0, 0.14), (5.0, 0.2), (11.0, 0.25), (23.0, 0.23), (35.0, 0.16), (47.0, 0.12), (53.0, 0.11)]
+
+# How far new home loans fall for each 1% fewer homes sold. Net lending fell from £104bn in 2007 to £9bn in 2009, by nine
+# tenths, as homes sold halved (Bank of England, LPMVTVJ; OBR, Fiscal risks report, July 2019, paragraph 2.54; read).
+LOANS_PER_SALE = 1.8
 
 # How much lower business investment is after no deal beside what uncertainty and lower sales do, by months since exit.
 # The OBR has it 11% below its forecast with a deal in 2020, 14% in 2021, 12% in 2022 and 8% in 2023 (Fiscal risks
@@ -338,7 +346,7 @@ PARAMS = [
     # come from the state of the country give way once it is nearly full; the deck's dated questions
     # and the Brexit votes do not.
     ("term_questions", "int", 26, "The most questions put in five years; the scandals, the model's own questions and those from the state of the country give way to keep within it"),
-    # A judgement. Stage S95: 1.002, not 1.0, so that with unemployment a little lower the question still comes in September 2018.
+    # A judgement: just above 2017's, so that the question comes in September 2018 with nothing done.
     ("strike_line", "real", 1.002, "Days lost to strikes, against 2017's, above which rail workers strike"),
     ("rival_room", "real", 0.5, "How far from their place the main opposition's wings still back the deal"),
     ("rival_most", "real", 0.1, "The most of each of the main opposition's wings who vote with the government"),
@@ -381,9 +389,8 @@ PARAMS = [
     ("productivity_most", "real", 0.052, "How much lower output per job is heading at the barriers of no deal"),
     # The loss after no deal builds slowly: the OBR's stress test has output per hour 1.1% lower than with a deal by
     # early 2024, four years and five months after exit, and the loss building "well beyond" (Fiscal risks report, July
-    # 2019, paragraphs 10.12 and 10.19; read). It came at the pace of the barriers, about 4% by then, so firms needed
-    # more workers for the same output and unemployment fell below that with a deal. `no_deal_extra` is higher for the
-    # slower path (it was 1.2).
+    # 2019, paragraphs 10.12 and 10.19; read). At the pace of the barriers it is about 4% by then, so firms need more
+    # workers for the same output and unemployment falls below that with a deal.
     ("no_deal_loss_months", "real", 120.0, "Months over which what no deal takes off output per job builds up"),
     ("no_deal_extra", "real", 1.64, "How much more output per job falls after no deal than after a deal with the same barriers: no agreements on flights, data, finance or science"),
     ("tariff_eu_first", "real", round(TARIFFS["eu_first"], 4), "Tariffs in the first year after no deal, as a share of all imports from the EU: £2.85bn a year (OBR, Fiscal risks report, July 2019, box 10.1)"),
@@ -1212,8 +1219,8 @@ def write(out_dir: Path) -> tuple[str, str]:
             when = f"({q['start']}) and events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < 2"
             room = "events_room_left"  # They give way when the game is nearly full
             if q["name"] == "conference":
-                # After no deal the conference may take the last place. A bank in trouble took it in some terms, and the
-                # last year and a half had no question (stage S97).
+                # After no deal the conference may take the last place, or a bank in trouble takes it in some terms and the
+                # last year and a half has no question.
                 room = (f"(events_room_left or events_brexit_stage == 2 and events_repair_talks_choice > 0 and events_asked + events_open_now"
                         f" + events_firm_others + events_brexit_opening + events_dated_opening + {state_before} < events_term_questions)")
             when = f"{when} and {room}"
@@ -1526,7 +1533,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # How hard a Brexit the markets expect: the barriers the deal's place leads to as a share of the
     # most (no deal 1), nothing once Brexit is stopped. Mid-2017's pound already priced the text's
     # first place (2, a close partnership).
-    var("events_hardness", "real", f"select(events_brexit_stage == 4, 0.0, select(events_brexit_stage == 2, 1.0, {BARRIER.format(place='events_deal_place')} / events_barrier_most))",
+    var("events_hardness", "real", f"select(events_brexit_stage == 4, 0.0, select(events_brexit_stage == 2, 1.0, {BARRIER_SHARE}))",
         plain=True, doc="How hard a Brexit the markets expect, from 0 (none) to 1 (no deal)")
     var("events_sterling_target", "real",
         f"1.0 - events_sterling_uncertainty * (events_uncertainty - events_uncertainty_start) - events_sterling_hardness * (events_hardness - {BARRIER.format(place='2.0')} / events_barrier_most)"
@@ -1547,7 +1554,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # Buyers look ahead: prices turn at exit, by the barriers to come and not those in place. The OBR has them 7.5% below its
     # forecast with a deal over 2020 and 13.6% over 2021 (table 10.2).
     var("events_house_fall_target", "real",
-        f"select(events_brexit_stage == 2, events_no_deal_house_prices * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 0.0)", plain=True, initial=0.0,
+        f"select(events_brexit_stage == 2, events_no_deal_house_prices * {BARRIER_SHARE}, 0.0)", plain=True, initial=0.0,
         label="Leaving with no deal", doc="How much lower house prices are heading after leaving with no deal, beside what lower incomes do")
     state("events_house_fall", "real", 0.0,
           "events_house_fall + (events_house_fall_target - events_house_fall) / 12.0",
@@ -1570,7 +1577,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         var(f"events_{name}_at_exit", "real", f"select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_{name}_at_exit), {start})",
             initial=0.0, plain=None if name == "sales" else True, unit="GBP/month" if name == "sales" else "1", label=label, doc=doc)
     var("events_homes_sold", "real",
-        f"select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 1.0)", plain=True, initial=1.0,
+        f"select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * {BARRIER_SHARE}, 1.0)", plain=True, initial=1.0,
         label="Homes and offices sold after no deal", doc="Homes, offices and shops sold after leaving with no deal, against those sold with a deal")
     # Leave and Remain voters judge the Brexit aim for as long as it stands, and what
     # happens for a year or two: leaving with a deal, with no deal, Brexit stopped, a second
@@ -1700,7 +1707,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     patch("var", "tax_wedge_target", "{base} + (cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] - tariff_pass_through * events_tariffs) / private_demand")
     # The Bank looks through what the barriers add to prices after no deal, as it does what the pound adds: the OBR has it cut
     # Bank Rate to about 0.2% by the end of 2020 (paragraph 10.16). The Bank's own worst cases of November 2018 had it rise, to 1.8% or 5.5%.
-    var("events_barrier_prices", "real", "prev(events_barrier_prices) + (select(prev(events_brexit_stage) == 2, cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] / private_demand, 0.0) - prev(events_barrier_prices)) / price_adjust_months",
+    var("events_barrier_prices", "real", f"prev(events_barrier_prices) + (select(prev(events_brexit_stage) == 2, {BARRIER_ON_PRICES}, 0.0) - prev(events_barrier_prices)) / price_adjust_months",
         initial=0.0, phase="accounts", doc="What the barriers to trade with the EU have added to shop prices since leaving with no deal")
     var("events_barrier_inflation", "real", "prev(events_barrier_inflation) + (12.0 * (events_barrier_prices - prev(events_barrier_prices)) - prev(events_barrier_inflation)) / 6.0",
         initial=0.0, phase="accounts", label="Inflation from the barriers to EU trade", doc="The part of consumer inflation that comes from the barriers to trade with the EU after leaving with no deal")
@@ -1716,7 +1723,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     patch("var", f"{row}_change", f"{{base}} - (1.0 - {row}_stride) * events_eu_migration_due")
     patch("flow", "public_pay", "round({base} * events_pay_award)")
     patch("var", "public_real_pay", "{base} * events_pay_award")
-    # House prices after no deal fall with the barriers, over a year, and less if talks repair some trade.
+    # House prices after no deal turn at exit, by the barriers to come, and fall less if talks repair some trade.
     patch("var", "house_price_target", "{base} * (1.0 - prev(events_house_fall_target))")
     # Business rates follow the stock of buildings, not sales: they are "little changed" in the OBR's stress test, as in the
     # crisis of 2008 (paragraph 10.38). Stamp duty follows homes sold (below), not sales.
@@ -1738,9 +1745,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     patch("var", "business_investment", "round({base} * prev(events_investment_factor) * prev(events_investment_kept) * events_cut_investment)")
     patch("state", "sterling", "sterling + (prev(events_sterling_target) - sterling) / events_sterling_months")
     patch("var", "productivity_target", "{base} - 100.0 * prev(events_productivity_loss) - 100.0 * events_scarring")
-    # New home loans less those paid back fell from £104bn in 2007 to £9bn in 2009, by nine tenths, as homes sold halved
-    # (Bank of England, LPMVTVJ; OBR, Fiscal risks report, July 2019, paragraph 2.54; read): 1.8% for each 1%.
-    patch("flow", "new_home_loans", "round({base} * max(1.0 - 1.8 * (1.0 - prev(events_homes_sold)), 0.0))")
+    patch("flow", "new_home_loans", f"round({{base}} * max(1.0 - {LOANS_PER_SALE} * (1.0 - prev(events_homes_sold)), 0.0))")
     patch("flow", "consumption", "round({base} * prev(events_spending_kept) * select(world_events == 1, events_cut_consumption, 1.0))")
     # The world's shocks through the model's own channels (shocks(), below). With the
     # switch off (`world_events` 0) each formula is the model's own, so the game is as it was.

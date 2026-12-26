@@ -32,7 +32,7 @@ TRIES = 8  # how often a bill is brought in a term
 ELECTIONS = (60, 120, 180)  # May 2022, 2027 and 2032
 # What a careful player has each pledge's policies at by the end of each term, against 2017's: PLANS in the first, then more.
 # ("x", k) scales the 2017 setting; ("=", v) sets it. Taxes rise by about £40bn a year by the end of the second, as they
-# did in the Budget of October 2024. The State Pension age rises by itself, as the law of 2017 had it (stage S98).
+# did in the Budget of October 2024. The State Pension age rises by itself, as the law of 2017 had it.
 LADDER = {
     "waiting_list": [{"spending_health": ("x", 1.17), "spending_social_care": ("x", 1.1)}, {"spending_health": ("x", 1.26), "spending_social_care": ("x", 1.15)}],
     "poverty_rate": [{"uc_child": ("x", 1.7), "local_housing_allowance": ("=", 1)}, {"uc_child": ("x", 2), "uc_taper": ("=", 0.55)}],

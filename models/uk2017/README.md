@@ -540,11 +540,7 @@ Read:
 - OBR: Economic and fiscal outlook, March 2019, paragraphs 3.21 and 3.22. Fiscal sustainability report, July 2018, tables
   3.8 and 3.10: the State Pension age in law is 66 by 2020 and 67 by 2028.
 
-Judgements, marked in the model: the nine and a half months, chosen so that £1 of building still adds 80p to output in its
-first year, the least the tests allow; the wait of the Bank from August 2018 to March 2020 and its size; the
-neutral rate standing at 0.75% until March 2020; and home loans that do not move with Bank Rate or home prices. Two lines
-moved a little so that their questions still come: a bank is in trouble at 5.4% unemployment in a recession, not 5.5%, and
-rail workers strike at 1.002 times 2017's lost days, not 1.0.
+The sizes that are judgements are in "Values fitted or judged", below.
 
 ## The State Pension age in law (stage S98)
 
@@ -556,18 +552,7 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
   age below the law's stops it too. A bill that puts it higher goes faster, and the law's rises go on from there.
 - Someone in a year of age that is partly under the State Pension age draws that part of a pension, pays that part less National Insurance
   relief and gets that part of the benefits for people of working age.
-- The State Pension's bill, in £bn, with a deal and nothing done (three games a side; both sides are the same to £0.1bn), beside DWP's tables of Spring 2019 (forecasts from
-  2019/20). Year 3 of the game is May 2019 to April 2020.
-
-  | | Year 2 | Year 3 | Year 4 | Year 5 | Year 10 |
-  |---|---|---|---|---|---|
-  | Before stage S98 | 98.4 | 102.2 | 106.2 | 110.7 | 135.8 |
-  | Stage S98 | 98.1 | 99.1 | 100.3 | 104.2 | 125.2 |
-  | Stage S100 | 96.3 | 97.3 | 98.7 | 102.6 | 123.4 |
-  | DWP | 96.8 | 98.9 | 101.6 | 106.4 | - |
-
-- The deficit with a deal and nothing done, in £bn (Conservative / Labour): £43bn / £43bn in year 3, £40bn / £40bn in year 5 and £66bn / £64bn in year 10. It was
-  £45bn / £46bn, £46bn / £46bn and £75bn / £74bn.
+- What it costs is in the table of the next section. The rises took about £2bn, £5bn and £10bn off the deficit of years 3, 5 and 10.
 - Voters. A rise by the timetable was settled before the game began. 77% of people aged 54 to 64 expected their pension
   within a year of the age the law gave them (DWP, Research Report 1067, 2018), so 23% of the pension lost by the timetable
   counts against the government (`settled_age_felt`). A rise by a bill of the player's counts in full, as before.
@@ -600,8 +585,7 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
 
   | | 2017/18 | 2018/19 | 2019/20 | 2020/21 | 2021/22 |
   |---|---|---|---|---|---|
-  | Before stage S100 | 95.5 | 98.0 | 99.0 | 100.1 | 103.9 |
-  | Now | 93.9 | 96.2 | 97.2 | 98.5 | 102.2 |
+  | The game | 93.9 | 96.2 | 97.2 | 98.5 | 102.2 |
   | DWP | 93.8 | 96.8 | 98.9 | 101.6 | 106.4 |
 
 - The thresholds of income tax and National Insurance rise with consumer prices each month, not with the prices of what the country makes. In law
@@ -611,6 +595,48 @@ moves each month, by a table of the model (`state_pension_age_timetable`). The p
 
 Read: DWP, Abstract of statistics 2018 (earnings growth of 2.4% and 2.3% behind the rises of 2017 and 2018). HMRC, Income Tax: Personal Allowance
 and basic rate limit from 2019 to 2020.
+
+## Values fitted or judged (stages S95 to S101)
+
+Each value below was set so that the game comes near a published figure, or so that a test holds, or by judgement. Those with
+a plain source are not here. The names are those of the model or of `tools/uk/brexit.py`.
+
+After no deal:
+
+| Value | Set to | What it was fitted to |
+|---|---|---|
+| `NO_DEAL_SALES`, homes sold | 10% to 25% fewer, by month | The OBR's homes sold (table 10.4). The first months are drawn by hand to give its 82,000 |
+| `NO_DEAL_INVESTMENT`, business investment | 1% to 5% less, for six years | The OBR's fall in investment, less what the game had already (table 10.2) |
+| `NO_DEAL_SPENDING`, household spending | 2% to 3.4% less, for seven years | The OBR's fall in spending in cash, less what the game had already (table 10.4). Its end, from the fifth year, is a judgement |
+| `NO_DEAL_HOARDING`, work done in each hour | 1.6% less, gone in under four years | The OBR's output per hour, less the slow loss (table 10.2). It is eased from the twentieth month, so that no deal still costs jobs in the sixth year (`test_uk2017_long_run`) |
+| `NO_DEAL_VAT`, VAT not paid | 0.4% to 1.9% less, for under five years | The OBR's fall in VAT, less what lower spending takes (table 10.7) |
+| `no_deal_house_prices` | 10.5% lower | The OBR's fall of 13% to 14%, less what lower incomes do |
+| `no_deal_stamp_response`, `no_deal_gains_response`, `no_deal_estates_response` | 2.85, 2.5 and 1.25 | The OBR's fall in the three taxes (tables 10.7 and 10.10) |
+| `LOANS_PER_SALE`, new home loans | 1.8% for each 1% fewer sales | The fall from 2007 to 2009 (Bank of England) |
+| A bank in trouble (`bank_rescue`): the unemployment it takes | 4.95% in a recession | Judged, so that the question still comes after no deal. It was 5.5%, then 5.4% |
+
+The Bank and the lenders:
+
+| Value | Set to | What it was fitted to |
+|---|---|---|
+| `bank_rate_smooth_months` | 9.5 months | £1 of building adds 80p to output in its first year, the least the tests allow, and £6bn for the NHS moves the rate by 0.15 to 0.35 points (HM Treasury). It was 2.5 |
+| `bank_rate_gap_to_wait`, `bank_rate_wait_ends` | Two steps, to March 2020 | Judged, so that Bank Rate is held at 0.75% as it was |
+| `bank_neutral_rise_from` | March 2020 | Judged, the same |
+| `home_loans_growth` | 3.4% a year | The Bank of England's figures of 2017 to 2019. That it does not move with Bank Rate or house prices is a judgement |
+
+Pensions, pledges and the rest:
+
+| Value | Set to | What it was fitted to |
+|---|---|---|
+| `settled_age_felt` | 23% | DWP's survey of who expected the rise. That those who knew hold nothing against it is a judgement |
+| `pension_age_labour` for the year to 67 | 55,000 people | Taken as the same as for the year to 66 |
+| `pension_saved_by_law` in spending and in the lenders' view | All of it | Judged: forecasts had the law in them |
+| `pension_tax_share` | 12p in the £1 | What the household records pay |
+| `state_pension_in_year` | A twelfth of each rise a month | Judged, so that poverty does not jump in April |
+| Tax thresholds that rise with prices | Each month, not each April | Judged, so that the budget balance does not jump by £4bn to £5bn each May |
+| The pledge on the deficit | £32bn a year | Kept in 12 of 16 games with care. £35bn was kept in all |
+| `strike_line` | 1.002 times 2017's lost days | Judged, so that the rail strikes come in September 2018 |
+| Capital to stop the pension age's rises | 15 | Two points for each £1bn of £5.9bn a year, and the floor |
 
 ## Known weaknesses
 
@@ -626,7 +652,6 @@ and basic rate limit from 2019 to 2020.
   life some of them lose all of it and some none.
 - Stage S98: the household records hold 757,000 people of 65 and the population 671,000 (mid-2017), so the rises save about a tenth too much at
   first.
-
 - Stage S62: with nothing changed, house prices rise 4% to December 2019 (5% in the Land Registry's index) and about 8%
   to May 2022. The OBR expected 15% in November 2017. The index has 29%, most of it from the pandemic's boom, which
   is off.

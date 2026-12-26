@@ -9,7 +9,7 @@ The start screen offers two games of the United Kingdom:
 
 - **From May 2017**, the month before the election, as the Conservatives or as Labour, with one of
   three wings of the party. The term holds Brexit, a cabinet, the party's base and five National
-  Taboos. 101 policies with 149 settings; 76 policies are in force at the start.
+  Taboos. 101 policies with 150 settings; 76 policies are in force at the start.
   `models/uk2017/README.md` describes it.
 - **From January 2025**, with the House elected in 2024 and an election in July 2029. 55 policies with
   84 settings; 40 policies are in force at the start. This game is frozen: its recorded runs do not change.
@@ -171,7 +171,7 @@ What it recorded (the state hashes, `conformance/`) now pins the engine
 
 The roadmap is in `reports/PoliSim engine architecture pathways.md`.
 
-Stages S0 to S93 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
+Stages S0 to S100 are done, except what waits for the owner (`docs/DECISIONS.md`). `docs/CHANGELOG.md`
 and `docs/PLAN.md` list them. The later world shocks of the 2017 game (S43.9) are a skeleton that is
 switched off. The tests play the 2017 game over ten years with nothing changed, and through a second
 term with its questions (`tests/README.md`). The tables below are the first stages' exit criteria.

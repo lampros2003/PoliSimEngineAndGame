@@ -614,7 +614,7 @@ value = 10
         rules += lever(name, R["uc"][name], m, doc.replace("Universal Credit", means), rng=(0, 10000))
     rules += lever("uc_taper", R["uc_taper"], "1", f"{means} lost for each pound of net earnings above the work allowance", "real", (0, 1))
     rules += lever("uc_child_limit", R["uc_child_limit"], "1", "How many children benefits pay for, among those born since April 2017. Older children all count, so a change grows with each year of births: ending the limit costs about £300m in its first year and over £1bn in its fourth." if levers_too else f"Children who attract the {means} child element (the two-child limit)", "int", (1, 4) if levers_too else (0, 20))
-    # The 2017 age is a real number: in law it rises month by month (tools/uk/years/2017.toml, stage S98).
+    # The 2017 age is a real number: in law it rises month by month (tools/uk/new_policies.py, "The State Pension age in law").
     age, age_doc = R["state_pension_age"]
     rules += lever("state_pension_age", float(age) if year == "2017" else age, "1", age_doc, "real" if year == "2017" else "int", (55, 75))
 

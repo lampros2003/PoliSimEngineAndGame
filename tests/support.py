@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import functools
+import re
 import sys
 from collections import deque
 from collections.abc import Sequence
@@ -114,6 +115,13 @@ class Months(Sequence):
 def load_beside(folder: Path, place: int):
     """The model of `folder` in a process of its own on one core, one for each place side by side."""
     return load_model(folder, threads=1)
+
+
+def client_constants(script: str) -> dict[str, float]:
+    """The numbers a script of the client names (`const LEAST := 0.02`), so that a test that works something out as the
+    client does reads its sizes from it."""
+    text = (ROOT / "client" / "scripts" / script).read_text(encoding="utf-8")
+    return {name: float(value) for name, value in re.findall(r"^const (\w+) := ([\d.]+)$", text, re.MULTILINE)}
 
 
 def table(path: Path) -> list[dict]:

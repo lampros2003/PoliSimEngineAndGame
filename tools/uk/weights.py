@@ -58,7 +58,7 @@ YEARS = 3
 #   about what a contested law costs;
 # - the State Pension's yearly rise costs almost nothing against earnings in its first three years, and
 #   billions in the end (£0.9bn a year for each point). 10 a step, as every pensioner is watching;
-# - stopping the rises of the State Pension age (stage S98) costs little before 2020 and £5.9bn a year from October 2020. That is
+# - stopping the rises of the State Pension age costs little before 2020 and £5.9bn a year from October 2020. That is
 #   PER_BILLION for each £1bn.
 BY_HAND = {"brexit_line": 40.0, "state_pension_uprating": 30.0, "pension_age_rises": 12.0}
 

@@ -5662,7 +5662,7 @@ func _bills_and_answers(from: Dictionary) -> Array:
 			bills[-1]["price"] = _spent_on(c)
 		# Your own MPs who voted against it, a figure after what became of it.
 		if int(c.get("rebels", 0)) > 0 and not c.get("refused", false):
-			var against := " · %d rebel%s" % [int(c["rebels"]), "" if int(c["rebels"]) == 1 else "s"]
+			var against := " · " + Format.number_of(int(c["rebels"]), "rebel")
 			bills[-1]["figure"] = str(bills[-1]["figure"]) + against
 			bills[-1]["text"] = str(bills[-1]["text"]) + against
 	return [bills, decisions]
