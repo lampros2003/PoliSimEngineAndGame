@@ -142,11 +142,14 @@ class Field extends LineEdit:
 	var signed := false
 	var zero_text := ""
 	var plain := false
+	## An age that moves by months: shown as "65 years 4 months", and typed so or as "65.5".
+	var age := false
 	## How many figures a large number is shown to (Format.figures_apart), and how many the player typed:
 	## what is typed stays as it was typed.
 	var figures := Format.FIGURES
 	var _typed := 0
 	var _typing := 0
+	static var _numbers := RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
 	var _said := ""  # the text as the field last wrote it
 	## The fewest decimals shown, so the field reads as the rest of the screen says
 	## the same setting: a rate "23.0%", a duty "52.95p".
@@ -179,6 +182,13 @@ class Field extends LineEdit:
 		if zero_text != "" and text.strip_edges().to_lower() == zero_text.to_lower():
 			apply(0.0)
 			return
+		if age:
+			var numbers := _numbers.search_all(text)
+			if numbers.is_empty():
+				_show()
+			else:
+				apply(float(numbers[0].get_string()) + (float(numbers[1].get_string()) / 12.0 if numbers.size() > 1 else 0.0))
+			return
 		var digits := ""
 		for ch in text.replace("−", "-"):
 			if ch in "0123456789.-":
@@ -199,6 +209,9 @@ class Field extends LineEdit:
 		_said = text
 
 	func _write() -> void:
+		if age:
+			text = Format.age(value)
+			return
 		var most := maxi(figures, _typed)
 		if money_unit > 0.0:
 			var amount := value * money_unit
@@ -843,6 +856,7 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 			controls.add_child(step)
 			steps.append(step)
 		_finish_row(name, entry, box, null, null, steps)
+		_rows[name]["start"] = start
 		return
 	var slider := HSlider.new()
 	Palette.ring_when_focused(slider)
@@ -878,7 +892,8 @@ func _lever_row(entry: Dictionary, start: Variant) -> void:
 		spin.suffix = "p"
 		spin.places_min = 2
 	elif as_shown in ["years", "year"]:
-		spin.step = 0.1 if entry.get("type", "") == "real" else 1.0  # an age that rises month by month
+		spin.age = as_shown == "years" and entry.get("type", "") == "real"
+		spin.step = 1.0 / 12.0 if spin.age else 1.0
 		spin.arrow_step = 1.0
 		spin.suffix = " years" if as_shown == "years" else ""
 		spin.plain = as_shown == "year"
@@ -1202,6 +1217,9 @@ func refresh(current: Callable, pending: Dictionary, costs := {}, capital := -1.
 			next.visible = not introducing and not null in ahead and int(ahead[0]) > 0 and not _rows.keys().any(func(l): return pending.has(l))
 			if next.visible:
 				next.text = "→ %s, %s" % [fmt.value(entry, int(ahead[0])), fmt.month_name(int(ahead[1]))]
+		if entry.has("while"):
+			# No timetable has a step to come: whether to stop it is no longer a choice.
+			row["box"].visible = pending.has(name) or value != row.get("start") or current.call(entry["while"]) not in [null, 0]
 		var steps: Array = row["steps"]
 		for i in steps.size():
 			var chosen: bool = shown != null and int(roundf(float(shown) - float(entry.get("min", 0.0)))) == i

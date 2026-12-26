@@ -427,8 +427,8 @@ func described(entry: Dictionary, v: Variant) -> String:
 	var text := ""
 	match str(entry.get("show_as", "")):
 		"years":
-			var whole := typeof(v) == TYPE_INT or str(entry.get("kind", "")) == "lever" and is_equal_approx(f, roundf(f))
-			text = ("%d" % int(roundf(f)) if whole else grouped(f, 1)) + " years"
+			var whole := typeof(v) == TYPE_INT
+			text = age(f) if is_setting(entry) else ("%d" % int(roundf(f)) if whole else grouped(f, 1)) + " years"
 		"year":
 			text = "%d" % int(roundf(f))
 		"multiple":
@@ -442,6 +442,21 @@ func described(entry: Dictionary, v: Variant) -> String:
 		_:
 			return ""
 	return text + _per_words(entry, text)
+
+
+## An age in years and whole months, as a law gives it: "66 years", "65 years 4 months", "4 months".
+static func age(years: float) -> String:
+	var months := int(roundf(years * 12.0))
+	var parts := PackedStringArray()
+	if months >= 12:
+		parts.append(_counted(months / 12, "year"))
+	if months % 12 > 0 or months == 0:
+		parts.append(_counted(months % 12, "month"))
+	return " ".join(parts)
+
+
+static func _counted(n: int, thing: String) -> String:
+	return "%d %s%s" % [n, thing, "" if n == 1 else "s"]
 
 
 ## A value with its unit, as the entry describes it. `shown` uses the total's unit.
@@ -568,6 +583,8 @@ func change(entry: Dictionary, delta: Variant, beside: Variant = null) -> String
 	if entry.has("levels"):
 		size = "%d" % int(roundf(absf(d)))
 		words = " step" if roundf(absf(d)) == 1.0 else " steps"
+	elif as_shown == "years" and is_setting(entry):
+		size = age(absf(d))
 	elif as_shown == "years":
 		size = grouped(absf(d), 2)
 		words = " years"

@@ -392,6 +392,11 @@ lever, with its setting now and any change waiting (in the dark yellow of waitin
 - Stage S98: a setting with `next` (two rows: the value a timetable takes it to next, 0 for none, and the month it is
   reached, counted from the start) says so under its slider ("→ 66 years, October 2020"), while no bill of the
   policy waits. A further setting that says `shown = true` in `pers` is not folded under "More".
+  With `while` (a row) it is shown only while that row is above nought, a bill for it waits or it is off its
+  start. An age that is a setting reads in years and months ("65 years 4 months"), and its history stands between whole years.
+- Stage S99: a figure of the board that moves in steps may name a `because` (Bank Rate's rule): its card gives that one
+  cause for the whole move, none in a month without one, and its history is drawn as steps. `causes` of `[play.events]` also name an answer whose
+  time is over (`ends`, `given`, `by`) and a row that rises (`grows`), under what they move in the month's report.
 - While the law in force stands away from its 2024 setting, a muted tick on the slider's track marks that setting, captioned "2024". Then, under the controls, **Most affected now** lists up to five groups the law moves most, each with a link, a bar and its figure in points (`show_groups_now`). A law at its 2024 setting shows neither.
 
 A change is a bill: the bridge's `set_lever` takes it and `bill_cost` prices it. The popup

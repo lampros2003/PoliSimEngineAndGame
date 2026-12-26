@@ -216,11 +216,18 @@ func show_explanation(e: Dictionary) -> void:
 			continue
 		same[0]["effect"] += line["effect"]
 		same[0]["text"] = str(same[0]["text"]).trim_suffix(" (last month)")
+	var rest := float(e["remainder"])
+	if entry.has("because"):
+		# A figure that moves in steps (Bank Rate): the parts of its rule each month are the machinery of the step ("The Bank's
+		# committee meets"), so its card names the one thing the step answers, and nothing in a month without one.
+		var whole: float = lines.reduce(func(sum, l): return sum + l["effect"], rest)
+		var symbol := str(entry["because"])
+		rest = 0.0
+		lines = [] if is_zero_approx(whole) else [{"effect": whole, "tip": "", "follow": true, "row": "", "text": label_of(symbol), "symbol": symbol, "lag": false}]
 	for line in lines:
 		biggest = maxf(biggest, absf(line["effect"]))
 	lines = lines.filter(func(l): return l["effect"] != 0.0)
 	lines.sort_custom(func(a, b): return absf(a["effect"]) > absf(b["effect"]))
-	var rest := float(e["remainder"])
 	var unit: Dictionary = fmt.column(entry, maxf(biggest, absf(rest)))
 	if absf(rest) > biggest * 0.005 and not fmt.too_small(entry, rest, unit):
 		lines.append({"text": "Other", "symbol": "", "effect": rest, "tip": "", "follow": false, "row": ""})

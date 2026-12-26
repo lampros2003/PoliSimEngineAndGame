@@ -527,7 +527,7 @@ func show_history(steps: PackedInt64Array, markers: Array, series_of: Callable) 
 	if first:
 		# In the legend by the name the card was opened with, as its title ("GDP", where
 		# the model's "Output (GDP)" stood beside a title saying "GDP").
-		chart.series = [{"row": row, "label": _label if _label != "" else str(entry.get("label", row)), "values": PackedFloat64Array(), "color": Palette.BLUE}]
+		chart.series = [{"row": row, "label": _label if _label != "" else str(entry.get("label", row)), "values": PackedFloat64Array(), "color": Palette.BLUE, "stepped": entry.has("because")}]
 	for s in chart.series:
 		var values: PackedFloat64Array = series_of.call(str(s["row"]).trim_prefix("-"))
 		var sign := -1.0 if str(s["row"]).begins_with("-") else 1.0

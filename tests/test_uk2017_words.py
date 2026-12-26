@@ -8,6 +8,7 @@ left are names of real offers, and each is held here to what the answer costs at
 from __future__ import annotations
 
 import re
+import tomllib
 import unittest
 
 from tests.support import CONSERVATIVE, MODS_2017, SIDES_2017, played
@@ -180,10 +181,47 @@ class Causes(unittest.TestCase):
         shown = {row for row in shown | set(LINES.values()) | {"consumption", "capital_earned"} if row in model.symbols}
         self.assertGreater(len(shown), 100)
         for row in sorted(shown):
-            for cause in self.causes(model, row, {row}):
-                if cause.type != "bool" and not cause.spec.get("dilemma") and not self.UNSEEN.search(cause.name):
-                    with self.subTest(figure=row, cause=cause.name):
-                        self.assertTrue(cause.spec.get("label"))
+            for cause in self.named(model, model.symbols[row]):
+                with self.subTest(figure=row, cause=cause.name):
+                    self.assertTrue(cause.spec.get("label"))
+
+    def test_each_cause_of_a_line_of_the_budget_has_a_name(self):
+        """And what moved those causes, one card further: "Policy household taxes" stood on income tax's card."""
+        model = load_model(CONSERVATIVE, MODS_2017["conservative"])
+        lines = [s for s in model.symbols.values() if s.kind == "flow" and "government" in (s.spec.get("from"), s.spec.get("to"))]
+        self.assertGreater(len(lines), 15)
+        for line in lines:
+            for cause in self.named(model, line):
+                for further in [cause, *self.named(model, cause)]:
+                    with self.subTest(line=line.name, cause=cause.name, further=further.name):
+                        self.assertTrue(further.spec.get("label"))
+
+    def test_an_answer_s_time_is_over_when_the_report_says_so(self):
+        """A bank's rescue ended and the budget balance rose by £21bn with no cause named. The causes the
+        report knows have their rows, and the age it names is the age at which the answer's money stops."""
+        model = load_model(CONSERVATIVE, MODS_2017["conservative"])
+        questions = {}
+        for file in (CONSERVATIVE.parent.parent / "dilemmas.toml", CONSERVATIVE.parent.parent / "brexit/brexit.toml"):
+            questions |= tomllib.loads(file.read_text(encoding="utf-8"))["dilemma"]
+        ending = 0
+        for cause in tomllib.loads(CONSERVATIVE.read_text(encoding="utf-8"))["play"]["events"]["causes"]:
+            with self.subTest(cause=cause["label"]):
+                for row in [cause["row"], cause["moves"], *cause.get("by", [])]:
+                    self.assertIn(row, model.symbols)
+                if "ends" not in cause:
+                    continue
+                ending += 1
+                name = cause["row"].removesuffix("_age")
+                self.assertEqual(cause["given"][0], f"{name}_choice")
+                answer = questions[name]["option"][cause["given"][1] - 1]
+                for line in cause["by"]:
+                    self.assertIn(line, answer["effect"])
+                    self.assertTrue(answer.get("months") == cause["ends"] or f"{name}_age < {cause['ends']}," in answer["effect"][line])
+        self.assertGreaterEqual(ending, 3)
+
+    def named(self, model, symbol):
+        return [c for c in self.causes(model, symbol.name, {symbol.name})
+                if c.type != "bool" and not c.spec.get("dilemma") and not self.UNSEEN.search(c.name)]
 
 
 if __name__ == "__main__":

@@ -263,6 +263,7 @@ unit = "1"
 value = 32
 
 [var.labour_force_growth_now]
+label = "Growth of the labour force"
 doc = "The labour force's growth this month, with policies unchanged"
 type = "real"
 unit = "1"

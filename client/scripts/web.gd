@@ -605,6 +605,10 @@ static func _describe(entry: Dictionary, item: Dictionary) -> void:
 		entry["shown"] = true
 	if item.has("next"):  # the values of its next step by a timetable, and the month it is reached
 		entry["next"] = Array(item["next"]).map(func(n): return str(n))
+	if item.has("because"):  # a figure that moves in steps, and the value that moves it
+		entry["because"] = str(item["because"])
+	if item.has("while"):  # a setting at its start does something only while this value is above nought
+		entry["while"] = str(item["while"])
 
 
 ## A setting as typed (pounds for money), as the engine stores it.

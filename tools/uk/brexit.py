@@ -1506,7 +1506,7 @@ def write(out_dir: Path) -> tuple[str, str]:
         doc="The settlement left after the transition, as a share of what £35bn leaves, by the money part of the deal")
     var("events_settlement_now", "money",
         "select(events_brexit_stage == 1 and events_out_months >= 0.0 and events_out_months < events_settlement_months, round(events_settlement * trend_index * events_settlement_part), 0)",
-        unit="GBP/month", initial=0, doc="The settlement with the EU paid this month: after a deal's transition, for some years")
+        unit="GBP/month", initial=0, label="The settlement with the EU", doc="The settlement with the EU paid this month: after a deal's transition, for some years")
     # Uncertainty. Business holds back investment and the pound falls while no deal
     # is ratified, more as exit day nears and the harder the aim; a ratified deal settles it, no
     # deal raises it for a time, and Brexit stopped ends it.
@@ -1564,14 +1564,14 @@ def write(out_dir: Path) -> tuple[str, str]:
     var("events_vat_lost", "real", "select(events_brexit_stage == 2, curve(events_out_months, events_no_deal_vat), 0.0)", plain=True, initial=0.0,
         label="Leaving with no deal", doc="How much less VAT comes in after leaving with no deal, beside what lower spending takes")
     # What firms sold, how much of their income they paid out and Bank Rate, as the country left: what follows is measured from them.
-    for name, start, doc in (("sales", "private_demand / trend_index", "What firms sold in a month when the country left, against the economy's trend"),
-                             ("payout", "payout_factor", "What firms paid out against their usual share when the country left"),
-                             ("bank_rate", "bank_rate", "Bank Rate when the country left")):
+    for name, start, label, doc in (("sales", "private_demand / trend_index", "Firms' sales when the country left", "What firms sold in a month when the country left, against the economy's trend"),
+                             ("payout", "payout_factor", "Firms' payout when the country left", "What firms paid out against their usual share when the country left"),
+                             ("bank_rate", "bank_rate", "Bank Rate when the country left", "Bank Rate when the country left")):
         var(f"events_{name}_at_exit", "real", f"select(events_brexit_stage == 2 and prev(events_brexit_stage) == 2, prev(events_{name}_at_exit), {start})",
-            initial=0.0, plain=None if name == "sales" else True, unit="GBP/month" if name == "sales" else "1", doc=doc)
+            initial=0.0, plain=None if name == "sales" else True, unit="GBP/month" if name == "sales" else "1", label=label, doc=doc)
     var("events_homes_sold", "real",
         f"select(events_brexit_stage == 2, 1.0 - curve(events_out_months, events_no_deal_sales) * {BARRIER.format(place='events_deal_place')} / events_barrier_most, 1.0)", plain=True, initial=1.0,
-        doc="Homes, offices and shops sold after leaving with no deal, against those sold with a deal")
+        label="Homes and offices sold after no deal", doc="Homes, offices and shops sold after leaving with no deal, against those sold with a deal")
     # Leave and Remain voters judge the Brexit aim for as long as it stands, and what
     # happens for a year or two: leaving with a deal, with no deal, Brexit stopped, a second
     # referendum that Leave wins.
@@ -1695,7 +1695,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # What firms hold back from owners when cash is short is still profit, and taxed: only what the slump takes from both lowers it.
     # The OBR has profits outside oil 6.3% below its forecast with a deal in 2020 and 6.7% in 2021 (table 10.2).
     var("events_payout_held", "money", "select(prev(events_brexit_stage) == 2, round(other_income * (prev(events_payout_at_exit) / payout_factor - 1.0)), 0)", unit="GBP/month", phase="spending", initial=0,
-        doc="What firms no longer pay out since leaving with no deal, against their usual share of what they sell")
+        label="Profits firms hold on to after no deal", doc="What firms no longer pay out since leaving with no deal, against their usual share of what they sell")
     # The barriers have raised prices by the tariffs already, so what is paid in tariffs does not raise them again.
     patch("var", "tax_wedge_target", "{base} + (cost_pass_through * prev(events_barrier) * imports_by_partner[partner: 0] - tariff_pass_through * events_tariffs) / private_demand")
     # The Bank looks through what the barriers add to prices after no deal, as it does what the pound adds: the OBR has it cut
@@ -1721,7 +1721,7 @@ def write(out_dir: Path) -> tuple[str, str]:
     # Business rates follow the stock of buildings, not sales: they are "little changed" in the OBR's stress test, as in the
     # crisis of 2008 (paragraph 10.38). Stamp duty follows homes sold (below), not sales.
     var("events_sales_lost", "real", "select(prev(events_brexit_stage) == 2, 1.0 - private_demand / (prev(events_sales_at_exit) * trend_index), 0.0)", plain=True, phase="spending", initial=0.0,
-        doc="How much less firms sell than when the country left with no deal, against the economy's trend")
+        label="Sales firms lost after no deal", doc="How much less firms sell than when the country left with no deal, against the economy's trend")
     patch("flow", "production_taxes", "{base} + round((business_rates_2017 + stamp_duty_2017) * trend_index * events_sales_lost)")
     patch("flow", "vat", "round({base} * (1.0 - prev(events_vat_lost)))")
     patch("flow", "other_receipts", "{base} + round(events_interest_received * trend_index * select(prev(events_brexit_stage) == 2, 100.0 * (prev(bank_rate) - prev(events_bank_rate_at_exit)), 0.0))")

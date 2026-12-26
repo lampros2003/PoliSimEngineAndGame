@@ -1225,6 +1225,7 @@ expr = "times_step(migrant_labour_share * migration_change / year) / labour_forc
 # ================================================================= the money, in the accounts
 
 [var.policy_household_taxes]
+label = "Other taxes on income and wealth"
 # Stage S15.2; income tax is in economy.toml.
 doc = "Taxes households pay that the policies add, alongside income tax: the wealth tax"
 type = "money"
@@ -1578,6 +1579,7 @@ unit = "trip/month"
 value = 44000000.0
 
 [var.congestion_charge_receipts]
+label = "Congestion charge"
 doc = "The charge times the trips left: each pound puts off 2% of them, at most two thirds (a judgement; London's charge cut traffic in the zone by about a fifth)"
 type = "money"
 unit = "GBP/month"

@@ -154,9 +154,15 @@ func _initialize() -> void:
 	fault = await _money_faults()
 	if fault != "":
 		return _fail(fault)
-	# Four months into the rise of the State Pension age (December 2018 to October 2020).
+	fault = await _bank_faults()
+	if fault != "":
+		return _fail(fault)
+	# A few months into the rise of the State Pension age (December 2018 to October 2020).
 	await _play_to(23)
-	fault = await _age_faults("65.3 years")
+	fault = await _age_faults("65 years 3 months")
+	if fault != "":
+		return _fail(fault)
+	fault = await _law_done_faults()
 	if fault != "":
 		return _fail(fault)
 	print("cards_2017_check: %d policy cards opened, none outside the window and no word cut; %d sums of money and every other figure say their unit; a policy at none of it is out of force; a long sheet takes its room; the start's tick says %s" % [opened, sums, main.fmt.rates_year])
@@ -274,15 +280,72 @@ func _age_faults(age: String) -> String:
 		return "the State Pension age reads %s, not %s" % [said, age]
 	if not next.is_visible_in_tree() or next.text != "→ 66 years, October 2020":
 		return "the State Pension age's next step reads \"%s\"" % next.text
-	await _shot("cards-2017-pension-age-" + age.get_slice(" ", 0))
+	# Its history stands between whole years: a rise of a few months was a flat line on a scale of ten years.
+	var span: Vector2 = card.chart._range(card.chart.series) if card.chart != null else Vector2.ZERO
+	if age.contains("months") and span != Vector2(65.0, 66.0):
+		return "the State Pension age's history runs from %s" % span
+	await _shot("cards-2017-pension-age-" + age.replace(" ", "-"))
 	(card._rows["pension_age_rises"]["steps"][0] as Button).pressed.emit()
 	await _settle()
 	if next.is_visible_in_tree() or not main.game.pending().has("pension_age_rises"):
 		return "the State Pension age, with a stop to its rise waiting, still reads \"%s\"" % next.text
-	await _shot("cards-2017-pension-age-stopped-" + age.get_slice(" ", 0))
+	await _shot("cards-2017-pension-age-stopped-" + age.replace(" ", "-"))
 	card.lever_cancelled.emit("pension_age_rises")
 	main.close_popup()
 	await _settle()
+	return ""
+
+
+## Once the age is past the last the law names, no rise is to come and the card has no switch for one ("" when so).
+func _law_done_faults() -> String:
+	main.type_lever("state_pension_age", 68)
+	await _settle()
+	main.close_popup()
+	var figure := await _play_to(24)
+	if figure != "":
+		return figure
+	main.open_node("policy:state_pension_age")
+	await _settle()
+	var card: Control = main.policy_card()
+	var said: String = card._rows["state_pension_age"]["spin"].text
+	if said != "68 years":
+		return "a bill for 68 passed and the State Pension age reads %s" % said
+	if card._rows["pension_age_rises"]["steps"][0].is_visible_in_tree() or card.find_child("next_state_pension_age", true, false).is_visible_in_tree():
+		return "no rise in the State Pension age is to come, and its card still offers to stop it"
+	await _shot("cards-2017-pension-age-68")
+	main.close_popup()
+	await _settle()
+	return ""
+
+
+## In a month Bank Rate moves its card names what the Bank answers, once and for the whole move; its rule's own
+## parts ("The Bank's committee meets") stood there. In the month after nothing moved it. "" when so.
+func _bank_faults() -> String:
+	for once in 12:
+		var figure := await _play_to(main.game.steps_done() + 1)
+		if figure != "":
+			return figure
+		if main.latest_value("bank_rate") != main.previous_value("bank_rate"):
+			break
+	for moved in [true, false]:
+		main.open_indicator("bank_rate")
+		await _settle()
+		for wait in 100:
+			if main.current_trace() != null and main.current_trace()._title.text != "" and not main.current_trace()._summary.text.begins_with("Loading"):
+				break
+			await _settle()
+		var causes: Array = main.current_trace()._rows.find_children("*", "Button", true, false).map(func(b): return b.text)
+		await _shot("cards-2017-bank-rate" + ("" if moved else "-still"))
+		if causes != (["What prices and jobs call for"] if moved else []):
+			return "Bank Rate %s, and its card gives the causes %s" % ["moved" if moved else "stood still", causes]
+		main.close_popup()
+		await _settle()
+		if moved:
+			await _play_to(main.game.steps_done() + 1)
+	# What the month's report knows as a cause: a row that goes up, and an answer whose time is over.
+	if not main._cause_begins({"grows": true}, PackedFloat64Array([1.0, 1.03]), 1) or main._cause_begins({"grows": true}, PackedFloat64Array([1.03, 1.03]), 1) \
+			or not main._cause_begins({}, PackedFloat64Array([0.0, 2.0]), 1) or main._cause_begins({"ends": 6, "given": ["bank_rescue_choice", 1]}, PackedFloat64Array([5.0, 6.0]), 1):
+		return "a cause the scenario knows begins in the wrong month"
 	return ""
 
 

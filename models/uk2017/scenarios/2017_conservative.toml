@@ -209,12 +209,20 @@ about = { events_winter = "waiting_list", events_contractor = "service_level_ove
 # Statistics that move in steps, which no sheet picks for a column.
 stepped = ["bank_rate"]
 # What begins to move a statistic in one month, for that month's report: `row` turns from nought, `after`
-# months before the statistic moves (an account paid the month after).
+# months before the statistic moves (an account paid the month after). An answer that costs money for a time is a
+# cause again when it `ends`, at that age, with what the lines in `by` moved. A row that `grows` is said in per cent.
+# A `quiet` cause is named only when the statistic is among those that moved most.
 causes = [
   { row = "events_deal_payments_saved", after = 1, moves = "budget_balance", label = "Payments to the EU end" },
   { row = "events_payments_freed", after = 1, moves = "budget_balance", label = "Promises made with EU money run out" },
   { row = "events_tariffs", moves = "budget_balance", label = "Tariffs on imports begin" },
   { row = "events_settlement_now", after = 1, moves = "budget_balance", sign = -1, label = "The settlement with the EU" },
+  { row = "bank_rescue_age", ends = 6, given = ["bank_rescue_choice", 1], by = ["subsidies"], moves = "budget_balance", sign = -1, label = "The bank's rescue is over" },
+  { row = "gilt_crisis_age", ends = 24, given = ["gilt_crisis_choice", 1], by = ["procurement", "public_investment"], moves = "budget_balance", sign = -1, label = "The emergency budget is over" },
+  { row = "events_budget_2018_age", ends = 24, given = ["events_budget_2018_choice", 1], by = ["procurement"], moves = "budget_balance", sign = -1, label = "The Budget's extra money for services is over" },
+  { row = "events_repair_talks_age", ends = 12, given = ["events_repair_talks_choice", 3], by = ["exports"], moves = "trade_balance", label = "The year of lower exports is over" },
+  { row = "benefit_cash_index", after = 1, grows = true, quiet = true, moves = "child_poverty_rate", label = "Benefits' yearly rise" },
+  { row = "benefit_cash_index", after = 1, grows = true, quiet = true, moves = "poverty_rate", label = "Benefits' yearly rise" },
 ]
 
 # Stage S5.5: the politics panel and election night.
@@ -348,6 +356,9 @@ approval_causes = [
 #                                  and offered on the Add policy sheet with its `line`); and `first`,
 #                                  what the sheet's button sets it to, as the lever holds it (0.2 for 20%,
 #                                  money a month), else a small step
+#   `while = "<row>"` in `pers`    the setting is shown only while that row is above nought (a rise
+#                                  still to come), or a bill for it waits, or it is off its start
+#   an indicator's `because = "<value>"`  for a figure that moves in steps: the one cause its card names
 #   a group's `estimate = "..."`   for a group with no households: where its membership is
 #                                  estimated from, said in its popup in their place
 #
@@ -541,7 +552,7 @@ indicators = [
   # Stage S13.8: the yield on new gilts, with the lenders' premium.
   { row = "gilt_yield_now", icon = "debt", size = 2, better = "low", places = 2, per = "a year" },
   # Stage S14.5: Bank Rate (neither good nor bad) and productivity; the mortgage rate is in Housing.
-  { row = "bank_rate", icon = "bank-rate", size = 2, places = 2, per = "a year" },
+  { row = "bank_rate", icon = "bank-rate", size = 2, places = 2, per = "a year", because = "bank_rate_rule" },
   { row = "output_per_hour", icon = "productivity", size = 2, better = "high", per = "an hour" },
   { row = "pay_per_employee_job", icon = "pay", size = 2, better = "high", per = "a year" },
   { row = "business_investment", icon = "investment", size = 1, better = "high" },
@@ -594,7 +605,7 @@ policies = [
   { key = "state_pension_uprating", label = "State Pension uprating", icon = "pensioner", size = 2, levers = ["state_pension_uprating"], levels = ["Prices", "Earnings", "Double lock", "Triple lock"], line = "How the State Pension rises each April.", moves = ["pensioner_poverty_rate", "budget_balance"] },
   { key = "working_age_uprating", label = "Working-age benefit uprating", icon = "snowflake", size = 2, levers = ["working_age_uprating"], levels = ["Frozen to 2019", "With prices"], line = "How working-age benefits, tax credits and Child Benefit rise each April.", moves = ["child_poverty_rate", "poverty_rate", "budget_balance"] },
   { key = "pensions", label = "Pensions and benefits", icon = "pensions", size = 3, levers = ["benefits_bill"], moves = ["pensioner_poverty_rate", "poverty_rate", "inequality", "budget_balance"] },
-  { key = "state_pension_age", label = "State Pension age", icon = "pension-age", size = 2, levers = ["state_pension_age", "pension_age_rises"], unit = "years", next = ["pension_age_next", "pension_age_next_at"], pers = { pension_age_rises = { levels = ["Stopped", "As planned"], shown = true } }, moves = ["pensioner_poverty_rate", "budget_balance"] },
+  { key = "state_pension_age", label = "State Pension age", icon = "pension-age", size = 2, levers = ["state_pension_age", "pension_age_rises"], unit = "years", next = ["pension_age_next", "pension_age_next_at"], pers = { pension_age_rises = { levels = ["Stopped", "As planned"], shown = true, while = "pension_age_next" } }, moves = ["pensioner_poverty_rate", "budget_balance"] },
   { key = "jobseekers", label = "Unemployment benefit", icon = "jobseekers", size = 1, levers = ["benefit_per_unemployed"], per = "for each unemployed person a year", moves = ["poverty_rate", "unemployment_rate", "budget_balance"] },
   { key = "winter_fuel_payment", label = "Winter Fuel Payment", icon = "winter-fuel", size = 2, levers = ["winter_fuel_payment"], levels = ["None", "Pension Credit only", "Universal"], off = 0, line = "A payment to pensioners each winter, to all or to the poorest.", moves = ["pensioner_poverty_rate", "budget_balance"] },
   # Stage S15.2

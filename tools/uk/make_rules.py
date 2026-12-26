@@ -767,7 +767,8 @@ expr = "{expr}"
     rules += var("income_tax_year", tax_terms, doc="Income tax of every adult, a year", label="Income tax")
     rules += var("employee_ni_year", " + ".join(f"employee_ni{i}" for i in range(1, ADULTS + 1)),
                  label="National Insurance", doc="Employee and self-employed National Insurance of every adult, a year")
-    rules += var("employer_ni_year", " + ".join(f"employer_ni{i}" for i in range(1, ADULTS + 1)))
+    rules += var("employer_ni_year", " + ".join(f"employer_ni{i}" for i in range(1, ADULTS + 1)),
+                 label="Employer National Insurance" if year == "2017" else "")
     if further:  # Adjusted net income holds dividends
         rules += var("top_income", "max(max(income1 + dividend1, income2 + dividend2), max(income3 + dividend3, income4 + dividend4))")
     else:
