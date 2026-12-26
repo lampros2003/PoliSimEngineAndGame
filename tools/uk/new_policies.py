@@ -491,7 +491,7 @@ expr = "select(state_pension_uprating == 0, inflation_september, select(state_pe
 
 [state.state_pension_uprated]
 label = "State Pension against its trend"
-doc = "The State Pension against the economy's trend, which the rest of the benefits bill follows: 1 at the start. In cash it stands still for a year and rises each April by the rule's rise, so it falls behind the trend month by month and catches up in April"
+doc = "The State Pension against the economy's trend, which the rest of the benefits bill follows: 1 at the start. In cash it rises each April by the rule's rise and stands still between, so it falls behind the trend and catches up in April"
 type = "real"
 unit = "1"
 plain = true
